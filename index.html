@@ -373,6 +373,29 @@ details.natbox > summary { cursor: pointer; font-weight: 600; padding: 0.4rem 0;
 .nat3 button:first-child { border-left: 0; }
 .nat3 button[aria-pressed=true] { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
 .natdirty { color: var(--accent); }
+/* categorie */
+#catOpen { margin-top: 1rem; }
+#catNewMacro { margin-top: 0.75rem; }
+.ctmacro { background: var(--surface); border: 1px solid var(--line); border-left: 5px solid var(--mc); border-radius: 0.75rem; margin-bottom: 0.75rem; overflow: hidden; }
+.cthead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 0.75rem; padding: 0.7rem 1rem; background: color-mix(in srgb, var(--mc) 14%, var(--surface)); }
+.cthead b { font-weight: 650; }
+.cthead .link { margin-left: auto; padding: 0.25rem; color: var(--accent); }
+.ctrow { border-top: 1px solid var(--line); }
+.ctname { width: 100%; display: flex; justify-content: space-between; align-items: baseline; gap: 0.75rem; text-align: left; background: none; border: 0; padding: 0.6rem 1rem; color: inherit; }
+.ctname small { margin: 0; text-align: right; }
+.ctname[aria-expanded=true] { background: var(--field); }
+.ctform { padding: 0.5rem 1rem 1rem; background: var(--field); }
+.ctform.panel { margin-bottom: 0.75rem; background: var(--surface); }
+.ctform input[type=text], .ctform select { background: var(--surface); }
+.ctform .mvgrid { grid-template-columns: 1fr; }
+.ctmerge { display: flex; gap: 0.5rem; align-items: flex-end; margin-top: 1rem; padding-top: 0.75rem; border-top: 1px solid var(--line); }
+.ctmerge .fld { flex: 1; }
+.ctmerge .secondary { margin: 0; }
+.ctmerge .secondary.confirm, .ctform .del.confirm { background: var(--danger); color: #fff; border-color: var(--danger); }
+.ctcolor { width: 4rem; height: 2.5rem; padding: 0.15rem; border: 1px solid var(--line); border-radius: 0.4rem; background: var(--surface); }
+.ctadd { display: block; padding: 0.6rem 1rem; color: var(--accent); border-top: 1px solid var(--line); width: 100%; text-align: left; }
+.ctform .bar .hint, .ctform .mvbar .hint { margin: 0; }
+@media (min-width: 48rem) { .ctform .mvgrid { grid-template-columns: minmax(14rem, 1fr) minmax(14rem, 1fr); } }
 [hidden] { display: none !important; }
 </style>
 </head>
@@ -625,6 +648,20 @@ details.natbox > summary { cursor: pointer; font-weight: 600; padding: 0.4rem 0;
       <ul class="list mvlist" id="mvList"></ul>
       <button type="button" class="secondary" id="mvMore" hidden>Mostra altri</button>
       <p class="hint">Tocca un movimento per modificarlo o eliminarlo. Le modifiche valgono subito per tutte le schede.</p>
+      <button type="button" class="secondary" id="catOpen">Gestisci macro-categorie e categorie</button>
+    </div>
+
+    <div id="viewCategorie" hidden>
+      <button type="button" class="link" id="catBack">‹ Torna ai movimenti</button>
+      <h2 style="margin-top:0.5rem">Macro-categorie e categorie</h2>
+      <div class="seg buside" role="group" aria-label="Categorie di uscita o di entrata">
+        <button type="button" id="catSideU" aria-pressed="true">Uscite</button>
+        <button type="button" id="catSideE" aria-pressed="false">Entrate</button>
+      </div>
+      <p class="hint">Tocca una categoria per rinominarla, spostarla in un’altra macro-categoria, unirla a un’altra o eliminarla. Le modifiche valgono subito per tutte le schede.</p>
+      <p class="msg" id="catMsg" role="status" aria-live="polite"></p>
+      <div id="catBody"></div>
+      <button type="button" class="secondary" id="catNewMacro">+ Nuova macro-categoria</button>
     </div>
 
     <div id="viewAnalisi" hidden>
@@ -736,6 +773,7 @@ async function loadMeta() {
     return;
   }
   meta = { macros: m.data, cats: c.data, conti: k.data };
+  try { await loadMacroColors(); } catch (_) {}
   metaLoaded = true;
   fillSelect($('conto'), meta.conti);
   const d = new Date();
@@ -923,7 +961,7 @@ function niceStep(x) {
 const MACRO_COL = { 'ALLOGGIO E TASSE': '#156082', 'TRASPORTI': '#E97132', 'ALIMENTARI': '#196B24', 'CURA DELLA PERSONA': '#A02B93',
   'ISTRUZIONE': '#92D050', 'SVAGO E TECNOLOGIA': '#0F9ED5', 'VACANZE E VIAGGI': '#FFC000', 'STIPENDIO': '#2A9D8F', 'ALTRO': '#8A6FD1' };
 const GRIGIO = '#7A8A8F';
-const macroCol = nome => MACRO_COL[String(nome || '').trim().toUpperCase()] || GRIGIO;
+const macroCol = nome => { const k = String(nome || '').trim().toUpperCase(); return MACRO_DB.get(k) || MACRO_COL[k] || GRIGIO; };
 const hexRgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
 const inkOn = h => { const [r, g, b] = hexRgb(h); return 0.299 * r + 0.587 * g + 0.114 * b > 150 ? '#17262b' : '#ffffff'; };
 const SHADES = [0, 0.45, -0.3, 0.7, -0.5, 0.25, -0.15, 0.85];
@@ -934,15 +972,17 @@ function shade(hex, i) {
 function paint(node, col) { node.style.setProperty('--mc', col); node.style.setProperty('--mt', inkOn(col)); return node; }
 
 function setView(v) {
-  const views = { ins: 'viewInserisci', men: 'viewMensile', and: 'viewAndamento', pat: 'viewPatrimonio', bud: 'viewBudget', mov: 'viewMovimenti', ana: 'viewAnalisi' };
+  const views = { ins: 'viewInserisci', men: 'viewMensile', and: 'viewAndamento', pat: 'viewPatrimonio', bud: 'viewBudget', mov: 'viewMovimenti', ana: 'viewAnalisi', cat: 'viewCategorie' };
   const tabs = { ins: 'tabIns', men: 'tabMen', and: 'tabAnd', pat: 'tabPat', bud: 'tabBud', mov: 'tabMov', ana: 'tabAna' };
-  for (const k in views) { $(views[k]).hidden = k !== v; $(tabs[k]).setAttribute('aria-pressed', k === v); }
+  for (const k in views) $(views[k]).hidden = k !== v;
+  for (const k in tabs) $(tabs[k]).setAttribute('aria-pressed', k === v || (v === 'cat' && k === 'mov'));
   document.querySelector('main').classList.toggle('wide', v !== 'ins');
   if (v === 'and') loadAndamento();
   if (v === 'pat') loadPatrimonio();
   if (v === 'bud') loadBudget();
   if (v === 'ana') loadAnalisi();
   if (v === 'mov') loadMovimenti();
+  if (v === 'cat') { loadCategorie(); window.scrollTo(0, 0); }
   if (v === 'men') refreshMonthInfo();
 }
 $('tabIns').addEventListener('click', () => setView('ins'));
@@ -3151,6 +3191,195 @@ function mvCsv(rows) {
   a.download = t + '_' + new Date().toISOString().slice(0, 10) + '.csv';
   document.body.append(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+
+/* ---------- categorie: macro-categorie e categorie modificabili dall'app ---------- */
+const CT = { side: 'uscita', uso: new Map(), budget: new Map(), colorOk: false, open: null };
+const MACRO_DB = new Map();   // colori scelti nell'app (colonna macro_categorie.colore), per nome in maiuscolo
+async function loadMacroColors() {
+  const { data, error } = await db.from('macro_categorie').select('id,nome,colore');
+  CT.colorOk = !error;
+  MACRO_DB.clear();
+  if (!error) data.forEach(r => { if (r.colore && /^#[0-9a-f]{6}$/i.test(r.colore)) MACRO_DB.set(String(r.nome).trim().toUpperCase(), r.colore); });
+}
+async function refreshMeta() {   // dopo una modifica: anagrafiche aggiornate in tutta l'app
+  const [m, c] = await Promise.all([db.from('macro_categorie').select('id,tipo,nome').order('nome'), db.from('categorie').select('id,macro_id,nome').order('nome')]);
+  if (m.error || c.error) throw (m.error || c.error);
+  meta.macros = m.data; meta.cats = c.data;
+  await loadMacroColors();
+  applyTipo(); buildIndex();
+  S.ready = false; expanded.clear();   // la scheda Spese riparte con tutte le macro-categorie
+}
+
+$('catOpen').addEventListener('click', () => setView('cat'));
+$('catBack').addEventListener('click', () => setView('mov'));
+$('catSideU').addEventListener('click', () => { CT.side = 'uscita'; CT.open = null; renderCat(); });
+$('catSideE').addEventListener('click', () => { CT.side = 'entrata'; CT.open = null; renderCat(); });
+$('catNewMacro').addEventListener('click', () => { CT.open = 'nuova-macro'; renderCat(); });
+
+async function loadCategorie() {
+  say($('catMsg'), 'Caricamento…');
+  try {
+    const [sp, en, vo] = await Promise.all([fetchAll('spese', 'id,categoria_id'), fetchAll('entrate', 'id,categoria_id'), db.from('budget_voci').select('categoria_id')]);
+    CT.uso = new Map(); [...sp, ...en].forEach(r => CT.uso.set(r.categoria_id, (CT.uso.get(r.categoria_id) || 0) + 1));
+    CT.budget = new Map(); (vo.error ? [] : vo.data).forEach(r => CT.budget.set(r.categoria_id, (CT.budget.get(r.categoria_id) || 0) + 1));
+    await loadMacroColors();
+    say($('catMsg'), CT.colorOk ? '' : 'Per scegliere i colori delle macro-categorie esegui lo script SQL della colonna “colore”: intanto restano quelli di adesso.');
+    renderCat();
+  } catch (e) { say($('catMsg'), 'Non riesco a caricare le categorie: ' + e.message + '.', 'err'); }
+}
+const ctErr = e => /duplicate|unique/i.test(e.message) ? 'esiste già un elemento con questo nome' : e.message;
+async function ctRun(label, fn) {   // esegue un’operazione, poi aggiorna tutta l’app
+  const y = window.scrollY;
+  say($('catMsg'), label + '…');
+  try {
+    await fn();
+    await refreshMeta(); CT.open = null;
+    await loadCategorie(); window.scrollTo(0, y);
+    return true;
+  } catch (e) { say($('catMsg'), 'Non riuscito: ' + ctErr(e) + '.', 'err'); return false; }
+}
+const must = r => { if (r.error) throw r.error; return r; };
+function twoTap(btn, label, action) {
+  let t;
+  btn.addEventListener('click', () => {
+    if (!btn.classList.contains('confirm')) { btn.classList.add('confirm'); btn.textContent = label; t = setTimeout(() => { btn.classList.remove('confirm'); btn.textContent = btn.dataset.txt; }, 5000); return; }
+    clearTimeout(t); action();
+  });
+  btn.dataset.txt = btn.textContent;
+}
+
+function renderCat() {
+  $('catSideU').setAttribute('aria-pressed', CT.side === 'uscita'); $('catSideE').setAttribute('aria-pressed', CT.side === 'entrata');
+  const box = $('catBody'); box.replaceChildren();
+  const macros = meta.macros.filter(m => m.tipo === CT.side).sort(byName);
+  if (CT.open === 'nuova-macro') box.append(newMacroForm());
+  macros.forEach(m => {
+    const cats = meta.cats.filter(c => c.macro_id === m.id).sort(byName), col = macroCol(m.nome);
+    const blk = paint(el('section', null, 'ctmacro'), col), head = el('div', null, 'cthead');
+    const mov = sum(cats.map(c => CT.uso.get(c.id) || 0));
+    head.append(el('b', m.nome), el('span', cats.length + (cats.length === 1 ? ' categoria' : ' categorie') + ' · ' + num0.format(mov) + ' movimenti', 'hint'));
+    const ed = el('button', CT.open === 'm' + m.id ? 'Chiudi' : 'Modifica', 'link'); ed.type = 'button';
+    ed.addEventListener('click', () => { CT.open = CT.open === 'm' + m.id ? null : 'm' + m.id; renderCat(); });
+    head.append(ed); blk.append(head);
+    if (CT.open === 'm' + m.id) blk.append(macroForm(m, cats));
+    cats.forEach(c => {
+      const row = el('div', null, 'ctrow'), n = CT.uso.get(c.id) || 0, b = CT.budget.get(c.id) || 0;
+      const btn = el('button', null, 'ctname'); btn.type = 'button'; btn.setAttribute('aria-expanded', CT.open === c.id);
+      btn.append(el('span', c.nome), el('small', (n ? num0.format(n) + (n === 1 ? ' movimento' : ' movimenti') : 'nessun movimento') + (b ? ' · ' + b + (b === 1 ? ' voce' : ' voci') + ' di budget' : ''), 'hint'));
+      btn.addEventListener('click', () => { CT.open = CT.open === c.id ? null : c.id; renderCat(); });
+      row.append(btn);
+      if (CT.open === c.id) row.append(catForm(c, m));
+      blk.append(row);
+    });
+    const add = el('button', '+ Nuova categoria', 'link ctadd'); add.type = 'button';
+    add.addEventListener('click', () => { CT.open = 'nc' + m.id; renderCat(); });
+    if (CT.open === 'nc' + m.id) blk.append(newCatForm(m)); else blk.append(add);
+    box.append(blk);
+  });
+}
+function field(label, node) { const w = el('label', null, 'fld'); w.append(el('span', label), node); return w; }
+function catForm(c, m) {
+  const f = el('form', null, 'ctform'); f.noValidate = true;
+  const nome = el('input'); nome.type = 'text'; nome.value = c.nome; nome.autocomplete = 'off';
+  const mac = el('select'); meta.macros.filter(x => x.tipo === m.tipo).sort(byName).forEach(x => { const o = el('option', x.nome); o.value = x.id; mac.append(o); }); mac.value = m.id;
+  const n = CT.uso.get(c.id) || 0, note = el('p', '', 'hint');
+  mac.addEventListener('change', () => { note.textContent = +mac.value !== m.id && n ? 'Spostando la categoria, anche i suoi ' + num0.format(n) + ' movimenti passati verranno contati nella nuova macro-categoria in tutti i grafici.' : ''; });
+  const save = el('button', 'Salva', 'primary'); save.type = 'submit';
+  const g = el('div', null, 'mvgrid'); g.append(field('Nome', nome), field('Macro-categoria', mac));
+  f.append(g, note);
+  const bar = el('div', null, 'mvbar'); bar.append(save); f.append(bar);
+  f.addEventListener('submit', e => {
+    e.preventDefault();
+    const nn = nome.value.trim(); if (!nn) { say($('catMsg'), 'Il nome non può essere vuoto.', 'err'); return; }
+    if (nn === c.nome && +mac.value === m.id) { CT.open = null; renderCat(); return; }
+    ctRun('Salvataggio', async () => { must(await db.from('categorie').update({ nome: nn, macro_id: +mac.value }).eq('id', c.id)); })
+      .then(ok => { if (ok) say($('catMsg'), 'Categoria “' + nn + '” salvata.', 'ok'); });
+  });
+  /* unire: tutti i movimenti e le voci di budget passano a un’altra categoria, poi questa viene eliminata */
+  const others = meta.cats.filter(x => x.id !== c.id && meta.macros.find(y => y.id === x.macro_id).tipo === m.tipo)
+    .sort((a, b) => catInfo(a.id).macro.localeCompare(catInfo(b.id).macro, 'it') || byName(a, b));
+  const into = el('select'); const o0 = el('option', 'Scegli la categoria…'); o0.value = ''; into.append(o0);
+  others.forEach(x => { const o = el('option', x.nome + ' (' + catInfo(x.id).macro.toLowerCase() + ')'); o.value = x.id; into.append(o); });
+  const merge = el('button', 'Unisci', 'secondary'); merge.type = 'button';
+  const mrow = el('div', null, 'ctmerge'); mrow.append(field('Unisci in un’altra categoria', into), merge);
+  f.append(mrow, el('p', 'Unire sposta tutti i movimenti' + (CT.budget.get(c.id) ? ' e le voci di budget' : '') + ' di “' + c.nome + '” nella categoria scelta ed elimina “' + c.nome + '”. Non si può annullare.', 'hint'));
+  twoTap(merge, 'Conferma unione', () => {
+    const to = +into.value; if (!to) { say($('catMsg'), 'Scegli la categoria in cui unire.', 'err'); merge.classList.remove('confirm'); merge.textContent = 'Unisci'; return; }
+    const dest = catInfo(to).nome;
+    ctRun('Unione in corso', async () => {
+      must(await db.from('spese').update({ categoria_id: to }).eq('categoria_id', c.id));
+      must(await db.from('entrate').update({ categoria_id: to }).eq('categoria_id', c.id));
+      must(await db.from('budget_voci').update({ categoria_id: to }).eq('categoria_id', c.id));
+      await db.from('budget_modelli').delete().eq('categoria_id', c.id);
+      must(await db.from('categorie').delete().eq('id', c.id));
+    }).then(ok => { if (ok) say($('catMsg'), '“' + c.nome + '” unita in “' + dest + '”.', 'ok'); });
+  });
+  if (!n && !CT.budget.get(c.id)) {
+    const del = el('button', 'Elimina categoria', 'del'); del.type = 'button'; bar.append(del);
+    twoTap(del, 'Conferma eliminazione', () => ctRun('Eliminazione', async () => {
+      await db.from('budget_modelli').delete().eq('categoria_id', c.id);
+      must(await db.from('categorie').delete().eq('id', c.id));
+    }).then(ok => { if (ok) say($('catMsg'), 'Categoria “' + c.nome + '” eliminata.', 'ok'); }));
+  } else bar.append(el('span', 'Ha movimenti o voci di budget: per toglierla uniscila a un’altra.', 'hint'));
+  return f;
+}
+function newCatForm(m) {
+  const f = el('form', null, 'ctform'); f.noValidate = true;
+  const nome = el('input'); nome.type = 'text'; nome.placeholder = 'Nome della nuova categoria'; nome.autocomplete = 'off';
+  const ok = el('button', 'Aggiungi', 'primary'), no = el('button', 'Annulla', 'secondary'); ok.type = 'submit'; no.type = 'button';
+  no.addEventListener('click', () => { CT.open = null; renderCat(); });
+  const bar = el('div', null, 'mvbar'); bar.append(ok, no);
+  f.append(field('Nuova categoria in ' + m.nome, nome), bar);
+  f.addEventListener('submit', e => {
+    e.preventDefault(); const nn = nome.value.trim(); if (!nn) { nome.focus(); return; }
+    ctRun('Salvataggio', async () => { must(await db.from('categorie').insert({ macro_id: m.id, nome: nn })); })
+      .then(okk => { if (okk) say($('catMsg'), 'Categoria “' + nn + '” aggiunta in ' + m.nome + '.', 'ok'); });
+  });
+  setTimeout(() => nome.focus(), 0);
+  return f;
+}
+function colorInput(value) { const i = el('input', null, 'ctcolor'); i.type = 'color'; i.value = value; i.setAttribute('aria-label', 'Colore'); return i; }
+function macroForm(m, cats) {
+  const f = el('form', null, 'ctform'); f.noValidate = true;
+  const nome = el('input'); nome.type = 'text'; nome.value = m.nome; nome.autocomplete = 'off';
+  const g = el('div', null, 'mvgrid'); g.append(field('Nome della macro-categoria', nome));
+  let colI = null;
+  if (CT.colorOk) { colI = colorInput(macroCol(m.nome)); g.append(field('Colore', colI)); }
+  const save = el('button', 'Salva', 'primary'); save.type = 'submit';
+  const bar = el('div', null, 'mvbar'); bar.append(save);
+  f.append(g, bar);
+  if (!CT.colorOk) f.append(el('p', 'Il colore si può scegliere dopo aver eseguito lo script SQL della colonna “colore”.', 'hint'));
+  f.addEventListener('submit', e => {
+    e.preventDefault(); const nn = nome.value.trim(); if (!nn) return;
+    const row = { nome: nn }; if (colI) row.colore = colI.value;
+    ctRun('Salvataggio', async () => { must(await db.from('macro_categorie').update(row).eq('id', m.id)); })
+      .then(ok => { if (ok) say($('catMsg'), 'Macro-categoria “' + nn + '” salvata.', 'ok'); });
+  });
+  if (!cats.length) {
+    const del = el('button', 'Elimina macro-categoria', 'del'); del.type = 'button'; bar.append(del);
+    twoTap(del, 'Conferma eliminazione', () => ctRun('Eliminazione', async () => { must(await db.from('macro_categorie').delete().eq('id', m.id)); })
+      .then(ok => { if (ok) say($('catMsg'), 'Macro-categoria “' + m.nome + '” eliminata.', 'ok'); }));
+  } else bar.append(el('span', 'Si può eliminare solo quando è vuota.', 'hint'));
+  return f;
+}
+function newMacroForm() {
+  const f = el('form', null, 'ctform panel'); f.noValidate = true;
+  const nome = el('input'); nome.type = 'text'; nome.placeholder = 'Es. ANIMALI'; nome.autocomplete = 'off';
+  const g = el('div', null, 'mvgrid'); g.append(field('Nuova macro-categoria di ' + (CT.side === 'uscita' ? 'uscita' : 'entrata'), nome));
+  let colI = null; if (CT.colorOk) { colI = colorInput('#7a8a8f'); g.append(field('Colore', colI)); }
+  const ok = el('button', 'Crea', 'primary'), no = el('button', 'Annulla', 'secondary'); ok.type = 'submit'; no.type = 'button';
+  no.addEventListener('click', () => { CT.open = null; renderCat(); });
+  const bar = el('div', null, 'mvbar'); bar.append(ok, no);
+  f.append(g, bar, el('p', 'Dopo averla creata, aggiungi le sue categorie o spostaci quelle esistenti.', 'hint'));
+  f.addEventListener('submit', e => {
+    e.preventDefault(); const nn = nome.value.trim(); if (!nn) { nome.focus(); return; }
+    const row = { tipo: CT.side, nome: nn }; if (colI) row.colore = colI.value;
+    ctRun('Salvataggio', async () => { must(await db.from('macro_categorie').insert(row)); })
+      .then(okk => { if (okk) say($('catMsg'), 'Macro-categoria “' + nn + '” creata.', 'ok'); });
+  });
+  setTimeout(() => nome.focus(), 0);
+  return f;
 }
 
 /* ---------- inserimento mensile (griglia) ---------- */
