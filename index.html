@@ -57,7 +57,7 @@ input[type=text], input[type=email], input[type=password], input[type=number], i
   width: 100%; min-height: 2.75rem; padding: 0.5rem 0.75rem;
   background: var(--field); border: 1px solid var(--line); border-radius: 0.5rem;
 }
-.row { display: grid; grid-template-columns: 1fr 6.5rem; gap: 0.75rem; }
+.row { display: grid; grid-template-columns: 6.75rem minmax(0, 1fr); gap: 0.75rem; }
 
 .seg { display: grid; grid-template-columns: 1fr 1fr; background: var(--field); border: 1px solid var(--line); border-radius: 0.6rem; padding: 0.2rem; }
 .seg button { border: 0; background: none; padding: 0.6rem; border-radius: 0.45rem; color: var(--muted); }
@@ -74,6 +74,7 @@ input[type=text], input[type=email], input[type=password], input[type=number], i
 .primary { width: 100%; min-height: 3rem; margin-top: 1.25rem; border: 0; border-radius: 0.6rem; background: var(--accent); color: var(--accent-ink); font-weight: 650; }
 .primary:disabled { opacity: 0.55; cursor: progress; }
 .msg { min-height: 1.4rem; margin: 0.75rem 0 0; font-size: 0.9rem; }
+.msg:empty { min-height: 0; margin: 0; }
 .msg.err { color: var(--danger); }
 .msg.ok { color: var(--ok); }
 
@@ -160,7 +161,7 @@ main.wide { max-width: 72rem; }
 .filters { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; align-items: center; margin-bottom: 0.5rem; }
 .filters > label { margin: 0; display: flex; align-items: center; gap: 0.5rem; }
 details.dd { position: relative; }
-details.dd summary { list-style: none; cursor: pointer; min-height: 2.75rem; display: flex; align-items: center; padding: 0 0.9rem; background: var(--surface); border: 1px solid var(--line); border-radius: 0.5rem; }
+details.dd summary { list-style: none; cursor: pointer; min-height: 2.75rem; display: flex; align-items: center; padding: 0 0.75rem; background: var(--surface); border: 1px solid var(--line); border-radius: 0.5rem; }
 details.dd summary::-webkit-details-marker { display: none; }
 details.dd summary::after { content: "▾"; margin-left: 0.6rem; color: var(--muted); }
 .ddp { position: absolute; z-index: 20; top: calc(100% + 0.25rem); left: 0; min-width: 17rem; max-height: 20rem; overflow: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 0.6rem; padding: 0.5rem; box-shadow: 0 6px 20px rgba(0,0,0,0.18); }
@@ -268,6 +269,10 @@ td.bcol { color: var(--muted); font-weight: 400; }
 .ovlegend i { display: inline-block; min-width: 2.4rem; padding: 0.05rem 0.35rem; border: 1px solid var(--line); border-radius: 3px; font-style: normal; text-align: right; font-variant-numeric: tabular-nums; color: var(--ink); }
 .ovlegend i.c { background: color-mix(in srgb, var(--danger) 20%, var(--surface)); }
 .ovlegend i.m { color: var(--danger); font-weight: 700; }
+tbody tr td.odd { background: color-mix(in srgb, var(--c5) 30%, var(--surface)); color: var(--ink); font-weight: 650; }
+tbody tr td.miss { outline: 2px dashed color-mix(in srgb, var(--c5) 75%, var(--surface)); outline-offset: -3px; }
+.ovlegend i.o { background: color-mix(in srgb, var(--c5) 30%, var(--surface)); font-weight: 650; }
+.ovlegend i.x { outline: 2px dashed color-mix(in srgb, var(--c5) 75%, var(--surface)); outline-offset: -3px; }
 .voce.ph { border-style: dashed; }
 .buside { margin: 0.25rem 0 0.75rem; max-width: 22rem; }
 tr.editable { cursor: pointer; touch-action: manipulation; }
@@ -406,6 +411,64 @@ details.natbox > summary { cursor: pointer; font-weight: 600; padding: 0.4rem 0;
 .ctadd { display: block; padding: 0.6rem 1rem; color: var(--accent); border-top: 1px solid var(--line); width: 100%; text-align: left; }
 .ctform .bar .hint, .ctform .mvbar .hint { margin: 0; }
 @media (min-width: 48rem) { .ctform .mvgrid { grid-template-columns: minmax(14rem, 1fr) minmax(14rem, 1fr); } }
+/* selettori: stessa disposizione in tutte le schede.
+   1) interruttore (Uscite/Entrate…) in alto; 2) riga dei filtri: Anno, Mese, poi gli altri, azioni a destra; 3) opzioni (caselle) sotto */
+.switch { max-width: 30rem; margin: 0 0 0.85rem; }
+.bar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.6rem 0.75rem; margin: 0 0 0.6rem; }
+.bar .ctl { display: flex; flex-direction: column; gap: 0.3rem; margin: 0; font-size: 0.8rem; color: var(--muted); line-height: 1.2; }
+.bar .ctl > select, .bar .ctl > input, .bar .ctl > details { width: 100%; }
+.bar .ctl > select, .bar .ctl > input { min-height: 2.75rem; color: var(--ink); font-size: 1rem; background: var(--surface); }
+.bar .ctl.y { flex: 0 0 6.75rem; }
+.bar .ctl.m { flex: 0 0 11rem; }
+.bar .ctl.w { flex: 1 1 10.5rem; max-width: 16rem; }
+.bar .ctl.g { flex: 1 1 12rem; max-width: 24rem; }
+.bar .brk { display: none; }
+.bar .ctl.c { flex: 1 1 16rem; }
+.bar .ctl.c > .legend { margin: 0; gap: 0.4rem; }
+.bar .ctl.c .chip, .bar .ctl.c .tabchip { min-height: 2.75rem; color: var(--ink); }
+.bar .end { margin-left: auto; display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: flex-end; }
+.bar .end .secondary { margin: 0; min-height: 2.75rem; }
+.bar details.dd summary { color: var(--ink); font-size: 1rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; justify-content: space-between; }
+.checks { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 1.5rem; margin: 0 0 0.85rem; }
+.checks .check { margin: 0; font-size: 0.92rem; min-height: 2.25rem; }
+.checks .link { padding: 0.4rem 0; margin-left: auto; }
+.legend.chips { margin: 0 0 0.85rem; align-items: center; }
+@media (max-width: 30rem) {
+  .bar .ctl.m { flex: 1 1 9rem; max-width: 14rem; }
+  .bar .ctl.w { flex: 1 1 9.5rem; max-width: none; }
+  .bar .ctl.g { flex: 1 1 100%; max-width: none; }
+  .bar .end { margin-left: 0; width: 100%; }
+  .checks .link { margin-left: 0; }
+  .bar .brk { display: block; flex-basis: 100%; height: 0; margin-top: -0.6rem; }   /* sul telefono il periodo sta sempre su una riga sua */
+}
+.fixcats { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: 0.35rem 0.75rem; margin: 0.25rem 0 0.75rem; }
+.fixcat { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 0 0.5rem; align-items: center; padding: 0.35rem 0.5rem; border-left: 4px solid var(--mc); background: var(--field); border-radius: 0.35rem; font-size: 0.9rem; }
+.fixcat small { grid-column: 2; margin: 0; }
+.fixused { margin: 0.5rem 0; font-size: 0.92rem; }
+.fixcat.used { background: color-mix(in srgb, var(--mc) 14%, var(--surface)); }
+.fixcat.used .fxn { font-weight: 600; }
+/* casa e debiti */
+details.cdsec { margin: 1.5rem 0 0.5rem; background: var(--surface); border: 1px solid var(--line); border-radius: 0.75rem; padding: 0 1rem; }
+details.cdsec > summary { cursor: pointer; padding: 0.85rem 0; font-weight: 650; display: flex; justify-content: space-between; gap: 1rem; align-items: baseline; }
+details.cdsec > summary small { color: var(--muted); font-weight: 400; font-size: 0.85rem; text-align: right; }
+details.cdsec[open] > summary { border-bottom: 1px solid var(--line); margin-bottom: 0.75rem; }
+#cdBody { padding-bottom: 1rem; }
+.cditem { border: 1px solid var(--line); border-radius: 0.6rem; padding: 0.75rem; margin-bottom: 0.75rem; background: var(--bg); }
+.cdhead { display: flex; flex-wrap: wrap; gap: 0.25rem 0.75rem; align-items: baseline; margin-bottom: 0.4rem; }
+.cdhead b { font-size: 1.05rem; }
+.cditem .kpis { margin: 0.5rem 0; }
+.cditem .mvbar { margin-top: 0.4rem; }
+.cdlink { display: inline-flex; align-items: center; min-height: 2.75rem; text-decoration: none; color: var(--ink); }
+.cdform { background: var(--surface); border: 1px solid var(--line); border-radius: 0.5rem; padding: 0.75rem; margin-top: 0.6rem; }
+.cdwarn { color: var(--c5); }
+.cdprog { height: 0.5rem; background: var(--field); border-radius: 999px; overflow: hidden; margin: 0.25rem 0; }
+.cdprog i { display: block; height: 100%; background: var(--ok); }
+.cddetr { margin-top: 0.4rem; }
+details.cdhist { margin-top: 0.5rem; }
+details.cdhist summary { cursor: pointer; font-size: 0.9rem; color: var(--muted); padding: 0.3rem 0; }
+.cdpiano { margin-top: 0.6rem; max-height: 28rem; overflow: auto; }
+.cdpiano tr.cdpaid td { color: var(--muted); }
+.cdpiano tr.cdnow td { font-weight: 700; background: color-mix(in srgb, var(--accent) 12%, var(--surface)); }
 [hidden] { display: none !important; }
 </style>
 </head>
@@ -431,7 +494,7 @@ details.natbox > summary { cursor: pointer; font-weight: 600; padding: 0.4rem 0;
     <div class="seg tabs" role="group" aria-label="Sezione">
       <button type="button" id="tabIns" aria-pressed="true">Singola</button>
       <button type="button" id="tabMen" aria-pressed="false">Mensile</button>
-      <button type="button" id="tabAnd" aria-pressed="false">Spese</button>
+      <button type="button" id="tabAnd" aria-pressed="false">Andamento</button>
       <button type="button" id="tabPat" aria-pressed="false">Patrimonio</button>
       <button type="button" id="tabBud" aria-pressed="false">Budget</button>
       <button type="button" id="tabMov" aria-pressed="false">Movimenti</button>
@@ -461,12 +524,12 @@ details.natbox > summary { cursor: pointer; font-weight: 600; padding: 0.4rem 0;
 
         <div class="row">
           <div>
-            <label for="mese">Mese</label>
-            <select id="mese"></select>
-          </div>
-          <div>
             <label for="anno">Anno</label>
             <input id="anno" type="number" inputmode="numeric" min="2020" max="2100">
+          </div>
+          <div>
+            <label for="mese">Mese</label>
+            <select id="mese"></select>
           </div>
         </div>
 
@@ -492,8 +555,8 @@ details.natbox > summary { cursor: pointer; font-weight: 600; padding: 0.4rem 0;
           <button type="button" id="gTipoEntrate" aria-pressed="false">Entrate</button>
         </div>
         <div class="row">
-          <div><label for="gMese">Mese</label><select id="gMese"></select></div>
           <div><label for="gAnno">Anno</label><input id="gAnno" type="number" inputmode="numeric" min="2020" max="2100"></div>
+          <div><label for="gMese">Mese</label><select id="gMese"></select></div>
         </div>
         <p class="hint" id="gInfo"></p>
       </div>
@@ -518,16 +581,23 @@ details.natbox > summary { cursor: pointer; font-weight: 600; padding: 0.4rem 0;
     </div>
 
     <div id="viewAndamento" hidden>
-      <div class="filters">
-        <details class="dd" id="ddMacro"><summary id="ddMacroLbl">Macro-categorie: tutte</summary><div class="ddp" id="ddMacroP"></div></details>
-        <details class="dd" id="ddCat"><summary id="ddCatLbl">Categorie: tutte</summary><div class="ddp" id="ddCatP"></div></details>
-        <label>Anno <select id="annoSel"></select></label>
-        <label class="check"><input id="inclEsc" type="checkbox"> Includi le spese da escludere</label>
+      <div class="seg switch" role="group" aria-label="Uscite o entrate">
+        <button type="button" id="andU" aria-pressed="true">Uscite</button>
+        <button type="button" id="andE" aria-pressed="false">Entrate</button>
+      </div>
+      <div class="bar">
+        <label class="ctl y"><span>Anno</span><select id="annoSel"></select></label>
+        <i class="brk"></i>
+        <div class="ctl w"><span>Macro-categorie</span><details class="dd" id="ddMacro"><summary id="ddMacroLbl">Tutte</summary><div class="ddp" id="ddMacroP"></div></details></div>
+        <div class="ctl w"><span>Categorie</span><details class="dd" id="ddCat"><summary id="ddCatLbl">Tutte</summary><div class="ddp" id="ddCatP"></div></details></div>
+      </div>
+      <div class="checks">
+        <label class="check"><input id="inclEsc" type="checkbox"> <span id="inclEscT">Includi le spese da escludere</span></label>
       </div>
       <p class="msg" id="andMsg" role="status" aria-live="polite"></p>
 
       <div class="kpis">
-        <div><span>Totale spese</span><strong id="kTot">–</strong></div>
+        <div><span id="kTotL">Totale spese</span><strong id="kTot">–</strong></div>
         <div><span>Media al mese</span><strong id="kAvg">–</strong></div>
         <div><span>Stesso periodo anno prima</span><strong id="kPrev">–</strong><small id="kDelta"></small></div>
       </div>
@@ -561,13 +631,14 @@ details.natbox > summary { cursor: pointer; font-weight: 600; padding: 0.4rem 0;
 
       <h2>Dettaglio per macro-categoria e categoria</h2>
       <div class="tablewrap"><table id="tbl"></table></div>
+      <p class="ovlegend" id="oddLegend" hidden><span><i class="o">120</i> diverso dal solito: oltre il 40% in più o in meno rispetto al valore tipico e allo stesso mese dell’anno prima</span><span><i class="x">–</i> manca un’entrata che di solito c’è</span><span>Solo per le entrate ricorrenti (stipendi, buoni, premi); tieni il dito o il mouse sulla cella per il dettaglio.</span></p>
       <p class="hint">Importi in euro, per l’anno scelto. Tocca una macro-categoria per vedere le categorie.</p>
     </div>
 
     <div id="viewPatrimonio" hidden>
-      <div class="filters">
-        <label>Mese <select id="patMese"></select></label>
-        <div class="legend" id="patGrades" role="group" aria-label="Gradi di liquidità inclusi nell’analisi"></div>
+      <div class="bar">
+        <label class="ctl m"><span>Mese</span><select id="patMese"></select></label>
+        <div class="ctl c"><span>Gradi di liquidità inclusi</span><div class="legend" id="patGrades" role="group" aria-label="Gradi di liquidità inclusi nell’analisi"></div></div>
       </div>
       <p class="msg" id="patMsg" role="status" aria-live="polite"></p>
       <div class="kpis">
@@ -594,17 +665,18 @@ details.natbox > summary { cursor: pointer; font-weight: 600; padding: 0.4rem 0;
       </div>
       <h2>Saldi per conto, ultimi 12 mesi</h2>
       <div class="tablewrap"><table id="patTbl"></table></div>
+      <details class="cdsec" id="cdSec"><summary><span>Casa e debiti</span><small id="cdSum"></small></summary><div id="cdBody"></div></details>
       <p class="hint">Importi in euro: somma dei saldi registrati per ciascun conto a fine mese. “g” indica il grado di liquidità.</p>
     </div>
 
     <div id="viewBudget" hidden>
-      <div class="filters">
-        <label>Anno <select id="buAnno"></select></label>
-        <button type="button" class="secondary" id="buCopy" hidden>Copia le voci dall’anno prima</button>
-      </div>
-      <div class="seg buside" role="group" aria-label="Budget delle uscite o delle entrate">
+      <div class="seg switch" role="group" aria-label="Budget delle uscite o delle entrate">
         <button type="button" id="buSideU" aria-pressed="true">Uscite</button>
         <button type="button" id="buSideE" aria-pressed="false">Entrate</button>
+      </div>
+      <div class="bar">
+        <label class="ctl y"><span>Anno</span><select id="buAnno"></select></label>
+        <div class="end"><button type="button" class="secondary" id="buCopy" hidden>Copia le voci dall’anno prima</button></div>
       </div>
       <p class="msg" id="buMsg" role="status" aria-live="polite"></p>
       <div class="kpis">
@@ -635,14 +707,17 @@ details.natbox > summary { cursor: pointer; font-weight: 600; padding: 0.4rem 0;
     </div>
 
     <div id="viewMovimenti" hidden>
-      <div class="seg seg4" id="mvTipi" role="group" aria-label="Tipo di movimento"></div>
-      <div class="filters mvfilters">
-        <select id="mvAnno" aria-label="Anno"></select>
-        <select id="mvMese" aria-label="Mese"></select>
-        <select id="mvMacro" aria-label="Macro-categoria"></select>
-        <select id="mvCat" aria-label="Categoria"></select>
-        <select id="mvConto" aria-label="Conto"></select>
-        <input id="mvQ" type="search" placeholder="Cerca nota, categoria o importo" aria-label="Cerca" autocomplete="off">
+      <div class="seg seg4 switch" id="mvTipi" role="group" aria-label="Tipo di movimento"></div>
+      <div class="bar">
+        <label class="ctl y"><span>Anno</span><select id="mvAnno"></select></label>
+        <label class="ctl m"><span>Mese</span><select id="mvMese"></select></label>
+        <i class="brk"></i>
+        <label class="ctl w" id="mvMacroL"><span>Macro-categoria</span><select id="mvMacro"></select></label>
+        <label class="ctl w" id="mvCatL"><span>Categoria</span><select id="mvCat"></select></label>
+        <label class="ctl w"><span>Conto</span><select id="mvConto"></select></label>
+        <label class="ctl g"><span>Cerca</span><input id="mvQ" type="search" placeholder="Testo o importo" autocomplete="off"></label>
+      </div>
+      <div class="checks">
         <label class="check" id="mvEscL"><input id="mvEsc" type="checkbox"> Solo da escludere</label>
         <button type="button" class="link" id="mvReset">Azzera filtri</button>
       </div>
@@ -663,7 +738,7 @@ details.natbox > summary { cursor: pointer; font-weight: 600; padding: 0.4rem 0;
     <div id="viewCategorie" hidden>
       <button type="button" class="link" id="catBack">‹ Torna ai movimenti</button>
       <h2 style="margin-top:0.5rem">Macro-categorie e categorie</h2>
-      <div class="seg buside" role="group" aria-label="Categorie di uscita o di entrata">
+      <div class="seg switch" role="group" aria-label="Categorie di uscita o di entrata">
         <button type="button" id="catSideU" aria-pressed="true">Uscite</button>
         <button type="button" id="catSideE" aria-pressed="false">Entrate</button>
       </div>
@@ -675,10 +750,13 @@ details.natbox > summary { cursor: pointer; font-weight: 600; padding: 0.4rem 0;
 
     <div id="viewAnalisi" hidden>
       <div class="anav" id="anNav" role="group" aria-label="Schermata di analisi"></div>
-      <div class="filters">
-        <label>Anno <select id="anAnno"></select></label>
+      <div class="bar">
+        <label class="ctl y"><span>Anno</span><select id="anAnno"></select></label>
+      </div>
+      <div class="checks">
         <label class="check"><input id="anEsc" type="checkbox"> Includi i movimenti da escludere</label>
-        <label class="check"><input id="anBud" type="checkbox" checked> Per i mesi senza dati usa il budget</label>
+        <label class="check"><input id="anBud" type="checkbox"> Per i mesi senza dati usa il budget</label>
+        <label class="check" id="anCapL" hidden><input id="anCap" type="checkbox"> Quota capitale delle rate come risparmio</label>
       </div>
       <p class="msg" id="anMsg" role="status" aria-live="polite"></p>
       <div id="anBody"></div>
@@ -957,7 +1035,29 @@ const sv = (name, attrs, text) => {
   if (text != null) e.textContent = text;
   return e;
 };
-const S = { all: [], macros: new Set(), catAll: true, cats: new Set(), hidden: new Set(), yearsOff: new Set(), ready: false };
+const S = { all: [], macros: new Set(), catAll: true, cats: new Set(), hidden: new Set(), yearsOff: new Set(), ready: false, side: 'uscita' };
+/* entrate nella stessa forma della vista v_spese_mensili (somma per anno, mese, categoria e flag “da escludere”) */
+async function fetchAllEntrateAgg() {
+  const rows = await fetchAll('entrate', 'id,anno,mese,categoria_id,importo,da_escludere'), m = new Map();
+  rows.forEach(r => {
+    const c = meta.cats.find(x => x.id === r.categoria_id) || {}, mc = meta.macros.find(x => x.id === c.macro_id) || {};
+    const key = [r.anno, r.mese, r.categoria_id, !!r.da_escludere].join('|');
+    const o = m.get(key) || { anno: r.anno, mese: r.mese, macro_id: mc.id, macro: mc.nome || '?', categoria_id: r.categoria_id, categoria: c.nome || '?', da_escludere: !!r.da_escludere, totale: 0 };
+    o.totale += Number(r.importo); m.set(key, o);
+  });
+  return [...m.values()];
+}
+function setAndSide(side) {
+  if (S.side === side) return;
+  S.side = side; S.ready = false; S.catAll = true; S.cats = new Set(); S.hidden = new Set(); expanded.clear();
+  $('andU').setAttribute('aria-pressed', side === 'uscita'); $('andE').setAttribute('aria-pressed', side === 'entrata');
+  const E = side === 'entrata';
+  $('inclEscT').textContent = E ? 'Includi le entrate da escludere' : 'Includi le spese da escludere';
+  $('kTotL').textContent = E ? 'Totale entrate' : 'Totale spese';
+  loadAndamento();
+}
+$('andU').addEventListener('click', () => setAndSide('uscita'));
+$('andE').addEventListener('click', () => setAndSide('entrata'));
 const expanded = new Set();
 let andAgg = null;
 const sum = arr => arr.reduce((a, b) => a + b, 0);
@@ -1024,8 +1124,9 @@ async function fetchAllSpese() {
 async function loadAndamento() {
   say($('andMsg'), 'Caricamento…');
   try {
-    S.all = await fetchAllSpese();
-    if (!S.all.length) { say($('andMsg'), 'Non ci sono ancora spese nel database.'); return; }
+    S.all = S.side === 'entrata' ? await fetchAllEntrateAgg() : await fetchAllSpese();
+    if (!S.all.length) { say($('andMsg'), S.side === 'entrata' ? 'Non ci sono ancora entrate nel database.' : 'Non ci sono ancora spese nel database.'); return; }
+    if (!S.ready && S.side === 'entrata') S.all.forEach(r => expanded.add(r.macro_id));   // entrate: poche macro, le apro subito
     if (!S.ready) { S.macros = new Set(S.all.map(r => r.macro_id)); S.ready = true; }
     const years = [...new Set(S.all.map(r => r.anno))].sort((a, b) => b - a);
     const keep = parseInt($('annoSel').value, 10);
@@ -1075,7 +1176,7 @@ function buildFilters() {
     all: () => setMacros(new Set(allIds)),
     none: () => setMacros(new Set())
   });
-  $('ddMacroLbl').textContent = 'Macro-categorie: ' + (S.macros.size === allIds.length ? 'tutte' : S.macros.size === 0 ? 'nessuna'
+  $('ddMacroLbl').textContent = (S.macros.size === allIds.length ? 'Tutte' : S.macros.size === 0 ? 'Nessuna'
     : S.macros.size === 1 ? ms.find(m => S.macros.has(m.id)).nome : S.macros.size + ' di ' + allIds.length);
   const cs = catList(), dup = new Map();
   cs.forEach(c => dup.set(c.nome.toLowerCase(), (dup.get(c.nome.toLowerCase()) || 0) + 1));
@@ -1091,7 +1192,7 @@ function buildFilters() {
     all: () => setCats(new Set(ids)),
     none: () => { S.catAll = false; S.cats = new Set(); renderSpese(); }
   });
-  $('ddCatLbl').textContent = 'Categorie: ' + (S.catAll ? 'tutte' : S.cats.size === 0 ? 'nessuna'
+  $('ddCatLbl').textContent = (S.catAll ? 'Tutte' : S.cats.size === 0 ? 'Nessuna'
     : S.cats.size === 1 ? cs.find(c => S.cats.has(c.id)).label : S.cats.size + ' di ' + ids.length);
 }
 
@@ -1261,7 +1362,7 @@ function drawDonut(yRows, ser, year) {
   yRows.forEach(r => { const sk = ser.keyOf(r); if (S.hidden.has(sk)) return; sums.set(sk, (sums.get(sk) || 0) + Number(r.totale)); });
   const items = ser.list.map(s => ({ s, v: sums.get(s.key) || 0 })).filter(x => x.v > 0).sort((a, b) => b.v - a.v);
   const total = sum(items.map(x => x.v));
-  if (!total) { list.append(el('li', 'Nessuna spesa nel periodo.')); return; }
+  if (!total) { list.append(el('li', S.side === 'entrata' ? 'Nessuna entrata nel periodo.' : 'Nessuna spesa nel periodo.')); return; }
   const r = 70, C = 2 * Math.PI * r, gap = items.length > 1 ? 1.5 : 0;
   let off = 0;
   items.forEach(x => {
@@ -1291,7 +1392,7 @@ function aggregate(rows, incl) {
     if (!m) { m = { nome: r.macro, mesi: Array(12).fill(0), tot: 0, cats: new Map() }; macros.set(r.macro_id, m); }
     m.mesi[i] += v; m.tot += v;
     let c = m.cats.get(r.categoria_id);
-    if (!c) { c = { nome: r.categoria, mesi: Array(12).fill(0), tot: 0 }; m.cats.set(r.categoria_id, c); }
+    if (!c) { c = { id: r.categoria_id, nome: r.categoria, mesi: Array(12).fill(0), tot: 0 }; m.cats.set(r.categoria_id, c); }
     c.mesi[i] += v; c.tot += v;
   }
   const list = [...macros.entries()]
@@ -1317,7 +1418,7 @@ function drawTable(a) {
     tr.append(first, ...mesi.map(cell), cell(tot));
     return tr;
   };
-  body.append(rowOf('Totale spese', a.months, sum(a.months), 'tot'));
+  body.append(rowOf(S.side === 'entrata' ? 'Totale entrate' : 'Totale spese', a.months, sum(a.months), 'tot'));
   for (const m of a.macros) {
     const open = expanded.has(m.id);
     const b = el('button', m.nome, 'mbtn');
@@ -1325,13 +1426,37 @@ function drawTable(a) {
     b.addEventListener('click', () => { open ? expanded.delete(m.id) : expanded.add(m.id); drawTable(andAgg); });
     const col = macroCol(m.nome);
     body.append(paint(rowOf(b, m.mesi, m.tot, 'macro mrow'), col));
-    if (open) for (const c of m.cats) body.append(paint(rowOf(c.nome, c.mesi, c.tot, 'cat mcat'), col));
+    if (open) for (const c of m.cats) body.append(markOdd(paint(rowOf(c.nome, c.mesi, c.tot, 'cat mcat'), col), c.id));
   }
   t.append(body);
+  $('oddLegend').hidden = S.side !== 'entrata';
+}
+/* entrate: segnala a colpo d’occhio i mesi strani di una categoria, possibili errori di registrazione.
+   “Diverso dal solito”: oltre ±40% rispetto al valore tipico (mediana degli ultimi 24 mesi con entrate) e anche rispetto
+   allo stesso mese dell’anno prima (così 13ª e 14ª non risultano anomale). “Manca”: categoria quasi sempre presente, mese vuoto.
+   Solo per le entrate ricorrenti (presenti in almeno 6 mesi su 10 nell’ultimo anno). */
+function markOdd(tr, catId) {
+  if (S.side !== 'entrata') return tr;
+  const incl = $('inclEsc').checked, year = parseInt($('annoSel').value, 10), byK = new Map();
+  S.all.forEach(r => { if (r.categoria_id === catId && (!r.da_escludere || incl)) { const k = r.anno * 12 + r.mese - 1; byK.set(k, (byK.get(k) || 0) + Number(r.totale)); } });
+  const present = new Set(S.all.map(r => r.anno * 12 + r.mese - 1)), lastK = Math.max(...present);
+  const cells = [...tr.children].slice(1, 13);
+  cells.forEach((td, m) => {
+    const k = year * 12 + m; if (k > lastK || !present.has(k)) return;
+    const hist = range(k - 24, k).filter(x => present.has(x)), vals = hist.map(x => byK.get(x) || 0).filter(v => v > 0.5).sort((a, b) => a - b);
+    if (vals.length < 4) return;
+    const med = vals[Math.floor(vals.length / 2)], v = byK.get(k) || 0, prev = byK.get(k - 12) || 0;
+    const freq = range(k - 12, k).filter(x => present.has(x) && (byK.get(x) || 0) > 0.5).length / Math.max(1, range(k - 12, k).filter(x => present.has(x)).length);
+    if (v < 0.5) { if (freq >= 0.8) { td.classList.add('miss'); td.title = MESI[m] + ': manca, di solito c’è (tipico ' + eur0.format(med) + ')'; } return; }
+    if (freq < 0.6) return;   // entrate irregolari (regali, rimborsi…): niente segnalazioni
+    const off = x => x > 0.5 && (v > x * 1.4 || v < x * 0.6);
+    if (off(med) && (prev < 0.5 || off(prev))) { td.classList.add('odd'); td.title = MESI[m] + ': ' + eur0.format(v) + ', diverso dal solito (tipico ' + eur0.format(med) + (prev > 0.5 ? ', stesso mese anno prima ' + eur0.format(prev) : '') + ')'; }
+  });
+  return tr;
 }
 
 /* ---------- patrimonio ---------- */
-const P = { rows: [], model: null, off: new Set() };
+const P = { rows: [], model: null, off: new Set([0]) };   // grado 0 escluso di partenza
 const act = M => M.conti.filter(c => !P.off.has(c.g));
 const GCOL = { 3: 0, 2: 1, 1: 2, 0: 7 };   // colore per grado di liquidità
 $('patMese').addEventListener('change', () => { if (P.model) renderPat(); });
@@ -1358,6 +1483,7 @@ async function loadPatrimonio() {
     $('patMese').value = P.model.months.includes(keep) ? keep : ms[0];
     say($('patMsg'), '');
     renderPat();
+    if ($('cdSec').open) loadCasaDebiti();
   } catch (e) { say($('patMsg'), 'Non riesco a caricare i saldi: ' + e.message + '.', 'err'); }
 }
 /* un valore per conto e mese; dove manca, l’ultimo saldo noto */
@@ -1405,7 +1531,7 @@ function renderPat() {
 function drawPatGrades(M) {
   const all = [...new Set(M.conti.map(c => c.g))].sort((a, b) => b - a);
   const names = g => M.conti.filter(c => c.g === g).map(c => c.nome).join(', ');
-  $('patGrades').replaceChildren(el('span', 'Gradi:', 'hint'), ...all.map(g => {
+  $('patGrades').replaceChildren(...all.map(g => {
     const b = el('button', null, 'chip'), sw = el('i');
     b.type = 'button'; b.title = names(g); b.setAttribute('aria-pressed', !P.off.has(g));
     sw.style.background = 'var(--c' + GCOL[g] + ')';
@@ -2036,19 +2162,20 @@ async function fetchAll(table, cols) {
 }
 function anEnrich(r) {
   const c = meta.cats.find(x => x.id === r.categoria_id) || {}, m = meta.macros.find(x => x.id === c.macro_id) || {};
-  return { anno: r.anno, mese: r.mese, k: r.anno * 12 + r.mese - 1, imp: Number(r.importo), cat: r.categoria_id, catNome: c.nome || '?',
+  return { id: r.id, anno: r.anno, mese: r.mese, k: r.anno * 12 + r.mese - 1, imp: Number(r.importo), cat: r.categoria_id, catNome: c.nome || '?',
     macro: c.macro_id, macroNome: m.nome || '?', conto: r.conto_id, nota: r.nota || '', esc: !!r.da_escludere };
 }
 async function loadAnalisi() {
   say($('anMsg'), 'Caricamento…');
   try {
     const cols = 'id,anno,mese,categoria_id,importo,conto_id,nota,da_escludere';
-    const [sp, en, tr, sa, vo, co, na] = await Promise.all([
+    const [sp, en, tr, sa, vo, co, na, dbt, dev] = await Promise.all([
       fetchAll('spese', cols), fetchAll('entrate', cols),
       fetchAll('trasferimenti', 'id,anno,mese,conto_da_id,conto_a_id,importo,nota'), fetchSaldi(),
       db.from('budget_voci').select('anno,categoria_id,nome,importo,modalita,mesi'),
       db.from('conti').select('id,nome,grado_liquidita').order('nome'),
-      db.from('categorie').select('id,natura')
+      db.from('categorie').select('id,natura'),
+      db.from('debiti').select('*'), db.from('debiti_eventi').select('*')
     ]);
     if (co.error) throw co.error;
     AN.spReal = sp.map(anEnrich); AN.enReal = en.map(anEnrich);
@@ -2056,6 +2183,7 @@ async function loadAnalisi() {
     AN.saldi = sa; AN.pat = sa.length ? buildPat(sa) : null;
     AN.voci = vo.error ? [] : vo.data;
     AN.natOk = !na.error;
+    AN.debiti = dbt.error ? [] : dbt.data; AN.debEv = dev.error ? [] : dev.data;
     AN.nat = new Map((na.error ? [] : na.data).filter(r => r.natura).map(r => [r.id, r.natura]));
     AN.conti = co.data.map(c => ({ id: c.id, nome: c.nome, g: Number(c.grado_liquidita) }));
     if (!AN.spReal.length) { say($('anMsg'), 'Non ci sono ancora spese nel database.'); return; }
@@ -2064,29 +2192,79 @@ async function loadAnalisi() {
     renderAnalisi();
   } catch (e) { say($('anMsg'), 'Non riesco a caricare i dati per le analisi: ' + e.message + '.', 'err'); }
 }
-$('anAnno').addEventListener('change', () => renderAnalisi());
+$('anAnno').addEventListener('change', () => {
+  const y = parseInt($('anAnno').value, 10);
+  if (!$('anBud').checked && !AN.spReal.some(r => r.anno === y && r.k <= AN.realEnd)) $('anBud').checked = true;   // anno solo a budget
+  renderAnalisi();
+});
 $('anEsc').addEventListener('change', () => renderAnalisi());
 $('anBud').addEventListener('change', () => renderAnalisi());
-/* budget al posto dei dati mancanti: per i mesi dopo l’ultimo con spese registrate, le voci di budget (uscite ed entrate)
-   diventano righe “previste” (virt) e finiscono in tutte le analisi; nei grafici mensili si vedono in trasparenza */
+$('anCap').addEventListener('change', () => renderAnalisi());
+/* mesi chiusi e budget al posto dei dati mancanti.
+   Uscite: un mese è chiuso quando ha saldi registrati (fino all’ultimo mese con saldi).
+   Entrate: un mese è chiuso quando sono registrati gli stipendi di entrambi; a dicembre servono anche le tredicesime
+   (due registrazioni per stipendio, oppure un importo almeno 1,5 volte quello abituale).
+   Nei mesi aperti, con “usa il budget”, ogni categoria vale il massimo tra quanto già registrato e il budget:
+   la differenza diventa una riga “prevista” (virt). Senza budget i mesi aperti restano fuori dalle analisi. */
+function stipendiOk(k) {
+  const cats = meta.cats.filter(c => /^stipendio\b/i.test(c.nome) && !isUscCat(c.id))
+    .filter(c => AN.enReal.some(r => r.cat === c.id && r.k < k && r.k >= k - 6));      // solo gli stipendi “attivi” negli ultimi 6 mesi
+  if (!cats.length) return AN.enReal.some(r => r.k === k);
+  return cats.every(c => {
+    const rows = AN.enReal.filter(r => r.cat === c.id && r.k === k);
+    if (!rows.length) return false;
+    if (k % 12 !== 11) return true;
+    const prev = range(k - 6, k).map(x => sum(AN.enReal.filter(r => r.cat === c.id && r.k === x).map(r => r.imp))).filter(v => v > 0).sort((a, b) => a - b);
+    const med = prev.length ? prev[Math.floor(prev.length / 2)] : 0;
+    return rows.length >= 2 || sum(rows.map(r => r.imp)) >= med * 1.5;
+  });
+}
 function anVirtual() {
-  const realEnd = Math.max(...AN.spReal.map(r => r.k)), sp = [], en = [];
+  const lastSp = Math.max(...AN.spReal.map(r => r.k)), saldiK = (AN.saldi || []).map(r => r.anno * 12 + r.mese - 1);
+  const spEnd = saldiK.length ? Math.max(...saldiK) : lastSp;
+  const enKs = [...new Set(AN.enReal.map(r => r.k))].sort((a, b) => b - a);
+  let enEnd = enKs.length ? enKs[enKs.length - 1] - 1 : spEnd;
+  for (const k of enKs) if (stipendiOk(k)) { enEnd = k; break; }
+  const plan = new Map();   // "tipo|k|cat" -> budget del mese
   AN.voci.forEach(v => {
     const ms = (v.mesi || []).map(Number), a = Number(v.importo), c = meta.cats.find(x => x.id === v.categoria_id);
     const m = c && meta.macros.find(x => x.id === c.macro_id);
     if (!ms.length || !a || !m) return;
-    ms.forEach(mm => {
-      const k = v.anno * 12 + mm - 1; if (k <= realEnd) return;
-      (m.tipo === 'uscita' ? sp : en).push({ anno: v.anno, mese: mm, k, imp: v.modalita === 'totale' ? a / ms.length : a, cat: c.id, catNome: c.nome,
-        macro: m.id, macroNome: m.nome, conto: null, nota: 'budget', esc: false, virt: true });
-    });
+    ms.forEach(mm => { const key = m.tipo + '|' + (v.anno * 12 + mm - 1) + '|' + c.id; plan.set(key, (plan.get(key) || 0) + (v.modalita === 'totale' ? a / ms.length : a)); });
   });
-  AN.spVirt = sp; AN.enVirt = en; AN.realEnd = realEnd;
+  const sp = [], en = [];
+  plan.forEach((b, key) => {
+    const [tipo, ks, cs] = key.split('|'), k = +ks, cid = +cs, usc = tipo === 'uscita';
+    if (k <= (usc ? spEnd : enEnd)) return;
+    const reg = sum((usc ? AN.spReal : AN.enReal).filter(r => r.k === k && r.cat === cid && !r.esc).map(r => r.imp));
+    if (b - reg < 0.5) return;
+    const c = catInfo(cid);
+    (usc ? sp : en).push({ anno: Math.floor(k / 12), mese: k % 12 + 1, k, imp: b - reg, cat: cid, catNome: c.nome, macro: c.macroId, macroNome: c.macro, conto: null, nota: reg ? 'budget (resto)' : 'budget', esc: false, virt: true });
+  });
+  AN.spVirt = sp; AN.enVirt = en; AN.realEnd = spEnd; AN.enEnd = enEnd;
+  AN.spOpen = AN.spReal.filter(r => r.k > spEnd); AN.enOpen = AN.enReal.filter(r => r.k > enEnd);
 }
 function anYears() {   // anni disponibili: con i dati reali e, se richiesto, con quelli del budget
-  AN.sp = $('anBud').checked ? [...AN.spReal, ...AN.spVirt] : AN.spReal;
-  AN.en = $('anBud').checked ? [...AN.enReal, ...AN.enVirt] : AN.enReal;
-  const ys = [...new Set(AN.sp.map(r => r.anno))].sort((a, b) => b - a), keep = parseInt($('anAnno').value, 10), now = new Date().getFullYear();
+  const bud = $('anBud').checked;
+  AN.sp = bud ? [...AN.spReal, ...AN.spVirt] : AN.spReal.filter(r => r.k <= AN.realEnd);
+  /* quota capitale delle rate come risparmio: nei mesi in cui la rata è registrata nella sua categoria,
+     una riga negativa toglie dalle spese la parte di capitale (che riduce il debito), lasciando come spesa gli interessi */
+  const debCat = (AN.debiti || []).filter(d => d.categoria_id);
+  $('anCapL').hidden = !debCat.length;
+  if (debCat.length && $('anCap').checked) {
+    const cap = [];
+    debCat.forEach(d => {
+      const c = catInfo(d.categoria_id), reg = new Set(AN.spReal.filter(r => r.cat === d.categoria_id).map(r => r.k)), budK = new Set(AN.spVirt.filter(r => r.cat === d.categoria_id).map(r => r.k));
+      ammortamento(d, AN.debEv || []).forEach(r => {
+        if (!(r.cap > 0) || !((reg.has(r.k) && (bud || r.k <= AN.realEnd)) || (bud && budK.has(r.k)))) return;
+        cap.push({ anno: Math.floor(r.k / 12), mese: r.k % 12 + 1, k: r.k, imp: -r.cap, cat: d.categoria_id, catNome: c.nome, macro: c.macroId, macroNome: c.macro, conto: d.conto_id, nota: 'quota capitale', esc: false, capq: true, virt: !reg.has(r.k) });
+      });
+    });
+    AN.sp = [...AN.sp, ...cap];
+  }
+  AN.en = bud ? [...AN.enReal, ...AN.enVirt] : AN.enReal.filter(r => r.k <= AN.realEnd);
+  /* gli anni con solo il budget restano sempre sceglibili: sceglierne uno attiva l’uso del budget */
+  const ys = [...new Set([...AN.sp.map(r => r.anno), ...AN.spVirt.map(r => r.anno), ...AN.enVirt.map(r => r.anno)])].sort((a, b) => b - a), keep = parseInt($('anAnno').value, 10), now = new Date().getFullYear();
   if (ys.join() !== (AN.years || []).join()) {
     $('anAnno').replaceChildren(...ys.map(y => { const o = el('option', String(y)); o.value = y; return o; }));
     $('anAnno').value = ys.includes(keep) ? keep : ys.includes(now) ? now : ys[0];
@@ -2101,13 +2279,13 @@ window.addEventListener('resize', () => {
 
 /* contesto comune a tutte le schermate */
 function anCtx() {
-  const Y = parseInt($('anAnno').value, 10), maxY = AN.years[0], minY = AN.years[AN.years.length - 1];
+  const Y = parseInt($('anAnno').value, 10), maxY = AN.sp.length ? Math.max(...AN.sp.map(r => r.anno)) : AN.years[0], minY = AN.years[AN.years.length - 1];
   const inc = r => $('anEsc').checked || !r.esc;
   const sp = AN.sp.filter(inc), en = AN.en.filter(inc);
   const present = new Set(AN.sp.map(r => r.k));
   const lastOf = y => y < maxY ? 12 : Math.max(0, ...AN.sp.filter(r => r.anno === y).map(r => r.mese));
   const endK = maxY * 12 + lastOf(maxY) - 1;   // ultimo mese con dati (reali o, se scelto, dal budget)
-  const virt = new Set(AN.sp.filter(r => r.virt).map(r => r.k)), presentReal = new Set(AN.spReal.map(r => r.k));
+  const virt = new Set(AN.sp.filter(r => r.virt).map(r => r.k)), presentReal = new Set(AN.spReal.filter(r => r.k <= AN.realEnd).map(r => r.k));
   return { Y, maxY, minY, sp, en, present, presentReal, lastOf, last: lastOf(Y), endK, realEndK: AN.realEnd, virt, spM: sumBy(sp, r => r.k), enM: sumBy(en, r => r.k) };
 }
 function patTot(k, grades) {
@@ -2352,7 +2530,12 @@ function drawAnalisi() {
 const sgnN = v => sgn0.format(v).replace(/\s*€/, '');
 const anPer = last => last >= 12 ? 'anno intero' : 'gen–' + MESI_BREVI[last - 1].toLowerCase();
 const yrLabels = ks => ks.map((k, i) => ({ t: MESI_BREVI[k % 12], s: k % 12 === 0 || (i === 0 && k % 12 < 9) ? String(Math.floor(k / 12)) : '' }));
-const noData = (body, t) => body.append(el('p', t, 'hint'));
+const noData = (body, t) => {
+  const y = parseInt($('anAnno').value, 10);
+  if ($('anBud').checked || ![...AN.spVirt, ...AN.enVirt].some(r => r.anno === y) || AN.spReal.some(r => r.anno === y && r.k <= AN.realEnd)) return body.append(el('p', t, 'hint'));
+  const p = el('p', 'Per il ' + y + ' ci sono solo i dati del budget. ', 'hint'), b = el('button', 'Usa il budget', 'secondary');
+  b.type = 'button'; b.addEventListener('click', () => { $('anBud').checked = true; renderAnalisi(); }); p.append(b); body.append(p);
+};
 const deltaPct = (a, b) => b > 0.5 ? pct.format(a / b - 1) : '';
 
 /* 1. Risparmio: entrate, uscite, tasso di risparmio, legame con il patrimonio */
@@ -2628,7 +2811,7 @@ function scrConcentrazione(body, C) {
   const tot = sum(yN.map(r => r.imp));
   const cats = [...sumBy(yN, r => r.cat).entries()].map(([id, v]) => ({ id, v, name: (meta.cats.find(c => c.id === id) || {}).nome || '?' })).sort((a, b) => b.v - a.v);
   let c = 0, n80 = 0; for (const x of cats) { c += x.v; n80++; if (c / tot >= 0.8) break; }
-  const big = yN.filter(r => !r.virt).sort((a, b) => b.imp - a.imp);
+  const big = yN.filter(r => !r.virt && !r.capq).sort((a, b) => b.imp - a.imp);
   body.append(anKpis([
     ['Categorie con spese', String(cats.length), anPer(last)],
     ['Fanno l’80% della spesa', n80 + (n80 === 1 ? ' categoria' : ' categorie'), pct0.format(n80 / cats.length) + ' delle categorie'],
@@ -2766,9 +2949,11 @@ AN.cassa = { metodo: 'auto', ric: true, acc: true };
 const isUscCat = id => { const c = meta.cats.find(x => x.id === id), m = c && meta.macros.find(x => x.id === c.macro_id); return !!m && m.tipo === 'uscita'; };
 const vociMonths = list => { const out = Array(12).fill(0); list.forEach(v => { const ms = (v.mesi || []).map(Number), a = Number(v.importo); ms.forEach(m => { out[m - 1] += v.modalita === 'totale' ? a / ms.length : a; }); }); return out; };
 function scrCassa(body, C) {
-  const { Y, enM, spM } = C, last = Math.max(0, Math.min(12, C.realEndK - Y * 12 + 1));   // qui contano solo i mesi con dati reali
+  /* qui contano i soldi che escono davvero: la quota capitale delle rate resta un’uscita anche se nelle altre analisi conta come risparmio */
+  const spM = sumBy(C.sp.filter(r => !r.capq), r => r.k);
+  const { Y, enM } = C, last = Math.max(0, Math.min(12, C.realEndK - Y * 12 + 1));   // qui contano solo i mesi con dati reali
   const voci = AN.voci.filter(v => v.anno === Y && isUscCat(v.categoria_id)), vociE = AN.voci.filter(v => v.anno === Y && !isUscCat(v.categoria_id));
-  if (!voci.length) return noData(body, 'Per il ' + Y + ' non ci sono voci di budget: compilale nella scheda Budget.');
+  if (!voci.length) { noData(body, 'Per il ' + Y + ' non ci sono voci di budget: compilale nella scheda Budget per vedere entrate attese e uscite programmate.'); const d = el('div', null, 'dash'); body.append(d); riconcilia(d, C); return; }
   const O = AN.cassa, metodo = O.metodo === 'auto' || (O.metodo === 'bud' && !vociE.length) ? (vociE.length ? 'bud' : 'prev') : O.metodo, budE = vociMonths(vociE);
   const bud = Array(12).fill(0), vm = Array.from({ length: 12 }, () => []);
   const vname = v => { const c = (meta.cats.find(x => x.id === v.categoria_id) || {}).nome || '?'; return !v.nome || v.nome === c ? c : c + ' · ' + v.nome; };
@@ -2784,7 +2969,15 @@ function scrCassa(body, C) {
   const shS = shareOf(AN.spReal), shE = shareOf(AN.enReal);
   const weighted = (list, sh) => { const out = Array(12).fill(0); list.forEach(v => { const ms = (v.mesi || []).map(Number), a = Number(v.importo), w = sh(v.categoria_id); ms.forEach(m => { out[m - 1] += (v.modalita === 'totale' ? a / ms.length : a) * w; }); }); return out; };
   const trNet = k => sum(AN.tr.filter(r => r.k === k).map(r => r.imp * ((liqIds.has(r.a) ? 1 : 0) - (liqIds.has(r.da) ? 1 : 0))));   // + verso i conti liquidi, − in uscita
-  const accM = Math.max(0, -sum(range(kRef - 11, kRef + 1).map(trNet)) / 12);
+  /* versamenti periodici: per ogni conto di destinazione conta l’importo dell’ultimo mese in cui hai versato (i versamenti
+     cambiano a gradini e poi restano stabili); quelli fermi da più di 3 mesi non contano più */
+  const vers = [];
+  new Set(AN.tr.filter(r => liqIds.has(r.da) && !liqIds.has(r.a) && r.k <= kRef).map(r => r.a)).forEach(dest => {
+    const ks = AN.tr.filter(r => r.a === dest && liqIds.has(r.da) && r.k <= kRef).map(r => r.k), lastK = Math.max(...ks);
+    if (lastK < kRef - 3) return;
+    vers.push({ dest, k: lastK, v: sum(AN.tr.filter(r => r.a === dest && liqIds.has(r.da) && r.k === lastK).map(r => r.imp)) });
+  });
+  const accM = sum(vers.map(x => x.v)), versTxt = vers.sort((a, b) => b.v - a.v).map(x => ((AN.conti.find(c => c.id === x.dest) || {}).nome || '?') + ' ' + eur0.format(x.v)).join(', ');
   const flowReal = k => sum(AN.enReal.filter(r => r.k === k && liqIds.has(r.conto)).map(r => r.imp)) - sum(AN.spReal.filter(r => r.k === k && liqIds.has(r.conto)).map(r => r.imp));
   const enLiq = sumBy(C.en.filter(r => liqIds.has(r.conto) && (!O.ric || /stipend/i.test(r.macroNome))), r => r.k);
   const avgLiq = sum(range(kRef - 11, kRef + 1).map(k => gv(enLiq, k))) / 12, budELiq = weighted(vociE, shE), budLiq = weighted(voci, shS);
@@ -2811,13 +3004,14 @@ function scrCassa(body, C) {
   const E = sum(exp), B = sum(bud), spPrev = sum(range((Y - 1) * 12, Y * 12).map(k => gv(spM, k)));
 
   /* controlli */
-  const ctl = el('div', null, 'filters');
+  const ctl = el('div', null, 'bar'), opts = el('div', null, 'checks');
   const sel = el('select'); [...(vociE.length ? [['bud', 'dal budget delle entrate']] : []), ['prev', 'come lo stesso mese dell’anno prima'], ['avg', 'come la media degli ultimi 12 mesi']].forEach(([v, t]) => { const o = el('option', t); o.value = v; sel.append(o); });
   sel.value = metodo; sel.addEventListener('change', () => { O.metodo = sel.value; renderAnalisi(); });
-  const l1 = el('label'); l1.append(document.createTextNode('Entrate dei mesi futuri '), sel);
+  const l1 = el('label', null, 'ctl g'); l1.append(el('span', 'Entrate dei mesi futuri'), sel);
   const ck = (txt, key) => { const l = el('label', null, 'check'), i = el('input'); i.type = 'checkbox'; i.checked = O[key]; i.addEventListener('change', () => { O[key] = i.checked; renderAnalisi(); }); l.append(i, document.createTextNode(' ' + txt)); return l; };
-  ctl.append(l1, ...(metodo !== 'bud' ? [ck('Solo entrate ricorrenti (stipendi, premi, buoni)', 'ric')] : []), ck('Togli gli accantonamenti medi (' + eur0.format(accM) + ' al mese verso investimenti e fondi)', 'acc'));
-  body.append(ctl);
+  ctl.append(l1);
+  opts.append(...(metodo !== 'bud' ? [ck('Solo entrate ricorrenti (stipendi, premi, buoni)', 'ric')] : []), ck('Togli i versamenti periodici (' + (vers.length ? eur0.format(accM) + ' al mese: ' + versTxt + ', come l’ultimo versamento' : 'nessuno negli ultimi mesi') + ')', 'acc'));
+  body.append(ctl, opts);
   body.append(anKpis([
     ['Entrate attese ' + Y, eur0.format(E), (last ? 'registrate fino a ' + MESI[last - 1].toLowerCase() + ', poi ' : '') + (metodo === 'bud' ? 'dal budget' : 'stimate')],
     ['Uscite a budget', eur0.format(B), spPrev ? 'il budget copre il ' + pct0.format(B / spPrev) + ' della spesa ' + (Y - 1) : ''],
@@ -2848,6 +3042,15 @@ function scrCassa(body, C) {
     { t: vm[m].sort((p, q) => q.v - p.v).slice(0, 3).map(x => x.name + ' ' + num0.format(x.v)).join(' · '), cls: 'wrap' }]), { cls: 'list' });
   c4.main.append(el('p', '* entrate attese, stimate con il metodo scelto sopra. (p) = liquidità prevista; senza (p) è il saldo reale.', 'hint'));
 
+  riconcilia(dash, C);
+}
+/* confronto tra saldi reali e movimenti registrati, con la quadratura di fine anno: non dipende dal budget */
+function riconcilia(dash, C) {
+  const Y = C.Y, liqIds = new Set(AN.conti.filter(c => c.g === 3).map(c => c.id));
+  const trNet = k => sum(AN.tr.filter(r => r.k === k).map(r => r.imp * ((liqIds.has(r.a) ? 1 : 0) - (liqIds.has(r.da) ? 1 : 0))));
+  const flowReal = k => sum(AN.enReal.filter(r => r.k === k && liqIds.has(r.conto)).map(r => r.imp)) - sum(AN.spReal.filter(r => r.k === k && liqIds.has(r.conto)).map(r => r.imp));
+  const sMax = AN.pat ? Math.max(...AN.pat.months) : null;
+  const real = range(0, 12).map(m => sMax != null && Y * 12 + m <= sMax ? patTot(Y * 12 + m, [3]) : null);
   /* perché la liquidità cambia: confronto tra saldi reali e movimenti registrati */
   const rk = range(0, 12).filter(m => real[m] != null && patTot(Y * 12 + m - 1, [3]) != null);
   const c5 = anCard(dash, 'Perché la liquidità cambia, mese per mese', { span: true,
@@ -2861,6 +3064,106 @@ function scrCassa(body, C) {
       [...rows.map(r => [MESI[r.m], num0.format(real[r.m]), fmtC(r.d), fmtC(r.f), fmtC(r.t), fmtC(r.n)]),
         { cls: 'tot', cells: ['Totale', '', fmtC(tot.d), fmtC(tot.f), fmtC(tot.t), fmtC(tot.n)] }]);
   } else noData(c5.body, 'Servono i saldi di almeno due mesi consecutivi.');
+  /* quadratura di fine anno: il “non spiegato” dell’anno diventa una serie di registrazioni “Mancata registrazione”,
+     distribuite sulle categorie di spesa variabili (in proporzione a quanto pesano) e sui mesi (in proporzione alla spesa
+     di ciascun mese); i singoli mesi restano un po’ sfasati, ma l’anno torna a quadrare tra movimenti e saldi */
+  scrQuadratura(dash, C, { Y, real, flowReal, trNet, liqIds });
+}
+const FIX_NOTA = 'Mancata registrazione', FIX_STORNO = 'Storno registrazione doppia', FIX_NOTE = [FIX_NOTA, FIX_STORNO];
+const FIX_FISSE = /affitto|mutuo|acqua|elettric|gas|tari|tasse|assicuraz|condominio|wifi|rete dati|telefon|streaming|microsoft|icloud|abbonam|bollo|nido|scuola|babysitter|banca/i;
+AN.fix = { Y: null, sel: new Map(), conto: null, replace: true, top: 5 };
+function scrQuadratura(dash, C, X) {
+  const { Y, real, flowReal, trNet, liqIds } = X, start = patTot(Y * 12 - 1, [3]);
+  const c = anCard(dash, 'Quadratura di fine anno', { span: true });
+  if (real[11] == null || start == null || C.realEndK < Y * 12 + 11) {
+    c.body.append(el('p', 'Disponibile ad anno chiuso: servono i saldi di dicembre ' + (Y - 1) + ' e di dicembre ' + Y + ' e le spese di tutto l’anno.', 'hint'));
+    return;
+  }
+  const old = AN.spReal.filter(r => r.anno === Y && FIX_NOTE.includes(r.nota)), oldEn = AN.enReal.filter(r => r.anno === Y && FIX_NOTE.includes(r.nota));
+  const F = AN.fix; if (F.Y !== Y) { F.Y = Y; F.sel = new Map(); F.replace = true; F.conto = null; }
+  const nsp = (real[11] - start) - sum(range(0, 12).map(m => flowReal(Y * 12 + m) + trNet(Y * 12 + m)));
+  // se si sostituiscono le registrazioni già fatte, l’ammanco da distribuire le ricomprende
+  const oldNet = sum(old.filter(r => liqIds.has(r.conto)).map(r => r.imp)) - sum(oldEn.filter(r => liqIds.has(r.conto)).map(r => r.imp));
+  const gap = F.replace ? nsp - oldNet : nsp;   // < 0 = mancano spese, > 0 = mancano entrate
+  const head = el('p', null, 'hint');
+  head.textContent = 'Nel ' + Y + ' il saldo dei conti liquidi è cambiato di ' + sgn0.format(real[11] - start) + ', ma entrate, uscite e trasferimenti registrati spiegano ' + sgn0.format(real[11] - start - nsp) + ': restano ' + sgn0.format(nsp) + ' non spiegati.'
+    + (old.length || oldEn.length ? ' Ci sono già ' + (old.length + oldEn.length) + ' registrazioni di quadratura per ' + sgn0.format(-oldNet) + '.' : '');
+  c.body.append(head);
+  if (old.length || oldEn.length) {
+    const l = el('label', null, 'check'), i = el('input'); i.type = 'checkbox'; i.checked = F.replace;
+    i.addEventListener('change', () => { F.replace = i.checked; renderAnalisi(); });
+    l.append(i, document.createTextNode(' Sostituisci quelle già inserite (le ricalcolo da capo)')); c.body.append(l);
+  }
+  if (Math.abs(gap) < 1) { c.body.append(el('p', 'L’anno è già quadrato: non c’è niente da distribuire.', 'msg ok')); return; }
+  const liquidi = AN.conti.filter(x => x.g === 3);
+  if (!F.conto) F.conto = (liquidi.find(x => /condiviso/i.test(x.nome)) || liquidi[0] || {}).id;
+  const contoSel = el('select'); liquidi.forEach(x => { const o = el('option', x.nome); o.value = x.id; contoSel.append(o); }); contoSel.value = F.conto;
+  contoSel.addEventListener('change', () => { F.conto = +contoSel.value; });
+  const bar = el('div', null, 'bar'), lc = el('label', null, 'ctl w'); lc.append(el('span', 'Conto su cui registrarle'), contoSel); bar.append(lc);
+  let rows = [], plan = [];
+  /* sempre sulle uscite: se mancano soldi aggiungo spese non registrate, se ce ne sono di più storno spese
+     (le entrate sono poche e difficilmente sbagliate; più probabile una spesa registrata due volte) */
+  const storno = gap > 0, G = Math.abs(gap), sgn = storno ? -1 : 1, nota = storno ? FIX_STORNO : FIX_NOTA;
+  const yr = AN.spReal.filter(r => r.anno === Y && !r.esc && !FIX_NOTE.includes(r.nota) && !/rimbors/i.test(r.macroNome));
+  const byCat = new Map(); yr.forEach(r => { if (!byCat.has(r.cat)) byCat.set(r.cat, Array(12).fill(0)); byCat.get(r.cat)[r.mese - 1] += r.imp; });
+  const cats = [...byCat.entries()].map(([id, ms]) => {
+    const t = sum(ms), mean = t / 12, cv = mean > 0 ? Math.sqrt(sum(ms.map(x => (x - mean) ** 2)) / 12) / mean : 0, info = catInfo(id);
+    const fissa = FIX_FISSE.test(info.nome) || cv < 0.35;
+    return { id, ms, t, cv, fissa, ...info };
+  }).filter(x => x.t > 0.5).sort((a, b) => b.t - a.t);
+  cats.forEach(x => { if (!F.sel.has(x.id)) F.sel.set(x.id, !x.fissa); });
+  // solo le categorie principali tra quelle spuntate (le più grandi), per non riempire l’elenco di piccole righe
+  const chosen = cats.filter(x => F.sel.get(x.id)).slice(0, F.top || 1e9), tot = sum(chosen.map(x => x.t));
+  chosen.forEach(x => {
+    const share = tot ? G * x.t / tot : 0, mt = sum(x.ms);
+    x.ms.forEach((v, m) => { const a = Math.round(share * (mt ? v / mt : 1 / 12) * 100) / 100; if (a >= 1) rows.push({ anno: Y, mese: m + 1, categoria_id: x.id, importo: a }); });
+    plan.push({ x, share });
+  });
+  const diff = Math.round((G - sum(rows.map(r => r.importo))) * 100) / 100;   // arrotondamenti sulla riga più grande
+  if (rows.length && Math.abs(diff) >= 0.01) { const big = rows.reduce((a, b) => b.importo > a.importo ? b : a); big.importo = Math.round((big.importo + diff) * 100) / 100; }
+  if (storno) rows.forEach(r => { r.importo = -r.importo; });
+  const topSel = el('select'); [[3, 'le 3 principali'], [5, 'le 5 principali'], [8, 'le 8 principali'], [0, 'tutte le spuntate']].forEach(([v, t]) => { const o = el('option', t); o.value = v; topSel.append(o); });
+  topSel.value = F.top; topSel.addEventListener('change', () => { F.top = +topSel.value; renderAnalisi(); });
+  const lt = el('label', null, 'ctl w'); lt.append(el('span', 'Categorie usate'), topSel); bar.append(lt);
+  c.body.append(el('p', storno
+    ? 'Sui conti ci sono ' + eur0.format(G) + ' in più di quanto spieghino i movimenti: probabilmente alcune spese sono state registrate due volte. Le storno con importi negativi sulle categorie principali tra quelle spuntate, in proporzione a quanto hai speso in ciascuna e, dentro la categoria, alla spesa del mese. Le entrate non le tocco.'
+    : 'Mancano ' + eur0.format(G) + ' di spese. Li distribuisco sulle categorie principali tra quelle spuntate, in proporzione a quanto hai speso in ciascuna, e in ogni categoria sui mesi in proporzione alla spesa del mese.', 'hint'),
+    el('p', 'Di partenza ho tolto le spese fisse e regolari (bollette, mutuo, tasse, abbonamenti…): puoi spuntarle se vuoi includerle.', 'hint'), bar);
+  if (storno && G > tot + 0.5) { c.body.append(el('p', 'Lo storno (' + eur0.format(G) + ') supera la spesa delle categorie scelte (' + eur0.format(tot) + '): scegli più categorie.', 'msg err')); }
+  c.body.append(el('p', (storno ? 'Storno su: ' : 'Distribuisco su: ') + plan.map(q => q.x.nome + ' ' + (storno ? '−' : '+') + eur0.format(q.share)).join(' · ') + '.', 'fixused'));
+  const det = el('details', null, 'natbox'); det.open = !!F.open; det.addEventListener('toggle', () => { F.open = det.open; });
+  det.append(el('summary', 'Scegli le categorie (' + cats.filter(x => F.sel.get(x.id)).length + ' spuntate su ' + cats.length + ')'));
+  const grid = el('div', null, 'fixcats');
+  cats.forEach(x => {
+    const l = el('label', null, 'check fixcat'), i = el('input'); i.type = 'checkbox'; i.checked = F.sel.get(x.id);
+    i.addEventListener('change', () => { F.sel.set(x.id, i.checked); renderAnalisi(); });
+    const p = plan.find(q => q.x.id === x.id);
+    l.append(i, el('span', x.nome, 'fxn'), el('small', eur0.format(x.t) + (p ? ' → ' + (storno ? '−' : '+') + eur0.format(p.share) : x.fissa ? ' · fissa' : F.sel.get(x.id) ? ' · non tra le principali' : ''), 'hint'));
+    if (p) l.classList.add('used');
+    paint(l, macroCol(x.macro)); grid.append(l);
+  });
+  det.append(grid); c.body.append(det);
+  if (!rows.length) { c.body.append(el('p', 'Spunta almeno una categoria.', 'msg err')); return; }
+  const perM = range(0, 12).map(m => sum(rows.filter(r => r.mese === m + 1).map(r => r.importo)));
+  c.body.append(el('p', 'Per mese: ' + perM.map((v, m) => MESI_BREVI[m] + ' ' + (v < 0 ? '−' : '') + num0.format(Math.abs(v))).join(' · ') + '.', 'hint'));
+  const go = el('button', 'Inserisci ' + rows.length + ' registrazioni “' + nota + '”', 'primary'), msg = el('p', null, 'msg');
+  go.type = 'button'; go.style.width = 'auto'; go.style.padding = '0 1.25rem';
+  c.body.append(go, msg);
+  twoTap(go, 'Conferma: ' + (storno ? 'storno di ' : 'uscite per ') + eur0.format(G), async () => {
+    go.disabled = true; say(msg, 'Inserimento…');
+    try {
+      if (F.replace) {
+        for (const [t, list] of [['spese', old], ['entrate', oldEn]]) {
+          const ids = list.map(r => r.id).filter(Boolean);
+          for (let i = 0; i < ids.length; i += 200) { const r = await db.from(t).delete().in('id', ids.slice(i, i + 200)); if (r.error) throw r.error; }
+        }
+      }
+      const payload = rows.map(r => ({ ...r, conto_id: F.conto, nota, da_escludere: false }));
+      const r = await db.from('spese').insert(payload); if (r.error) throw r.error;
+      AN.fix.Y = null; await loadAnalisi();
+      say($('anMsg'), 'Inserite ' + payload.length + ' registrazioni “' + nota + '” (' + (storno ? 'storno di ' : 'spese per ') + eur0.format(G) + ') nel ' + Y + '.', 'ok');
+    } catch (e) { go.disabled = false; say(msg, 'Non riuscito: ' + e.message + '.', 'err'); }
+  });
 }
 
 /* Investimenti: rendimento storico e simulazione fino al 2070 */
@@ -2884,14 +3187,14 @@ function scrInvestimenti(body, C) {
   const cand = AN.pat ? AN.conti.filter(c => c.g <= 1 && AN.pat.conti.some(x => x.id === c.id)) : [];
   if (!cand.length) return noData(body, 'Non ci sono saldi di conti di investimento o previdenza (grado 0–1).');
   if (!AN.inv.sel) { const inv = cand.filter(c => /invest/i.test(c.nome)); AN.inv.sel = new Set((inv.length ? inv : cand).map(c => c.id)); }
-  const sel = AN.inv.sel, chips = el('div', null, 'legend');
-  chips.append(el('span', 'Conti inclusi:', 'hint'));
+  const sel = AN.inv.sel, chips = el('div', null, 'legend'), ibar = el('div', null, 'bar'), iw = el('div', null, 'ctl c');
+  iw.append(el('span', 'Conti inclusi'), chips); ibar.append(iw);
   cand.forEach(c => {
     const b = el('button', c.nome, 'tabchip'); b.type = 'button'; b.setAttribute('aria-pressed', sel.has(c.id));
     b.addEventListener('click', () => { if (sel.has(c.id) && sel.size === 1) return; sel.has(c.id) ? sel.delete(c.id) : sel.add(c.id); AN.inv.p = null; renderAnalisi(); });
     chips.append(b);
   });
-  body.append(chips);
+  body.append(ibar);
   const H = invHistory(sel); if (!H) return noData(body, 'Nessun saldo per i conti scelti.');
   const lastR = H.rows[H.rows.length - 1], gain = lastR.v - lastR.base;
   const c12 = sum(range(H.end - 11, H.end + 1).map(k => gv(H.flow, k))) / 12;
@@ -3012,18 +3315,18 @@ function fillMvFilters() {
   const rows = MV.data[MV.tipo] || [], keep = id => $(id).value;
   const opt = (v, t) => { const o = el('option', t); o.value = v; return o; };
   const ya = keep('mvAnno'), years = [...new Set(rows.map(r => r.anno))].sort((a, b) => b - a);
-  $('mvAnno').replaceChildren(opt('', 'Tutti gli anni'), ...years.map(y => opt(y, String(y))));
+  $('mvAnno').replaceChildren(opt('', 'Tutti'), ...years.map(y => opt(y, String(y))));
   $('mvAnno').value = years.map(String).includes(ya) ? ya : '';
   if (!$('mvMese').options.length) $('mvMese').replaceChildren(opt('', 'Tutti i mesi'), ...MESI.map((n, i) => opt(i + 1, n)));
   const tipoDb = MV.tipo === 'spese' ? 'uscita' : 'entrata', mk = keep('mvMacro');
-  $('mvMacro').replaceChildren(opt('', 'Tutte le macro-categorie'), ...meta.macros.filter(m => m.tipo === tipoDb).sort(byName).map(m => opt(m.id, m.nome)));
+  $('mvMacro').replaceChildren(opt('', 'Tutte'), ...meta.macros.filter(m => m.tipo === tipoDb).sort(byName).map(m => opt(m.id, m.nome)));
   $('mvMacro').value = [...$('mvMacro').options].some(o => o.value === mk) ? mk : '';
   fillMvCats();
   const ck = keep('mvConto');
-  $('mvConto').replaceChildren(opt('', 'Tutti i conti'), ...meta.conti.map(c => opt(c.id, c.nome)));
+  $('mvConto').replaceChildren(opt('', 'Tutti'), ...meta.conti.map(c => opt(c.id, c.nome)));
   $('mvConto').value = ck;
   const mov = isMov();
-  $('mvMacro').hidden = $('mvCat').hidden = !mov; $('mvEscL').hidden = !mov;
+  $('mvMacroL').hidden = $('mvCatL').hidden = !mov; $('mvEscL').hidden = !mov;
   $('mvGridBtn').hidden = MV.tipo !== 'saldi';
   $('mvNew').textContent = MV.tipo === 'saldi' ? '+ Nuovo saldo' : MV.tipo === 'trasferimenti' ? '+ Nuovo trasferimento' : MV.tipo === 'spese' ? '+ Nuova uscita' : '+ Nuova entrata';
 }
@@ -3031,7 +3334,7 @@ function fillMvCats() {
   const ck = $('mvCat').value, mid = $('mvMacro').value, tipoDb = MV.tipo === 'spese' ? 'uscita' : 'entrata';
   const macros = new Set(meta.macros.filter(m => m.tipo === tipoDb && (!mid || String(m.id) === mid)).map(m => m.id));
   const cats = meta.cats.filter(c => macros.has(c.macro_id)).sort(byName);
-  const o0 = el('option', 'Tutte le categorie'); o0.value = '';
+  const o0 = el('option', 'Tutte'); o0.value = '';
   $('mvCat').replaceChildren(o0, ...cats.map(c => { const o = el('option', c.nome + (mid ? '' : ' (' + catInfo(c.id).macro.toLowerCase() + ')')); o.value = c.id; return o; }));
   $('mvCat').value = cats.some(c => String(c.id) === ck) ? ck : '';
 }
@@ -3103,13 +3406,13 @@ function mvForm(r) {
     conto = contoSelect(r.conto_id);
     esc = el('input'); esc.type = 'checkbox'; esc.checked = !!r.da_escludere;
     const ce = el('label', null, 'check fld wide'); ce.append(esc, document.createTextNode(' Da escludere dai totali'));
-    grid.append(fld('Categoria', cat, 'wide'), fld('Importo €', imp), fld('Conto', conto), fld('Mese', mese), fld('Anno', anno), fld('Nota', nota, 'wide'), ce);
+    grid.append(fld('Categoria', cat, 'wide'), fld('Importo €', imp), fld('Conto', conto), fld('Anno', anno), fld('Mese', mese), fld('Nota', nota, 'wide'), ce);
   } else if (t === 'trasferimenti') {
     da = contoSelect(r.conto_da_id); a = contoSelect(r.conto_a_id);
-    grid.append(fld('Da', da), fld('A', a), fld('Importo €', imp), fld('Mese', mese), fld('Anno', anno), fld('Nota', nota, 'wide'));
+    grid.append(fld('Da', da), fld('A', a), fld('Importo €', imp), fld('Anno', anno), fld('Mese', mese), fld('Nota', nota, 'wide'));
   } else {
     conto = contoSelect(r.conto_id);
-    grid.append(fld('Conto', conto), fld('Saldo €', imp), fld('Mese', mese), fld('Anno', anno), fld('Nota (sotto-conto)', nota, 'wide'));
+    grid.append(fld('Conto', conto), fld('Saldo €', imp), fld('Anno', anno), fld('Mese', mese), fld('Nota (sotto-conto)', nota, 'wide'));
   }
   const hint = el('p', '', 'hint');
   imp.addEventListener('input', () => { const v = evalExpr(imp.value); hint.textContent = isFormula(imp.value) ? (v !== null ? '= ' + euro.format(Math.round(v * 100) / 100) : 'Formula non valida') : ''; });
@@ -3137,7 +3440,7 @@ function mvForm(r) {
   f.addEventListener('submit', async e => {
     e.preventDefault();
     const raw = evalExpr(imp.value), v = raw === null ? null : Math.round(raw * 100) / 100;
-    if (v === null || (t !== 'saldi' && v <= 0)) { say(msg, t === 'saldi' ? 'Inserisci il saldo (anche 0 o negativo, anche come formula).' : 'Inserisci un importo maggiore di zero (anche come formula, es. 12,50+8).', 'err'); imp.focus(); return; }
+    if (v === null || (t !== 'saldi' && v === 0)) { say(msg, t === 'saldi' ? 'Inserisci il saldo (anche 0 o negativo, anche come formula).' : 'Inserisci un importo diverso da zero (anche come formula, es. 12,50+8; negativo per uno storno).', 'err'); imp.focus(); return; }
     const y = parseInt(anno.value, 10); if (!(y >= 2000 && y <= 2100)) { say(msg, 'Anno non valido.', 'err'); anno.focus(); return; }
     const row = { anno: y, mese: +mese.value, importo: v, nota: nota.value.trim() || null };
     if (cat) {
@@ -3173,7 +3476,7 @@ function saldiGrid() {
   const anno = el('input'); anno.type = 'number'; anno.inputMode = 'numeric'; anno.value = MV.gm.y;
   const mese = el('select'); MESI.forEach((n, i) => { const o = el('option', n); o.value = i + 1; mese.append(o); }); mese.value = MV.gm.m;
   const top = el('div', null, 'row');
-  const w1 = el('div'), w2 = el('div'); w1.append(el('label', 'Mese'), mese); w2.append(el('label', 'Anno'), anno); top.append(w1, w2);
+  const w1 = el('div'), w2 = el('div'); w1.append(el('label', 'Anno'), anno); w2.append(el('label', 'Mese'), mese); top.append(w1, w2);
   box.append(top);
   const info = el('p', '', 'hint'), list = el('div', null, 'sgrid2'), msg = el('p', null, 'msg');
   box.append(info, list);
@@ -3422,6 +3725,284 @@ function newMacroForm() {
       .then(okk => { if (okk) say($('catMsg'), 'Macro-categoria “' + nn + '” creata.', 'ok'); });
   });
   setTimeout(() => nome.focus(), 0);
+  return f;
+}
+
+/* ---------- casa e debiti: beni con stime di valore, debiti con piano di ammortamento ---------- */
+const CD = { beni: [], stime: [], debiti: [], eventi: [], ok: null, open: null, edit: null, piano: null, pianoY: new Set() };
+const CD_OPEN = 'budget_casa_casa_debiti_aperta';
+const dk = d => { const [y, m] = String(d).split('-').map(Number); return y * 12 + m - 1; };
+const kNow = () => { const d = new Date(); return d.getFullYear() * 12 + d.getMonth(); };
+const oggiISO = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+const dataIt = d => d ? new Date(d + 'T12:00:00').toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
+const TIPI_BENE = [['immobile', 'Immobile'], ['veicolo', 'Veicolo'], ['altro', 'Altro']];
+const TIPI_DEBITO = [['mutuo', 'Mutuo'], ['prestito', 'Prestito'], ['finanziamento', 'Finanziamento'], ['altro', 'Altro']];
+const TIPI_EVENTO = [['estinzione', 'Estinzione parziale'], ['tasso', 'Cambio di tasso'], ['durata', 'Nuova durata (rinegoziazione)']];
+
+/* rata costante (ammortamento “alla francese”) */
+const rataDi = (cap, tan, mesi) => { const i = tan / 1200; return mesi <= 0 ? cap : i ? cap * i / (1 - Math.pow(1 + i, -mesi)) : cap / mesi; };
+/* piano completo; gli eventi (estinzioni, tasso, durata) valgono dal mese della loro data e ricalcolano la rata da lì in poi */
+function ammortamento(d, eventi) {
+  const evs = eventi.filter(e => e.debito_id === d.id).map(e => ({ ...e, k: dk(e.data) })).sort((a, b) => a.k - b.k || a.id - b.id);
+  const k0 = dk(d.prima_rata), rows = [];
+  let res = Number(d.importo), tan = Number(d.tasso), left = Number(d.durata_mesi), rata = rataDi(res, tan, left), i = 0;
+  for (let n = 0; n < 1200 && res > 0.005 && left > 0; n++) {
+    const k = k0 + n; let est = 0, cambio = false;
+    while (i < evs.length && evs[i].k <= k) {
+      const e = evs[i++];
+      if (e.tipo === 'estinzione') { const a = Math.min(res, Number(e.importo) || 0); res -= a; est += a; }
+      else if (e.tipo === 'tasso' && e.tasso != null) tan = Number(e.tasso);
+      else if (e.tipo === 'durata' && e.mesi) left = Number(e.mesi);
+      cambio = true;
+    }
+    if (cambio) rata = rataDi(res, tan, left);
+    if (res <= 0.005) { rows.push({ k, n: n + 1, rata: 0, cap: 0, int: 0, res: 0, tan, est }); break; }
+    const int = res * tan / 1200, cap = Math.min(res, rata - int);
+    res -= cap; left--;
+    rows.push({ k, n: n + 1, rata: cap + int, cap, int, res: Math.max(0, res), tan, est });
+  }
+  return rows;
+}
+const debitoAt = (d, rows, k) => { const k0 = dk(d.prima_rata); if (k < k0 - 1) return 0; const p = rows.filter(r => r.k <= k); return p.length ? p[p.length - 1].res : Number(d.importo); };
+function beneAt(b, k) {   // valore della propria quota al mese k: ultima stima, oppure prezzo d’acquisto
+  if (b.data_acquisto && k < dk(b.data_acquisto)) return 0;
+  const st = CD.stime.filter(s => s.bene_id === b.id && dk(s.data) <= k).sort((x, y) => x.data.localeCompare(y.data));
+  const v = st.length ? Number(st[st.length - 1].valore) : Number(b.prezzo_acquisto || 0);
+  return v * Number(b.quota || 100) / 100;
+}
+const ultimaStima = b => CD.stime.filter(s => s.bene_id === b.id).sort((x, y) => x.data.localeCompare(y.data)).pop();
+const stimaVecchia = b => { const s = ultimaStima(b); return !s || (Date.now() - new Date(s.data + 'T12:00:00')) / 864e5 > 183; };
+
+/* caricamento */
+try { if (localStorage.getItem(CD_OPEN) === '1') $('cdSec').open = true; } catch (_) {}
+$('cdSec').addEventListener('toggle', () => { try { localStorage.setItem(CD_OPEN, $('cdSec').open ? '1' : '0'); } catch (_) {} if ($('cdSec').open && CD.ok === null) loadCasaDebiti(); });
+async function loadCasaDebiti() {
+  const [b, s, d, e] = await Promise.all([db.from('beni').select('*').order('id'), db.from('beni_stime').select('*').order('data'), db.from('debiti').select('*').order('id'), db.from('debiti_eventi').select('*').order('data')]);
+  const err = b.error || s.error || d.error || e.error;
+  CD.ok = !err;
+  if (!err) { CD.beni = b.data; CD.stime = s.data; CD.debiti = d.data; CD.eventi = e.data; }
+  CD.err = err ? err.message : '';
+  renderCasaDebiti();
+}
+function cdField(label, node, wide) { const w = el('label', null, 'fld' + (wide ? ' wide' : '')); w.append(el('span', label), node); return w; }
+function cdInput(type, v) { const i = el('input'); i.type = type === 'num' ? 'text' : type; if (type === 'num') i.inputMode = 'decimal'; i.autocomplete = 'off'; i.value = v == null ? '' : type === 'num' ? String(v).replace('.', ',') : v; return i; }
+function cdSelect(opts, v) { const s = el('select'); opts.forEach(([k, t]) => { const o = el('option', t); o.value = k; s.append(o); }); if (v != null) s.value = v; return s; }
+const cdNum = i => { const t = i.value.trim(); if (!t) return null; const v = evalExpr(t); return v === null ? NaN : Math.round(v * 1000) / 1000; };
+async function cdSave(table, row, id) {
+  const r = id ? await db.from(table).update(row).eq('id', id) : await db.from(table).insert(row);
+  if (r.error) throw r.error;
+}
+async function cdRun(label, fn, okMsg) {
+  say($('cdMsg'), label + '…');
+  try { await fn(); CD.edit = null; await loadCasaDebiti(); say($('cdMsg'), okMsg, 'ok'); }
+  catch (e) { say($('cdMsg'), 'Non riuscito: ' + e.message + '.', 'err'); }
+}
+
+function renderCasaDebiti() {
+  const box = $('cdBody'); box.replaceChildren();
+  const msg = el('p', null, 'msg'); msg.id = 'cdMsg'; box.append(msg);
+  if (!CD.ok) {
+    box.append(el('p', 'Per usare questa sezione esegui una volta lo script “sql_casa_debiti.sql” nel SQL Editor di Supabase: crea le tabelle per beni, stime, debiti ed eventi. Poi ricarica la pagina.', 'hint'));
+    if (CD.err && !/does not exist|schema cache|relation/i.test(CD.err)) box.append(el('p', 'Errore: ' + CD.err, 'msg err'));
+    $('cdSum').textContent = 'da attivare';
+    return;
+  }
+  const k = kNow(), piani = new Map(CD.debiti.map(d => [d.id, ammortamento(d, CD.eventi)]));
+  const vb = sum(CD.beni.map(b => beneAt(b, k))), vd = sum(CD.debiti.map(d => debitoAt(d, piani.get(d.id), k)));
+  const kPat = P.model ? Math.min(k, Math.max(...P.model.months)) : null, liq = kPat != null ? sum(P.model.conti.map(c => c.vals.get(kPat) || 0)) : 0;
+  const vecchie = CD.beni.filter(b => b.tipo === 'immobile' && stimaVecchia(b));
+  $('cdSum').textContent = (CD.beni.length || CD.debiti.length ? 'netto ' + eur0.format(liq + vb - vd) : 'da compilare') + (vecchie.length ? ' · stima da aggiornare' : '');
+  if (vecchie.length) box.append(el('p', 'La stima di ' + vecchie.map(b => '“' + b.nome + '”').join(', ') + ' ha più di 6 mesi (o manca): aggiornala con il valore di immobiliare.it.', 'anvirt'));
+  box.append(anKpis([
+    ['Conti e investimenti', eur0.format(liq), kPat != null ? 'saldi di ' + MESI[kPat % 12].toLowerCase() + ' ' + Math.floor(kPat / 12) : ''],
+    ['Beni (tua quota)', eur0.format(vb), CD.beni.length + (CD.beni.length === 1 ? ' bene' : ' beni')],
+    ['Debiti residui', eur0.format(vd), CD.debiti.length + (CD.debiti.length === 1 ? ' debito' : ' debiti'), vd > 0 ? 'neg' : ''],
+    ['Patrimonio netto', eur0.format(liq + vb - vd), 'conti + beni − debiti', liq + vb - vd >= 0 ? 'pos' : 'neg']
+  ]));
+  const dash = el('div', null, 'dash'); box.append(dash);
+  if (P.model && (CD.beni.length || CD.debiti.length)) {
+    const c = anCard(dash, 'Patrimonio netto nel tempo', { span: true, readout: true, sub: 'Conti e investimenti (tutti i gradi) più il valore dei beni, meno i debiti residui.' });
+    c.hdr.append(anLegend([{ name: 'Patrimonio netto', sw: 'sw0', line: true }, { name: 'Beni', sw: 'bg1', line: true }, { name: 'Debiti residui', sw: 'bg3', line: true }, { name: 'Conti e investimenti', sw: 'sw2', line: true }]));
+    const ms = P.model.months.filter(x => x <= k), L = x => sum(P.model.conti.map(cc => cc.vals.get(x) || 0));
+    const B = ms.map(x => sum(CD.beni.map(b => beneAt(b, x)))), D = ms.map(x => sum(CD.debiti.map(d => debitoAt(d, piani.get(d.id), x)))), C2 = ms.map(L);
+    linesChart(c.body, { H: 230, L: 48, labels: ms.map((x, i) => x % 12 === 0 || i === 0 ? String(Math.floor(x / 12)) : ''), out: c.out,
+      series: [{ cls: 'ln0', vals: ms.map((x, i) => C2[i] + B[i] - D[i]) }, { cls: 'lnc', vals: B }, { cls: 'ln3', vals: D }, { cls: 'ln2', vals: C2 }],
+      tip: i => mLabel(ms[i]) + ': netto ' + eur0.format(C2[i] + B[i] - D[i]) + ' = conti ' + eur0.format(C2[i]) + ' + beni ' + eur0.format(B[i]) + ' − debiti ' + eur0.format(D[i]) });
+  }
+  /* beni */
+  const cb = anCard(dash, 'Beni', { span: true });
+  CD.beni.forEach(b => cb.body.append(beneCard(b, piani)));
+  if (CD.edit === 'nuovo-bene') cb.body.append(beneForm({ tipo: 'immobile', quota: 100 }));
+  else { const add = el('button', '+ Aggiungi un bene (casa, auto…)', 'secondary'); add.type = 'button'; add.addEventListener('click', () => { CD.edit = 'nuovo-bene'; renderCasaDebiti(); }); cb.body.append(add); }
+  /* debiti */
+  const cdb = anCard(dash, 'Debiti e finanziamenti', { span: true });
+  CD.debiti.forEach(d => cdb.body.append(debitoCard(d, piani.get(d.id))));
+  if (CD.edit === 'nuovo-debito') cdb.body.append(debitoForm({ tipo: 'mutuo', tasso_tipo: 'fisso', prima_casa: false }));
+  else { const add = el('button', '+ Aggiungi un debito (mutuo, prestito…)', 'secondary'); add.type = 'button'; add.addEventListener('click', () => { CD.edit = 'nuovo-debito'; renderCasaDebiti(); }); cdb.body.append(add); }
+}
+
+function beneCard(b, piani) {
+  const k = kNow(), card = el('div', null, 'cditem'), st = ultimaStima(b), val = beneAt(b, k);
+  const deb = CD.debiti.filter(d => d.bene_id === b.id), res = sum(deb.map(d => debitoAt(d, piani.get(d.id), k)));
+  const head = el('div', null, 'cdhead');
+  head.append(el('b', b.nome), el('span', TIPI_BENE.find(t => t[0] === b.tipo)?.[1] + (Number(b.quota) !== 100 ? ' · quota ' + String(Number(b.quota)).replace('.', ',') + '%' : '') + (b.mq ? ' · ' + num0.format(b.mq) + ' m²' : ''), 'hint'));
+  card.append(head);
+  const facts = [['Valore stimato', st ? eur0.format(st.valore) : b.prezzo_acquisto ? eur0.format(b.prezzo_acquisto) : '–', st ? dataIt(st.data) + (st.fonte ? ' · ' + st.fonte : '') : 'prezzo d’acquisto'],
+    ['Tua quota', eur0.format(val), '']];
+  if (b.prezzo_acquisto) facts.push(['Rispetto all’acquisto', sgn0.format(val - Number(b.prezzo_acquisto) * Number(b.quota || 100) / 100), b.data_acquisto ? 'acquisto ' + dataIt(b.data_acquisto) : '']);
+  if (deb.length) facts.push(['Già tua (quota − debito)', eur0.format(val - res), 'debito residuo ' + eur0.format(res)]);
+  card.append(anKpis(facts));
+  const bar = el('div', null, 'mvbar');
+  if (b.link) { const a = el('a', 'Apri su ' + (() => { try { return new URL(b.link).hostname.replace('www.', ''); } catch (_) { return 'sito'; } })(), 'secondary cdlink'); a.href = b.link; a.target = '_blank'; a.rel = 'noopener'; bar.append(a); }
+  const up = el('button', 'Aggiorna la stima', 'primary'); up.type = 'button';
+  up.addEventListener('click', () => { CD.edit = CD.edit === 'stima' + b.id ? null : 'stima' + b.id; renderCasaDebiti(); });
+  const ed = el('button', 'Modifica', 'link'); ed.type = 'button'; ed.addEventListener('click', () => { CD.edit = CD.edit === 'bene' + b.id ? null : 'bene' + b.id; renderCasaDebiti(); });
+  bar.prepend(up); bar.append(ed); card.append(bar);
+  if (stimaVecchia(b) && b.tipo === 'immobile') card.append(el('p', st ? 'Ultima stima di più di 6 mesi fa.' : 'Nessuna stima ancora: inserisci il valore attuale.', 'hint cdwarn'));
+  if (CD.edit === 'stima' + b.id) card.append(stimaForm(b, st));
+  if (CD.edit === 'bene' + b.id) card.append(beneForm(b));
+  const hist = CD.stime.filter(s => s.bene_id === b.id).sort((x, y) => y.data.localeCompare(x.data));
+  if (hist.length) {
+    const det = el('details', null, 'cdhist'); det.append(el('summary', 'Storico delle stime (' + hist.length + ')'));
+    plainTable(det, ['Data', 'Valore', 'Fonte', ''], hist.map(s => [dataIt(s.data), num0.format(s.valore), { t: s.fonte || '', cls: 'wrap' }, '']), { cls: 'list' });
+    det.querySelectorAll('tbody tr').forEach((tr, i) => { const s = hist[i], del = el('button', 'Elimina', 'del'); del.type = 'button'; twoTap(del, 'Conferma', () => cdRun('Eliminazione', async () => { const r = await db.from('beni_stime').delete().eq('id', s.id); if (r.error) throw r.error; }, 'Stima eliminata.')); tr.lastChild.replaceChildren(del); });
+    card.append(det);
+  }
+  return card;
+}
+function stimaForm(b, st) {
+  const f = el('form', null, 'mvform cdform'); f.noValidate = true;
+  const v = cdInput('num', ''), d = cdInput('date', oggiISO()), fo = cdInput('text', st?.fonte || (b.link ? (() => { try { return new URL(b.link).hostname.replace('www.', ''); } catch (_) { return ''; } })() : ''));
+  v.placeholder = st ? 'ultima ' + num0.format(st.valore) : 'Valore €';
+  const g = el('div', null, 'mvgrid'); g.append(cdField('Valore dell’intero bene €', v), cdField('Data', d), cdField('Fonte', fo, true));
+  const bar = el('div', null, 'mvbar'), ok = el('button', 'Salva la stima', 'primary'); ok.type = 'submit'; bar.append(ok);
+  f.append(g, bar);
+  f.addEventListener('submit', e => {
+    e.preventDefault(); const x = cdNum(v);
+    if (!(x > 0)) { say($('cdMsg'), 'Inserisci il valore.', 'err'); v.focus(); return; }
+    if (!d.value) { say($('cdMsg'), 'Inserisci la data.', 'err'); return; }
+    cdRun('Salvataggio', () => cdSave('beni_stime', { bene_id: b.id, data: d.value, valore: x, fonte: fo.value.trim() || null }), 'Stima salvata: ' + eur0.format(x) + '.');
+  });
+  setTimeout(() => v.focus(), 0);
+  return f;
+}
+function beneForm(b) {
+  const f = el('form', null, 'mvform cdform'); f.noValidate = true;
+  const nome = cdInput('text', b.nome || ''), tipo = cdSelect(TIPI_BENE, b.tipo), da = cdInput('date', b.data_acquisto || ''), pr = cdInput('num', b.prezzo_acquisto), q = cdInput('num', b.quota ?? 100), mq = cdInput('num', b.mq), link = cdInput('url', b.link || ''), nota = cdInput('text', b.nota || '');
+  nome.placeholder = 'Es. Casa di Lerino'; link.placeholder = 'Indirizzo della pagina su immobiliare.it';
+  const g = el('div', null, 'mvgrid');
+  g.append(cdField('Nome', nome, true), cdField('Tipo', tipo), cdField('Data di acquisto', da), cdField('Prezzo di acquisto €', pr), cdField('Tua quota %', q), cdField('Metri quadri', mq), cdField('Link (es. immobiliare.it)', link, true), cdField('Nota', nota, true));
+  const bar = el('div', null, 'mvbar'), ok = el('button', b.id ? 'Salva' : 'Aggiungi', 'primary'), no = el('button', 'Annulla', 'secondary');
+  ok.type = 'submit'; no.type = 'button'; no.addEventListener('click', () => { CD.edit = null; renderCasaDebiti(); }); bar.append(ok, no);
+  if (b.id) { const del = el('button', 'Elimina il bene', 'del'); del.type = 'button'; bar.append(del); twoTap(del, 'Conferma eliminazione', () => cdRun('Eliminazione', async () => { const r = await db.from('beni').delete().eq('id', b.id); if (r.error) throw r.error; }, 'Bene eliminato.')); }
+  f.append(g, bar);
+  f.addEventListener('submit', e => {
+    e.preventDefault();
+    const row = { nome: nome.value.trim(), tipo: tipo.value, data_acquisto: da.value || null, prezzo_acquisto: cdNum(pr), quota: cdNum(q), mq: cdNum(mq), link: link.value.trim() || null, nota: nota.value.trim() || null };
+    if (!row.nome) { say($('cdMsg'), 'Dai un nome al bene.', 'err'); nome.focus(); return; }
+    if ([row.prezzo_acquisto, row.quota, row.mq].some(x => Number.isNaN(x)) || !(row.quota > 0 && row.quota <= 100)) { say($('cdMsg'), 'Controlla i numeri: la quota va da 1 a 100.', 'err'); return; }
+    cdRun('Salvataggio', () => cdSave('beni', row, b.id), 'Bene “' + row.nome + '” salvato.');
+  });
+  if (!b.id) setTimeout(() => nome.focus(), 0);
+  return f;
+}
+
+function debitoCard(d, rows) {
+  const k = kNow(), card = el('div', null, 'cditem'), paid = rows.filter(r => r.k <= k), next = rows.find(r => r.k > k), last = rows[rows.length - 1];
+  const res = debitoAt(d, rows, k), y = Math.floor(k / 12), intY = yy => sum(rows.filter(r => Math.floor(r.k / 12) === yy && r.k <= k).map(r => r.int));
+  const head = el('div', null, 'cdhead');
+  head.append(el('b', d.nome), el('span', TIPI_DEBITO.find(t => t[0] === d.tipo)?.[1] + ' · TAN ' + String(Number((next || last || {}).tan ?? d.tasso)).replace('.', ',') + '% ' + d.tasso_tipo + (d.bene_id ? ' · ' + (CD.beni.find(b => b.id === d.bene_id) || {}).nome : ''), 'hint'));
+  card.append(head);
+  const pct = Number(d.importo) ? 1 - res / Number(d.importo) : 0, prog = el('div', null, 'cdprog'), fill = el('i'); fill.style.width = Math.round(pct * 100) + '%'; prog.append(fill);
+  card.append(anKpis([
+    ['Debito residuo', eur0.format(res), 'su ' + eur0.format(d.importo) + ' iniziali', 'neg'],
+    ['Rata', next ? euro.format(next.rata) : '–', next ? 'prossima: ' + MESI[next.k % 12].toLowerCase() + ' ' + Math.floor(next.k / 12) : 'estinto'],
+    ['Rate pagate', paid.filter(r => r.rata > 0).length + ' di ' + rows.filter(r => r.rata > 0).length, last ? 'ultima rata ' + MESI[last.k % 12].toLowerCase() + ' ' + Math.floor(last.k / 12) : ''],
+    ['Interessi', eur0.format(sum(rows.filter(r => r.k > k).map(r => r.int))) + ' da pagare', eur0.format(sum(paid.map(r => r.int))) + ' già pagati']
+  ]), prog, el('p', pct0.format(pct) + ' del capitale già restituito.', 'hint'));
+  if (d.prima_casa) {
+    const lines = [y - 1, y].map(yy => { const it = intY(yy); return yy + ': interessi ' + eur0.format(it) + (yy === y ? ' finora' : '') + ' → detrazione 19% ' + eur0.format(Math.min(it, 4000) * 0.19); });
+    card.append(el('p', 'Mutuo prima casa · ' + lines.join(' · ') + ' (interessi detraibili fino a 4.000 € l’anno; verifica con il CAF o il commercialista).', 'hint cddetr'));
+  }
+  const bar = el('div', null, 'mvbar');
+  const pb = el('button', CD.piano === d.id ? 'Chiudi il piano' : 'Piano di ammortamento', 'primary'); pb.type = 'button';
+  pb.addEventListener('click', () => { CD.piano = CD.piano === d.id ? null : d.id; CD.pianoY = new Set([y]); renderCasaDebiti(); });
+  const eb = el('button', 'Estinzioni e cambi', 'secondary'); eb.type = 'button'; eb.addEventListener('click', () => { CD.edit = CD.edit === 'ev' + d.id ? null : 'ev' + d.id; renderCasaDebiti(); });
+  const ed = el('button', 'Modifica', 'link'); ed.type = 'button'; ed.addEventListener('click', () => { CD.edit = CD.edit === 'deb' + d.id ? null : 'deb' + d.id; renderCasaDebiti(); });
+  bar.append(pb, eb, ed); card.append(bar);
+  if (CD.edit === 'deb' + d.id) card.append(debitoForm(d));
+  if (CD.edit === 'ev' + d.id) card.append(eventiBox(d));
+  if (CD.piano === d.id) card.append(pianoTable(d, rows));
+  return card;
+}
+function pianoTable(d, rows) {
+  const k = kNow(), wrap = el('div', null, 'tablewrap cdpiano'), t = el('table'), head = el('tr');
+  head.append(...['Anno / rata', 'Rata', 'Capitale', 'Interessi', 'Debito residuo'].map(x => el('th', x)));
+  const th = el('thead'); th.append(head); t.append(th);
+  const body = el('tbody'), years = [...new Set(rows.map(r => Math.floor(r.k / 12)))];
+  years.forEach(yy => {
+    const rs = rows.filter(r => Math.floor(r.k / 12) === yy), open = CD.pianoY.has(yy), b = el('button', String(yy), 'mbtn');
+    b.type = 'button'; b.setAttribute('aria-expanded', open);
+    b.addEventListener('click', () => { open ? CD.pianoY.delete(yy) : CD.pianoY.add(yy); renderCasaDebiti(); });
+    const tr = el('tr', null, 'macro' + (yy === Math.floor(k / 12) ? ' cdcur' : '')), f = el('td'); f.append(b);
+    tr.append(f, el('td', num0.format(sum(rs.map(r => r.rata)))), el('td', num0.format(sum(rs.map(r => r.cap + r.est)))), el('td', num0.format(sum(rs.map(r => r.int)))), el('td', num0.format(rs[rs.length - 1].res)));
+    body.append(tr);
+    if (open) rs.forEach(r => {
+      const rr = el('tr', null, 'cat' + (r.k === k ? ' cdnow' : r.k < k ? ' cdpaid' : ''));
+      rr.append(el('td', r.n + ' · ' + MESI_BREVI[r.k % 12] + (r.est ? ' · estinzione ' + num0.format(r.est) : '')), el('td', euro.format(r.rata)), el('td', euro.format(r.cap + r.est)), el('td', euro.format(r.int)), el('td', euro.format(r.res)));
+      body.append(rr);
+    });
+  });
+  t.append(body); wrap.append(t);
+  const box = el('div'); box.append(wrap, el('p', 'Ammortamento alla francese (rata costante), calcolato dall’app sui dati del contratto e sugli eventi inseriti. In grassetto la rata del mese corrente; quelle già pagate sono in grigio.', 'hint'));
+  return box;
+}
+function eventiBox(d) {
+  const box = el('div', null, 'mvform cdform'), evs = CD.eventi.filter(e => e.debito_id === d.id).sort((a, b) => a.data.localeCompare(b.data));
+  if (evs.length) plainTable(box, ['Data', 'Evento', 'Valore', ''], evs.map(e => [dataIt(e.data), TIPI_EVENTO.find(t => t[0] === e.tipo)?.[1] || e.tipo,
+    e.tipo === 'estinzione' ? eur0.format(e.importo) : e.tipo === 'tasso' ? String(e.tasso).replace('.', ',') + '%' : e.mesi + ' mesi', '']));
+  box.querySelectorAll('tbody tr').forEach((tr, i) => { const e = evs[i], del = el('button', 'Elimina', 'del'); del.type = 'button'; twoTap(del, 'Conferma', () => cdRun('Eliminazione', async () => { const r = await db.from('debiti_eventi').delete().eq('id', e.id); if (r.error) throw r.error; }, 'Evento eliminato.')); tr.lastChild.replaceChildren(del); });
+  const f = el('form'); f.noValidate = true;
+  const tipo = cdSelect(TIPI_EVENTO, 'estinzione'), data = cdInput('date', oggiISO()), val = cdInput('num', ''), nota = cdInput('text', '');
+  const lab = el('span', 'Capitale rimborsato €'), w = el('label', null, 'fld'); w.append(lab, val);
+  tipo.addEventListener('change', () => { lab.textContent = { estinzione: 'Capitale rimborsato €', tasso: 'Nuovo TAN %', durata: 'Mesi rimanenti da quella data' }[tipo.value]; });
+  const g = el('div', null, 'mvgrid'); g.append(cdField('Evento', tipo), cdField('Data', data), w, cdField('Nota', nota, true));
+  const bar = el('div', null, 'mvbar'), ok = el('button', 'Aggiungi l’evento', 'primary'); ok.type = 'submit'; bar.append(ok);
+  f.append(g, bar, el('p', 'Dopo un’estinzione parziale o un cambio di tasso la rata viene ricalcolata mantenendo la stessa scadenza; con “nuova durata” cambia anche la scadenza.', 'hint'));
+  f.addEventListener('submit', e => {
+    e.preventDefault(); const x = cdNum(val);
+    if (!(x > 0) && !(tipo.value === 'tasso' && x === 0)) { say($('cdMsg'), 'Inserisci il valore dell’evento.', 'err'); val.focus(); return; }
+    const row = { debito_id: d.id, data: data.value, tipo: tipo.value, importo: tipo.value === 'estinzione' ? x : null, tasso: tipo.value === 'tasso' ? x : null, mesi: tipo.value === 'durata' ? Math.round(x) : null, nota: nota.value.trim() || null };
+    if (!row.data) { say($('cdMsg'), 'Inserisci la data.', 'err'); return; }
+    cdRun('Salvataggio', () => cdSave('debiti_eventi', row), 'Evento aggiunto: piano ricalcolato.');
+  });
+  box.append(f);
+  return box;
+}
+function debitoForm(d) {
+  const f = el('form', null, 'mvform cdform'); f.noValidate = true;
+  const nome = cdInput('text', d.nome || ''), tipo = cdSelect(TIPI_DEBITO, d.tipo), imp = cdInput('num', d.importo), tan = cdInput('num', d.tasso), tt = cdSelect([['fisso', 'Fisso'], ['variabile', 'Variabile'], ['misto', 'Misto']], d.tasso_tipo);
+  const dur = cdInput('num', d.durata_mesi ? d.durata_mesi / 12 : ''), pr = cdInput('date', d.prima_rata || ''), nota = cdInput('text', d.nota || '');
+  const conto = cdSelect([['', '—'], ...meta.conti.map(c => [c.id, c.nome])], d.conto_id ?? ''), bene = cdSelect([['', '—'], ...CD.beni.map(b => [b.id, b.nome])], d.bene_id ?? '');
+  const usc = meta.cats.filter(c => isUscCat(c.id)).sort(byName), cat = cdSelect([['', '—'], ...usc.map(c => [c.id, c.nome + ' (' + catInfo(c.id).macro.toLowerCase() + ')'])], d.categoria_id ?? (usc.find(c => /mutuo/i.test(c.nome)) || {}).id ?? '');
+  const pc = el('input'); pc.type = 'checkbox'; pc.checked = !!d.prima_casa;
+  const pcl = el('label', null, 'check fld wide'); pcl.append(pc, document.createTextNode(' Mutuo per l’abitazione principale (interessi detraibili)'));
+  nome.placeholder = 'Es. Mutuo casa';
+  const g = el('div', null, 'mvgrid');
+  g.append(cdField('Nome', nome, true), cdField('Tipo', tipo), cdField('Importo finanziato €', imp), cdField('TAN %', tan), cdField('Tasso', tt), cdField('Durata (anni)', dur), cdField('Prima rata', pr),
+    cdField('Conto di addebito', conto), cdField('Bene collegato', bene), cdField('Categoria in cui registri la rata', cat, true), pcl, cdField('Nota', nota, true));
+  const bar = el('div', null, 'mvbar'), ok = el('button', d.id ? 'Salva' : 'Aggiungi', 'primary'), no = el('button', 'Annulla', 'secondary');
+  ok.type = 'submit'; no.type = 'button'; no.addEventListener('click', () => { CD.edit = null; renderCasaDebiti(); }); bar.append(ok, no);
+  if (d.id) { const del = el('button', 'Elimina il debito', 'del'); del.type = 'button'; bar.append(del); twoTap(del, 'Conferma eliminazione', () => cdRun('Eliminazione', async () => { const r = await db.from('debiti').delete().eq('id', d.id); if (r.error) throw r.error; }, 'Debito eliminato.')); }
+  f.append(g, el('p', 'Con la categoria della rata, nelle analisi la quota capitale può contare come risparmio invece che come spesa. Se la durata non è in anni interi scrivila come frazione (es. 20,5).', 'hint'), bar);
+  f.addEventListener('submit', e => {
+    e.preventDefault();
+    const anni = cdNum(dur), row = { nome: nome.value.trim(), tipo: tipo.value, importo: cdNum(imp), tasso: cdNum(tan), tasso_tipo: tt.value, durata_mesi: anni ? Math.round(anni * 12) : null, prima_rata: pr.value || null,
+      conto_id: conto.value ? +conto.value : null, bene_id: bene.value ? +bene.value : null, categoria_id: cat.value ? +cat.value : null, prima_casa: pc.checked, nota: nota.value.trim() || null };
+    if (!row.nome || !(row.importo > 0) || !(row.tasso >= 0) || !(row.durata_mesi > 0) || !row.prima_rata) { say($('cdMsg'), 'Servono nome, importo, TAN, durata e data della prima rata.', 'err'); return; }
+    cdRun('Salvataggio', () => cdSave('debiti', row, d.id), 'Debito “' + row.nome + '” salvato.');
+  });
+  if (!d.id) setTimeout(() => nome.focus(), 0);
   return f;
 }
 
