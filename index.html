@@ -401,8 +401,30 @@ details.natbox > summary { cursor: pointer; font-weight: 600; padding: 0.4rem 0;
 header .hdact { display: flex; align-items: center; gap: 0.75rem; }
 .gear { background: none; border: 0; padding: 0.4rem; min-height: 2.75rem; min-width: 2.75rem; display: grid; place-items: center; color: var(--muted); border-radius: 0.5rem; cursor: pointer; }
 .gear svg { width: 1.45rem; height: 1.45rem; fill: currentColor; }
+.gear { position: relative; }
+.gear.due::after { content: ''; position: absolute; top: 0.45rem; right: 0.45rem; width: 0.55rem; height: 0.55rem; border-radius: 50%; background: var(--danger); border: 2px solid var(--bg); }
 .gear[aria-pressed=true], .gear:hover { color: var(--accent); background: var(--field); }
-.seth { margin: 0.5rem 0 0.25rem; font-size: 1.4rem; }
+.seth { margin: 0.5rem 0 0.5rem; font-size: 1.4rem; }
+#setNav { margin-bottom: 0.75rem; }
+.setsec h2 { margin-top: 0.5rem; }
+.bkp { margin: 0.75rem 0; }
+.bkp h3 { margin: 0 0 0.25rem; font-size: 1rem; }
+.bkp .primary { width: auto; padding: 0 1.5rem; }
+.bkp input[type=file] { margin: 0.5rem 0; max-width: 100%; }
+.bkopts { display: grid; gap: 0.5rem; margin: 0.75rem 0; }
+.bkopts .check { margin: 0; align-items: flex-start; }
+#bkCmp .primary { width: auto; padding: 0 1.5rem; }
+#bkCmp .primary.confirm { background: var(--danger); }
+.ctorow { display: grid; grid-template-columns: 1fr 11rem auto; gap: 0.5rem; align-items: center; padding: 0.5rem 0; border-bottom: 1px solid var(--line); }
+.ctorow input[type=text] { min-width: 0; }
+.ctorow.arch input[type=text] { color: var(--muted); }
+.ctorow .check { margin: 0; white-space: nowrap; font-size: 0.85rem; }
+@media (max-width: 34rem) { .ctorow { grid-template-columns: 1fr 1fr; } .ctorow input[type=text] { grid-column: 1 / -1; } }
+.setgrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 0.6rem 1rem; align-items: end; }
+.setgrid label.fld { margin: 0; }
+.setchips { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.4rem 0 0.75rem; }
+.setsec .panel { margin: 0.75rem 0; }
+.setsec .panel .primary { width: auto; padding: 0 1.5rem; }
 .ctord { display: inline-flex; gap: 0.25rem; }
 .ctord button { background: var(--surface); border: 1px solid var(--line); border-radius: 0.4rem; min-width: 2.25rem; min-height: 2.25rem; padding: 0; color: var(--ink); cursor: pointer; }
 .ctord button:disabled { opacity: 0.35; cursor: default; }
@@ -411,7 +433,9 @@ header .hdact { display: flex; align-items: center; gap: 0.75rem; }
 .cthead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 0.75rem; padding: 0.7rem 1rem; background: color-mix(in srgb, var(--mc) 14%, var(--surface)); }
 .cthead b { font-weight: 650; }
 .cthead .link { margin-left: auto; padding: 0.25rem; color: var(--accent); }
-.ctrow { border-top: 1px solid var(--line); }
+.ctrow { border-top: 1px solid var(--line); display: grid; grid-template-columns: 1fr auto; align-items: center; }
+.ctrow > .ctord { padding-right: 0.75rem; }
+.ctrow > .ctform { grid-column: 1 / -1; }
 .ctname { width: 100%; display: flex; justify-content: space-between; align-items: baseline; gap: 0.75rem; text-align: left; background: none; border: 0; padding: 0.6rem 1rem; color: inherit; }
 .ctname small { margin: 0; text-align: right; }
 .ctname[aria-expanded=true] { background: var(--field); }
@@ -756,15 +780,45 @@ details.cdhist summary { cursor: pointer; font-size: 0.9rem; color: var(--muted)
     <div id="viewCategorie" hidden>
       <button type="button" class="link" id="catBack">‹ Indietro</button>
       <h1 class="seth">Impostazioni</h1>
+      <div class="anav" id="setNav" role="group" aria-label="Sezione delle impostazioni"></div>
+      <p class="msg" id="setMsg" role="status" aria-live="polite"></p>
+      <div id="setConti" class="setsec" hidden></div>
+      <div id="setRegole" class="setsec" hidden></div>
+      <div id="setAvvio" class="setsec" hidden></div>
+      <div id="setBackup" class="setsec" hidden>
+        <h2>Backup e ripristino</h2>
+        <section class="panel bkp">
+          <h3>Backup manuale</h3>
+          <p class="hint">Scarica un file ZIP con un CSV per ogni tabella: movimenti, saldi, trasferimenti, categorie, conti, budget, casa e debiti, impostazioni. I CSV si aprono anche con Excel, quindi è anche l’esportazione completa dei dati.</p>
+          <button type="button" class="primary" id="bkDo">Scarica il backup</button>
+          <p class="msg" id="bkMsg" role="status" aria-live="polite"></p>
+          <p class="hint" id="bkLast"></p>
+        </section>
+        <section class="panel bkp">
+          <h3>Backup automatico ogni mese</h3>
+          <p class="hint">Il 1° di ogni mese GitHub esporta tutte le tabelle nello stesso formato, conserva lo ZIP in un tuo repository <b>privato</b> e, se vuoi, te lo manda per email. Funziona anche ad app chiusa. Si configura una volta sola seguendo la guida “backup_automatico_LEGGIMI”.</p>
+          <p class="hint" id="bkAuto"></p>
+        </section>
+        <section class="panel bkp">
+          <h3>Ripristino da un backup</h3>
+          <p class="hint">Scegli lo ZIP di un backup (manuale o automatico), oppure uno o più CSV. Prima ti mostro le differenze con i dati attuali, poi decidi tu cosa ripristinare.</p>
+          <input type="file" id="bkFile" accept=".zip,.csv,application/zip,text/csv" multiple aria-label="File di backup">
+          <p class="msg" id="bkMsg2" role="status" aria-live="polite"></p>
+          <div id="bkCmp"></div>
+        </section>
+      </div>
+      <div id="setAccount" class="setsec" hidden></div>
+      <div id="setCat" class="setsec">
       <h2 style="margin-top:0.5rem">Macro-categorie e categorie</h2>
       <div class="seg switch" role="group" aria-label="Categorie di uscita o di entrata">
         <button type="button" id="catSideU" aria-pressed="true">Uscite</button>
         <button type="button" id="catSideE" aria-pressed="false">Entrate</button>
       </div>
-      <p class="hint">Con le frecce ↑ ↓ scegli l’ordine delle macro-categorie: è quello usato in tabelle, elenchi e menu (nei grafici restano in ordine di importo). Tocca una categoria per rinominarla, spostarla in un’altra macro-categoria, unirla a un’altra o eliminarla. Le modifiche valgono subito per tutte le schede.</p>
+      <p class="hint">Con le frecce ↑ ↓ scegli l’ordine delle macro-categorie e, dentro ognuna, delle categorie: è quello usato in tabelle, elenchi e menu (nei grafici restano in ordine di importo). Tocca una categoria per rinominarla, spostarla in un’altra macro-categoria, unirla a un’altra o eliminarla. Le modifiche valgono subito per tutte le schede.</p>
       <p class="msg" id="catMsg" role="status" aria-live="polite"></p>
       <div id="catBody"></div>
       <button type="button" class="secondary" id="catNewMacro">+ Nuova macro-categoria</button>
+      </div>
     </div>
 
     <div id="viewAnalisi" hidden>
@@ -871,7 +925,7 @@ async function loadMeta() {
   const [m, c, k] = await Promise.all([
     db.from('macro_categorie').select('id,tipo,nome').order('nome'),
     db.from('categorie').select('id,macro_id,nome').order('nome'),
-    db.from('conti').select('id,nome').order('nome')
+    db.from('conti').select('*').order('nome')
   ]);
   const err = m.error || c.error || k.error;
   if (err) { say($('msg'), 'Non riesco a caricare categorie e conti: ' + err.message + (err.code ? ' (codice ' + err.code + ')' : ''), 'err'); return; }
@@ -882,8 +936,10 @@ async function loadMeta() {
   meta = { macros: m.data, cats: c.data, conti: k.data };
   try { await loadMacroColors(); } catch (_) {}
   sortMacros();
+  try { await loadCfg(); } catch (_) {}
+  applyAvvio(); bkReminder();
   metaLoaded = true;
-  fillSelect($('conto'), meta.conti);
+  fillSelect($('conto'), contiAttivi());
   const d = new Date();
   $('mese').replaceChildren(...MESI.map((n, i) => { const o = el('option', n); o.value = i + 1; return o; }));
   $('mese').value = d.getMonth() + 1;
@@ -1116,7 +1172,7 @@ function setView(v) {
   if (v === 'bud') loadBudget();
   if (v === 'ana') loadAnalisi();
   if (v === 'mov') loadMovimenti();
-  if (v === 'cat') { loadCategorie(); window.scrollTo(0, 0); }
+  if (v === 'cat') { openSetSec(); window.scrollTo(0, 0); }
   if (v === 'men') refreshMonthInfo();
 }
 $('tabIns').addEventListener('click', () => setView('ins'));
@@ -1420,7 +1476,7 @@ function aggregate(rows, incl) {
     c.mesi[i] += v; c.tot += v;
   }
   const list = [...macros.entries()]
-    .map(([id, m]) => ({ id, nome: m.nome, mesi: m.mesi, tot: m.tot, cats: [...m.cats.values()].sort((a, b) => b.tot - a.tot) }))
+    .map(([id, m]) => ({ id, nome: m.nome, mesi: m.mesi, tot: m.tot, cats: [...m.cats.values()].sort((a, b) => CORD.size ? byCatOrd(a, b) : b.tot - a.tot) }))
     .sort((a, b) => MORD.size ? byMacroOrd(a, b) : b.tot - a.tot);
   return { months, macros: list };
 }
@@ -1730,11 +1786,11 @@ async function loadBudget() {
     const tot = new Map(); spese.forEach(r => tot.set(r.macro_id, (tot.get(r.macro_id) || 0) + Number(r.totale)));
     const uscite = new Map(meta.macros.filter(m => m.tipo === 'uscita').map(m => [m.id, m.nome]));
     BU.cats = meta.cats.filter(c => uscite.has(c.macro_id)).map(c => ({ id: c.id, nome: c.nome, macro_id: c.macro_id }))
-      .sort((a, b) => a.nome.localeCompare(b.nome, 'it'));
+      .sort(byCatOrd);
     BU.macros = [...uscite.entries()].map(([id, nome]) => ({ id, nome })).sort((a, b) => MORD.size ? byMacroOrd(a, b) : (tot.get(b.id) || 0) - (tot.get(a.id) || 0));
     // entrate: stesse voci di budget, sulle categorie di entrata
     const entrate = new Map(meta.macros.filter(m => m.tipo === 'entrata').map(m => [m.id, m.nome]));
-    BU.catsE = meta.cats.filter(c => entrate.has(c.macro_id)).map(c => ({ id: c.id, nome: c.nome, macro_id: c.macro_id })).sort((a, b) => a.nome.localeCompare(b.nome, 'it'));
+    BU.catsE = meta.cats.filter(c => entrate.has(c.macro_id)).map(c => ({ id: c.id, nome: c.nome, macro_id: c.macro_id })).sort(byCatOrd);
     BU.macrosE = [...entrate.entries()].map(([id, nome]) => ({ id, nome })).sort((a, b) => MORD.size ? byMacroOrd(a, b) : b.nome.localeCompare(a.nome, 'it'));
     BU.smE = new Map();
     entr.filter(r => r.anno === anno && !r.da_escludere).forEach(r => {
@@ -2284,13 +2340,14 @@ $('anCap').addEventListener('change', () => renderAnalisi());
    Nei mesi aperti, con “usa il budget”, ogni categoria vale il massimo tra quanto già registrato e il budget:
    la differenza diventa una riga “prevista” (virt). Senza budget i mesi aperti restano fuori dalle analisi. */
 function stipendiOk(k) {
-  const cats = meta.cats.filter(c => /^stipendio\b/i.test(c.nome) && !isUscCat(c.id))
+  const ids = new Set(stipendiCats());
+  const cats = meta.cats.filter(c => ids.has(c.id))
     .filter(c => AN.enReal.some(r => r.cat === c.id && r.k < k && r.k >= k - 6));      // solo gli stipendi “attivi” negli ultimi 6 mesi
   if (!cats.length) return AN.enReal.some(r => r.k === k);
   return cats.every(c => {
     const rows = AN.enReal.filter(r => r.cat === c.id && r.k === k);
     if (!rows.length) return false;
-    if (k % 12 !== 11) return true;
+    if (k % 12 !== 11 || !CFG.regole.tredicesima) return true;
     const prev = range(k - 6, k).map(x => sum(AN.enReal.filter(r => r.cat === c.id && r.k === x).map(r => r.imp))).filter(v => v > 0).sort((a, b) => a - b);
     const med = prev.length ? prev[Math.floor(prev.length / 2)] : 0;
     return rows.length >= 2 || sum(rows.map(r => r.imp)) >= med * 1.5;
@@ -2997,9 +3054,9 @@ function scrCheckup(body, C) {
   const cnt = k => catsU.filter(c => natOf(c.id) === k).length, todo = catsU.filter(c => !AN.nat.has(c.id) && !AN.natEdit.has(c.id));
   det.append(el('summary', 'Mostra le categorie (' + cnt('necessita') + ' necessità, ' + cnt('desiderio') + ' desideri, ' + cnt('escluso') + ' escluse)'));
   const spY = sumBy(a.sp, r => r.cat);
-  meta.macros.filter(m => m.tipo === 'uscita').sort(byName).forEach(m => {
+  meta.macros.filter(m => m.tipo === 'uscita').forEach(m => {
     const grp = paint(el('div', null, 'natgrp'), macroCol(m.nome)); grp.append(el('h4', m.nome));
-    meta.cats.filter(c => c.macro_id === m.id).sort(byName).forEach(c => {
+    meta.cats.filter(c => c.macro_id === m.id).sort(byCatOrd).forEach(c => {
       const row = el('div', null, 'natrow'), seg = el('div', null, 'nat3'), cur = natOf(c.id);
       Object.entries(NAT).forEach(([k, t]) => {
         const b = el('button', t); b.type = 'button'; b.setAttribute('aria-pressed', cur === k);
@@ -3316,7 +3373,7 @@ function scrInvestimenti(body, C) {
   /* simulazione */
   /* il rendimento storico viene dai saldi, quindi è già netto di tasse e bollo: per la simulazione lo si riporta al lordo */
   const grossOf = (net, tax, bollo) => Math.round((net * 100 + bollo) / (1 - tax / 100) * 10) / 10;
-  if (!AN.inv.p) AN.inv.p = { pmt: Math.max(0, Math.round(c12 / 10) * 10), rate: H.ann == null ? 5 : grossOf(H.ann, 26, 0.2), infl: 2, grow: 0, growMode: 'eur', tax: 26, bollo: 0.2, end: 2070 };
+  if (!AN.inv.p) AN.inv.p = { pmt: Math.max(0, Math.round(c12 / 10) * 10), rate: H.ann == null ? 5 : grossOf(H.ann, CFG.regole.tasse, CFG.regole.bollo), infl: 2, grow: 0, growMode: 'eur', tax: CFG.regole.tasse, bollo: CFG.regole.bollo, end: 2070 };
   const P = AN.inv.p, hist = { pmt: Math.max(0, Math.round(c12 / 10) * 10), get rate() { return H.ann == null ? 5 : grossOf(H.ann, P.tax, P.bollo); } };
   const c3 = anCard(dash, 'Simulazione', { span: true, sub: 'Parte dal valore attuale e aggiunge un versamento ogni mese, con un rendimento lordo costante. Tasse come in una gestione patrimoniale (regime gestito): ogni 31 dicembre si calcola il risultato dell’anno, si recuperano le perdite dei 4 anni prima e l’imposta viene addebitata a gennaio; il bollo si paga ogni anno sul valore. Di partenza: versamento medio degli ultimi 12 mesi e rendimento medio storico, riportato al lordo di tasse e bollo perché i saldi registrati ne sono già al netto.' });
   const ctl = el('div', null, 'simctl'), simK = el('div'), simC = el('div'), simT = el('div');
@@ -3459,7 +3516,7 @@ function fillMvFilters() {
 function fillMvCats() {
   const ck = $('mvCat').value, mid = $('mvMacro').value, tipoDb = MV.tipo === 'spese' ? 'uscita' : 'entrata';
   const macros = new Set(meta.macros.filter(m => m.tipo === tipoDb && (!mid || String(m.id) === mid)).map(m => m.id));
-  const cats = meta.cats.filter(c => macros.has(c.macro_id)).sort(byName);
+  const cats = meta.cats.filter(c => macros.has(c.macro_id)).sort(byCatOrd);
   const o0 = el('option', 'Tutte'); o0.value = '';
   $('mvCat').replaceChildren(o0, ...cats.map(c => { const o = el('option', c.nome + (mid ? '' : ' (' + catInfo(c.id).macro.toLowerCase() + ')')); o.value = c.id; return o; }));
   $('mvCat').value = cats.some(c => String(c.id) === ck) ? ck : '';
@@ -3508,7 +3565,7 @@ function mvItem(r) {
   return li;
 }
 function contoSelect(v) {
-  const s = el('select'); meta.conti.forEach(c => { const o = el('option', c.nome); o.value = c.id; s.append(o); });
+  const s = el('select'); contiAttivi(v).forEach(c => { const o = el('option', c.nome); o.value = c.id; s.append(o); });
   if (v != null) s.value = v; else s.selectedIndex = -1;
   return s;
 }
@@ -3525,7 +3582,7 @@ function mvForm(r) {
     cat = el('select'); const tipoDb = t === 'spese' ? 'uscita' : 'entrata';
     meta.macros.filter(m => m.tipo === tipoDb).forEach(m => {
       const og = document.createElement('optgroup'); og.label = m.nome;
-      meta.cats.filter(c => c.macro_id === m.id).sort(byName).forEach(c => { const o = el('option', c.nome); o.value = c.id; og.append(o); });
+      meta.cats.filter(c => c.macro_id === m.id).sort(byCatOrd).forEach(c => { const o = el('option', c.nome); o.value = c.id; og.append(o); });
       cat.append(og);
     });
     if (r.categoria_id) cat.value = r.categoria_id; else cat.selectedIndex = -1;
@@ -3612,7 +3669,7 @@ function saldiGrid() {
   const already = rows.filter(r => r.anno === MV.gm.y && r.mese === MV.gm.m).length;
   info.textContent = (prev.length ? 'Righe pronte con i saldi di ' + MESI[prevK % 12].toLowerCase() + ' ' + Math.floor(prevK / 12) + ': aggiorna gli importi cambiati e lascia vuote le righe da non salvare.' : 'Nessun saldo precedente: aggiungi le righe.')
     + (already ? ' Attenzione: per questo mese ci sono già ' + already + ' saldi; salvando ne aggiungi altri, che si sommano.' : '');
-  const lines = prev.map(r => ({ conto_id: r.conto_id, nota: r.nota || '', importo: fmtImporto(Number(r.importo)), prev: Number(r.importo) }));
+  const lines = prev.filter(r => !isArch(r.conto_id)).map(r => ({ conto_id: r.conto_id, nota: r.nota || '', importo: fmtImporto(Number(r.importo)), prev: Number(r.importo) }));
   if (!lines.length) lines.push({ conto_id: null, nota: '', importo: '', prev: null });
   const draw = () => {
     list.replaceChildren(...lines.map((l, i) => {
@@ -3678,12 +3735,24 @@ async function loadMacroColors() {
   CT.ordOk = !o.error; MORD.clear();
   if (!o.error) o.data.forEach(r => { if (r.ordine != null) MORD.set(r.id, Number(r.ordine)); });
   if (!MORD.size) { try { (JSON.parse(localStorage.getItem(ORD_KEY) || '[]')).forEach((id, i) => MORD.set(id, i)); } catch (_) {} }
+  const oc = await db.from('categorie').select('id,ordine');
+  CT.cordOk = !oc.error; CORD.clear();
+  if (!oc.error) oc.data.forEach(r => { if (r.ordine != null) CORD.set(r.id, Number(r.ordine)); });
+  if (!CORD.size) { try { Object.entries(JSON.parse(localStorage.getItem(CORD_KEY) || '{}')).forEach(([id, i]) => CORD.set(+id, i)); } catch (_) {} }
+}
+/* ordine delle categorie dentro la loro macro-categoria: personalizzato se impostato, altrimenti alfabetico */
+const CORD = new Map(), CORD_KEY = 'budget_casa_ordine_categorie';
+const byCatOrd = (a, b) => (CORD.has(a.id) ? CORD.get(a.id) : 1e6) - (CORD.has(b.id) ? CORD.get(b.id) : 1e6) || a.nome.localeCompare(b.nome, 'it');
+async function saveCatOrder(ids) {   // ids: le categorie di una macro, nel nuovo ordine
+  ids.forEach((id, i) => CORD.set(id, i + 1)); meta.cats.sort(byCatOrd);
+  try { localStorage.setItem(CORD_KEY, JSON.stringify(Object.fromEntries(CORD))); } catch (_) {}
+  if (CT.cordOk) { const rs = await Promise.all(ids.map((id, i) => db.from('categorie').update({ ordine: i + 1 }).eq('id', id))); const e = rs.find(r => r.error); if (e) throw e.error; }
 }
 /* ordine delle macro-categorie: personalizzato se impostato, altrimenti alfabetico */
 const MORD = new Map(), ORD_KEY = 'budget_casa_ordine_macro';
 const macroRank = id => MORD.has(id) ? MORD.get(id) : 1e6;
 const byMacroOrd = (a, b) => macroRank(a.id) - macroRank(b.id) || a.nome.localeCompare(b.nome, 'it');
-function sortMacros() { meta.macros.sort(byMacroOrd); }
+function sortMacros() { meta.macros.sort(byMacroOrd); meta.cats.sort(byCatOrd); }
 function afterMetaChange() { applyTipo(); buildIndex(); }
 async function saveMacroOrder(ids) {   // ids: tutte le macro di un tipo, nel nuovo ordine
   const all = meta.macros.filter(m => !ids.includes(m.id)).map(m => m.id), tipoFirst = meta.macros.find(m => m.id === ids[0]).tipo;
@@ -3747,12 +3816,12 @@ function renderCat() {
   const move = async (i, d) => {
     const ids = macros.map(m => m.id); [ids[i], ids[i + d]] = [ids[i + d], ids[i]];
     const y = window.scrollY;
-    try { await saveMacroOrder(ids); say($('catMsg'), CT.ordOk ? 'Ordine salvato.' : 'Ordine salvato in questo browser. Per averlo su tutti i dispositivi esegui lo script “sql_ordine_macro.sql”.', 'ok'); }
+    try { await saveMacroOrder(ids); say($('catMsg'), CT.ordOk ? 'Ordine salvato.' : 'Ordine salvato in questo browser. Per averlo su tutti i dispositivi esegui lo script “sql_impostazioni.sql”.', 'ok'); }
     catch (e) { say($('catMsg'), 'Ordine non salvato: ' + e.message + '.', 'err'); }
     afterMetaChange(); renderCat(); window.scrollTo(0, y);
   };
   macros.forEach((m, i) => {
-    const cats = meta.cats.filter(c => c.macro_id === m.id).sort(byName), col = macroCol(m.nome);
+    const cats = meta.cats.filter(c => c.macro_id === m.id).sort(byCatOrd), col = macroCol(m.nome);
     const blk = paint(el('section', null, 'ctmacro'), col), head = el('div', null, 'cthead');
     const mov = sum(cats.map(c => CT.uso.get(c.id) || 0));
     head.append(el('b', m.nome), el('span', cats.length + (cats.length === 1 ? ' categoria' : ' categorie') + ' · ' + num0.format(mov) + ' movimenti', 'hint'));
@@ -3764,12 +3833,24 @@ function renderCat() {
     up.addEventListener('click', () => move(i, -1)); dn.addEventListener('click', () => move(i, 1));
     ord.append(up, dn); head.append(ord, ed); blk.append(head);
     if (CT.open === 'm' + m.id) blk.append(macroForm(m, cats));
-    cats.forEach(c => {
+    const moveC = async (j, d) => {
+      const ids = cats.map(c => c.id); [ids[j], ids[j + d]] = [ids[j + d], ids[j]];
+      const y = window.scrollY;
+      try { await saveCatOrder(ids); say($('catMsg'), CT.cordOk ? 'Ordine salvato.' : 'Ordine salvato in questo browser. Per averlo su tutti i dispositivi esegui lo script “sql_ordine_categorie.sql”.', 'ok'); }
+      catch (e) { say($('catMsg'), 'Ordine non salvato: ' + e.message + '.', 'err'); }
+      afterMetaChange(); renderCat(); window.scrollTo(0, y);
+    };
+    cats.forEach((c, j) => {
       const row = el('div', null, 'ctrow'), n = CT.uso.get(c.id) || 0, b = CT.budget.get(c.id) || 0;
       const btn = el('button', null, 'ctname'); btn.type = 'button'; btn.setAttribute('aria-expanded', CT.open === c.id);
       btn.append(el('span', c.nome), el('small', (n ? num0.format(n) + (n === 1 ? ' movimento' : ' movimenti') : 'nessun movimento') + (b ? ' · ' + b + (b === 1 ? ' voce' : ' voci') + ' di budget' : ''), 'hint'));
       btn.addEventListener('click', () => { CT.open = CT.open === c.id ? null : c.id; renderCat(); });
-      row.append(btn);
+      const co = el('span', null, 'ctord'), cu = el('button', '↑'), cd = el('button', '↓');
+      cu.type = cd.type = 'button'; cu.setAttribute('aria-label', 'Sposta su ' + c.nome); cd.setAttribute('aria-label', 'Sposta giù ' + c.nome);
+      cu.disabled = j === 0; cd.disabled = j === cats.length - 1;
+      cu.addEventListener('click', () => moveC(j, -1)); cd.addEventListener('click', () => moveC(j, 1));
+      co.append(cu, cd);
+      row.append(btn, co);
       if (CT.open === c.id) row.append(catForm(c, m));
       blk.append(row);
     });
@@ -4161,6 +4242,416 @@ function debitoForm(d) {
   return f;
 }
 
+/* ---------- impostazioni: sezioni, conti, regole, opzioni di partenza, account (backup più sotto) ---------- */
+const CFG_DEF = { regole: { stipendi: null, tredicesima: true, tasse: 26, bollo: 0.2 }, avvio: { anEsc: false, anBud: false, anCap: false, patOff: [0] } };
+const CFG = JSON.parse(JSON.stringify(CFG_DEF)), CFG_LOCAL = 'budget_casa_impostazioni';
+CFG.ok = null;   // true = tabella “impostazioni” presente; false = solo in questo browser
+async function loadCfg() {
+  const r = await db.from('impostazioni').select('chiave,valore');
+  CFG.ok = !r.error;
+  let rows = r.error ? [] : r.data;
+  if (r.error) { try { rows = Object.entries(JSON.parse(localStorage.getItem(CFG_LOCAL) || '{}')).map(([chiave, valore]) => ({ chiave, valore })); } catch (_) { rows = []; } }
+  rows.forEach(x => { CFG[x.chiave] = CFG_DEF[x.chiave] ? { ...CFG_DEF[x.chiave], ...x.valore } : x.valore; });
+}
+async function saveCfg(key) {
+  try { const all = JSON.parse(localStorage.getItem(CFG_LOCAL) || '{}'); all[key] = CFG[key]; localStorage.setItem(CFG_LOCAL, JSON.stringify(all)); } catch (_) {}
+  if (CFG.ok) { const r = await db.from('impostazioni').upsert({ chiave: key, valore: CFG[key], aggiornato: new Date().toISOString() }, { onConflict: 'chiave' }); if (r.error) throw r.error; }
+}
+function applyAvvio() {
+  $('anEsc').checked = !!CFG.avvio.anEsc; $('anBud').checked = !!CFG.avvio.anBud; $('anCap').checked = !!CFG.avvio.anCap;
+  P.off = new Set((CFG.avvio.patOff || []).map(Number));
+}
+const cfgWhere = () => CFG.ok ? 'Salvate per tutti i tuoi dispositivi.' : 'Salvate solo in questo browser: per averle su tutti i dispositivi esegui lo script “sql_impostazioni.sql”.';
+
+/* conti archiviati: restano nello storico, spariscono dai menu per i nuovi movimenti e saldi */
+const isArch = id => !!(meta.conti.find(c => c.id === id) || {}).archiviato;
+const contiAttivi = keep => meta.conti.filter(c => !c.archiviato || c.id === keep);
+const GRADI = [[3, '3 · liquidi'], [2, '2 · a breve'], [1, '1 · investimenti'], [0, '0 · vincolati']];
+
+/* promemoria backup: pallino sulla rotella se l’ultimo backup (manuale da qui o automatico) ha più di 35 giorni */
+function lastBackup() {
+  let m = null; try { m = localStorage.getItem(BK_LAST); } catch (_) {}
+  const a = CFG.backup_auto && CFG.backup_auto.data, b = CFG.backup_manuale && CFG.backup_manuale.data;
+  const ds = [m, a, b].filter(Boolean).map(x => new Date(x)).filter(d => !isNaN(d));
+  return ds.length ? new Date(Math.max(...ds)) : null;
+}
+function bkReminder() { const d = lastBackup(); $('setOpen').classList.toggle('due', !d || (Date.now() - d) / 864e5 > 35); }
+
+const SET = { sec: 'cat' };
+const SET_SECS = [['cat', 'Categorie', 'setCat'], ['conti', 'Conti', 'setConti'], ['regole', 'Regole', 'setRegole'], ['avvio', 'Opzioni di partenza', 'setAvvio'], ['backup', 'Backup', 'setBackup'], ['account', 'Account', 'setAccount']];
+function renderSetNav() {
+  const nav = $('setNav'); nav.replaceChildren();
+  SET_SECS.forEach(([k, t, id]) => {
+    const b = el('button', t, 'tabchip'); b.type = 'button'; b.setAttribute('aria-pressed', SET.sec === k);
+    b.addEventListener('click', () => { SET.sec = k; say($('setMsg'), ''); openSetSec(); });
+    nav.append(b); $(id).hidden = SET.sec !== k;
+  });
+}
+function openSetSec() {
+  renderSetNav();
+  if (SET.sec === 'cat') loadCategorie();
+  if (SET.sec === 'conti') renderConti();
+  if (SET.sec === 'regole') renderRegole();
+  if (SET.sec === 'avvio') renderAvvio();
+  if (SET.sec === 'backup') bkInit();
+  if (SET.sec === 'account') renderAccount();
+}
+
+/* conti */
+async function reloadConti() {
+  const r = await db.from('conti').select('*').order('nome'); if (r.error) throw r.error;
+  meta.conti = r.data; fillSelect($('conto'), contiAttivi(), true);
+}
+function renderConti() {
+  const box = $('setConti'); box.replaceChildren();
+  const hasArch = meta.conti.some(c => 'archiviato' in c), hasGr = meta.conti.some(c => 'grado_liquidita' in c);
+  box.append(el('h2', 'Conti'), el('p', 'Il grado di liquidità decide come conta un conto nel Patrimonio e nelle analisi: 3 e 2 sono liquidità, 1 gli investimenti (simulazione compresa), 0 i fondi pensione e i soldi vincolati. Un conto archiviato resta nello storico ma sparisce dai menu per i nuovi movimenti e saldi.', 'hint'));
+  if (!hasArch) box.append(el('p', 'Per archiviare i conti esegui lo script “sql_impostazioni.sql”.', 'hint'));
+  const list = el('div');
+  const save = async (c, patch, what) => {
+    say($('setMsg'), 'Salvataggio…');
+    const r = await db.from('conti').update(patch).eq('id', c.id);
+    if (r.error) { say($('setMsg'), 'Non salvato: ' + (/duplicate|unique/i.test(r.error.message) ? 'esiste già un conto con questo nome' : r.error.message) + '.', 'err'); renderConti(); return; }
+    await reloadConti(); say($('setMsg'), what, 'ok'); renderConti();
+  };
+  meta.conti.slice().sort((a, b) => (!!a.archiviato - !!b.archiviato) || ((b.grado_liquidita ?? 0) - (a.grado_liquidita ?? 0)) || a.nome.localeCompare(b.nome, 'it')).forEach(c => {
+    const row = el('div', null, 'ctorow' + (c.archiviato ? ' arch' : '')), nm = el('input'), gr = el('select');
+    nm.type = 'text'; nm.value = c.nome; nm.setAttribute('aria-label', 'Nome del conto'); nm.autocomplete = 'off';
+    nm.addEventListener('change', () => { const v = nm.value.trim(); if (!v) { nm.value = c.nome; return; } save(c, { nome: v }, 'Conto rinominato in “' + v + '”.'); });
+    GRADI.forEach(([v, t]) => { const o = el('option', t); o.value = v; gr.append(o); }); gr.value = c.grado_liquidita ?? 3; gr.disabled = !hasGr;
+    gr.setAttribute('aria-label', 'Grado di liquidità di ' + c.nome);
+    gr.addEventListener('change', () => save(c, { grado_liquidita: +gr.value }, c.nome + ': grado ' + gr.value + '.'));
+    row.append(nm, gr);
+    if (hasArch) {
+      const l = el('label', null, 'check'), cb = el('input'); cb.type = 'checkbox'; cb.checked = !!c.archiviato;
+      cb.addEventListener('change', () => save(c, { archiviato: cb.checked }, c.nome + (cb.checked ? ' archiviato.' : ' di nuovo attivo.')));
+      l.append(cb, document.createTextNode(' Archiviato')); row.append(l);
+    }
+    list.append(row);
+  });
+  box.append(list);
+  const f = el('form', null, 'panel'), g = el('div', null, 'setgrid'), nm = el('input'), gr = el('select'), ok = el('button', 'Aggiungi il conto', 'primary');
+  nm.type = 'text'; nm.placeholder = 'Es. Conto deposito'; nm.autocomplete = 'off'; ok.type = 'submit';
+  GRADI.forEach(([v, t]) => { const o = el('option', t); o.value = v; gr.append(o); }); gr.value = 3;
+  g.append(field('Nuovo conto', nm), field('Grado di liquidità', gr)); f.append(el('h3', 'Nuovo conto'), g, ok); f.noValidate = true;
+  f.addEventListener('submit', async e => {
+    e.preventDefault(); const v = nm.value.trim(); if (!v) { nm.focus(); return; }
+    say($('setMsg'), 'Salvataggio…');
+    const r = await db.from('conti').insert(hasGr ? { nome: v, grado_liquidita: +gr.value } : { nome: v });
+    if (r.error) { say($('setMsg'), 'Non salvato: ' + (/duplicate|unique/i.test(r.error.message) ? 'esiste già un conto con questo nome' : r.error.message) + '.', 'err'); return; }
+    await reloadConti(); say($('setMsg'), 'Conto “' + v + '” aggiunto.', 'ok'); renderConti();
+  });
+  box.append(f);
+}
+
+/* regole usate nei calcoli */
+const autoStipendi = () => meta.cats.filter(c => /^stipendio\b/i.test(c.nome) && !isUscCat(c.id)).map(c => c.id);
+const stipendiCats = () => (CFG.regole.stipendi && CFG.regole.stipendi.length ? CFG.regole.stipendi : autoStipendi());
+function renderRegole() {
+  const box = $('setRegole'), R0 = CFG.regole; box.replaceChildren();
+  let sel = new Set(stipendiCats()), auto = !(R0.stipendi && R0.stipendi.length);
+  box.append(el('h2', 'Regole dei calcoli'), el('p', cfgWhere(), 'hint'));
+  const p1 = el('section', null, 'panel');
+  p1.append(el('h3', 'Quando un mese è chiuso'), el('p', 'Per le uscite un mese è chiuso quando ha i saldi. Per le entrate quando ci sono tutti gli stipendi scelti qui (conta solo chi ha ricevuto lo stipendio negli ultimi 6 mesi). Nei mesi aperti, con “usa il budget”, l’app completa con il budget.', 'hint'));
+  const chips = el('div', null, 'setchips'), info = el('p', '', 'hint');
+  const drawChips = () => {
+    chips.replaceChildren();
+    meta.cats.filter(c => !isUscCat(c.id)).sort(byName).forEach(c => {
+      const b = el('button', c.nome, 'tabchip'); b.type = 'button'; b.setAttribute('aria-pressed', sel.has(c.id));
+      b.addEventListener('click', () => { sel.has(c.id) ? sel.delete(c.id) : sel.add(c.id); auto = false; drawChips(); });
+      chips.append(b);
+    });
+    info.textContent = auto ? 'Scelta automatica: le categorie di entrata che iniziano con “Stipendio”.' : 'Scelta tua (' + sel.size + (sel.size === 1 ? ' categoria' : ' categorie') + ').';
+  };
+  drawChips();
+  const back = el('button', 'Torna alla scelta automatica', 'link'); back.type = 'button';
+  back.addEventListener('click', () => { auto = true; sel = new Set(autoStipendi()); drawChips(); });
+  const t13 = el('input'); t13.type = 'checkbox'; t13.checked = !!R0.tredicesima;
+  const l13 = el('label', null, 'check'); l13.append(t13, document.createTextNode(' A dicembre servono anche le tredicesime (due registrazioni per stipendio, oppure un importo almeno 1,5 volte quello abituale)'));
+  p1.append(chips, info, back, l13);
+  const p2 = el('section', null, 'panel'), g2 = el('div', null, 'setgrid');
+  const tx = el('input'), bo = el('input'); [tx, bo].forEach(i => { i.type = 'text'; i.inputMode = 'decimal'; i.autocomplete = 'off'; });
+  tx.value = String(R0.tasse).replace('.', ','); bo.value = String(R0.bollo).replace('.', ',');
+  g2.append(field('Tasse sul risultato (%)', tx), field('Imposta di bollo (% all’anno)', bo));
+  p2.append(el('h3', 'Investimenti'), el('p', 'Valori di partenza della simulazione (regime gestito): servono anche a riportare al lordo il rendimento storico.', 'hint'), g2);
+  const p3 = el('section', null, 'panel');
+  p3.append(el('h3', 'Mutuo e debiti'), el('p', 'La categoria in cui registri la rata si sceglie per ogni debito, in Patrimonio › Casa e debiti.', 'hint'));
+  const ok = el('button', 'Salva le regole', 'primary'); ok.type = 'button';
+  ok.addEventListener('click', async () => {
+    const t = evalExpr(tx.value), b = evalExpr(bo.value);
+    if (t === null || t < 0 || t > 100 || b === null || b < 0 || b > 5) { say($('setMsg'), 'Controlla tasse (0–100) e bollo (0–5).', 'err'); return; }
+    CFG.regole = { stipendi: auto ? null : [...sel], tredicesima: t13.checked, tasse: t, bollo: b };
+    try { await saveCfg('regole'); AN.inv.p = null; say($('setMsg'), 'Regole salvate. ' + cfgWhere(), 'ok'); } catch (e) { say($('setMsg'), 'Non salvate: ' + e.message + '.', 'err'); }
+  });
+  box.append(p1, p2, p3, ok);
+}
+
+/* opzioni di partenza */
+function renderAvvio() {
+  const box = $('setAvvio'), A = CFG.avvio; box.replaceChildren();
+  box.append(el('h2', 'Opzioni di partenza'), el('p', 'Come si presentano le schede quando apri l’app. Durante l’uso puoi sempre cambiarle; qui decidi il punto di partenza. ' + cfgWhere(), 'hint'));
+  const p1 = el('section', null, 'panel'), cks = {};
+  p1.append(el('h3', 'Analisi'));
+  [['anEsc', 'Includi i movimenti da escludere'], ['anBud', 'Per i mesi senza dati usa il budget'], ['anCap', 'Quota capitale delle rate come risparmio']].forEach(([k, t]) => {
+    const l = el('label', null, 'check'), cb = el('input'); cb.type = 'checkbox'; cb.checked = !!A[k]; cks[k] = cb; l.append(cb, document.createTextNode(' ' + t)); p1.append(l);
+  });
+  const p2 = el('section', null, 'panel'), chips = el('div', null, 'setchips'), off = new Set((A.patOff || []).map(Number));
+  p2.append(el('h3', 'Patrimonio: gradi visibili all’apertura'), chips);
+  const draw = () => { chips.replaceChildren(); GRADI.forEach(([g, t]) => { const b = el('button', t, 'tabchip'); b.type = 'button'; b.setAttribute('aria-pressed', !off.has(g)); b.addEventListener('click', () => { off.has(g) ? off.delete(g) : off.add(g); if (off.size === 4) off.delete(g); draw(); }); chips.append(b); }); };
+  draw();
+  const ok = el('button', 'Salva le opzioni', 'primary'); ok.type = 'button';
+  ok.addEventListener('click', async () => {
+    CFG.avvio = { anEsc: cks.anEsc.checked, anBud: cks.anBud.checked, anCap: cks.anCap.checked, patOff: [...off] };
+    try { await saveCfg('avvio'); applyAvvio(); say($('setMsg'), 'Opzioni salvate: valgono da subito. ' + cfgWhere(), 'ok'); } catch (e) { say($('setMsg'), 'Non salvate: ' + e.message + '.', 'err'); }
+  });
+  box.append(p1, p2, ok);
+}
+
+/* account */
+async function renderAccount() {
+  const box = $('setAccount'); box.replaceChildren(el('h2', 'Account'));
+  let mail = ''; try { const u = await db.auth.getUser(); mail = u && u.data && u.data.user ? u.data.user.email : ''; } catch (_) {}
+  box.append(el('p', mail ? 'Accesso con ' + mail + '.' : '', 'hint'));
+  const f = el('form', null, 'panel'), g = el('div', null, 'setgrid'), p1 = el('input'), p2 = el('input'), ok = el('button', 'Cambia la password', 'primary');
+  [p1, p2].forEach(i => { i.type = 'password'; i.autocomplete = 'new-password'; });
+  ok.type = 'submit'; f.noValidate = true;
+  g.append(field('Nuova password', p1), field('Ripeti la nuova password', p2));
+  f.append(el('h3', 'Password'), el('p', 'Almeno 8 caratteri. Se usi il backup automatico, aggiorna anche il segreto SUPABASE_PASSWORD su GitHub.', 'hint'), g, ok);
+  f.addEventListener('submit', async e => {
+    e.preventDefault();
+    if (p1.value.length < 8) { say($('setMsg'), 'La password deve avere almeno 8 caratteri.', 'err'); p1.focus(); return; }
+    if (p1.value !== p2.value) { say($('setMsg'), 'Le due password non coincidono.', 'err'); p2.focus(); return; }
+    say($('setMsg'), 'Aggiornamento…');
+    const r = await db.auth.updateUser({ password: p1.value });
+    if (r.error) { say($('setMsg'), 'Password non cambiata: ' + r.error.message + '.', 'err'); return; }
+    p1.value = p2.value = ''; say($('setMsg'), 'Password cambiata.', 'ok');
+  });
+  box.append(f);
+}
+
+/* ---------- backup e ripristino: ZIP con un CSV per tabella; stesso formato del backup automatico su GitHub ---------- */
+const BK_TABLES = ['macro_categorie', 'categorie', 'conti', 'spese', 'entrate', 'trasferimenti', 'saldi', 'budget_voci', 'budget_modelli', 'beni', 'beni_stime', 'debiti', 'debiti_eventi', 'impostazioni'];
+const BK_KEY = { budget_modelli: 'categoria_id', impostazioni: 'chiave' };   // chiave della tabella, se non è "id"
+const BK_TYPES = { id: 'int', anno: 'int', mese: 'int', categoria_id: 'int', macro_id: 'int', conto_id: 'int', conto_da_id: 'int', conto_a_id: 'int', grado_liquidita: 'int',
+  importo: 'num', da_escludere: 'bool', mesi: 'intarr', ordine: 'int', archiviato: 'bool', bene_id: 'int', debito_id: 'int', durata_mesi: 'int', prima_casa: 'bool',
+  prezzo_acquisto: 'num', quota: 'num', mq: 'num', valore: 'num', tasso: 'num' };
+const BK_TYPES_T = { debiti_eventi: { mesi: 'int' }, impostazioni: { valore: 'json' } };   // colonne con lo stesso nome ma tipo diverso
+const BK_LAST = 'budget_casa_ultimo_backup';
+const BK = { cmp: null };
+const bkKey = t => BK_KEY[t] || 'id';
+
+const dIt = d => new Date(d).toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' });
+function bkInit() {
+  let last = null; try { last = localStorage.getItem(BK_LAST); } catch (_) {}
+  $('bkLast').textContent = last ? 'Ultimo backup scaricato da questo dispositivo: ' + dIt(last) + '.' : 'Da questo dispositivo non hai ancora scaricato backup.';
+  const a = CFG.backup_auto;
+  $('bkAuto').textContent = a && a.data ? 'Ultimo backup automatico: ' + dIt(a.data) + (a.righe ? ' (' + num0.format(a.righe) + ' righe)' : '') + '.' : 'Nessun backup automatico registrato finora' + (CFG.ok ? '.' : ': serve anche la tabella “impostazioni” (script “sql_impostazioni.sql”) perché l’app lo veda.');
+  bkReminder();
+}
+
+/* CSV: separatore ; e virgola decimale (si apre bene in Excel); intestazione = nomi delle colonne del database */
+function csvCell(v) {
+  if (v == null) return '';
+  if (Array.isArray(v)) v = '{' + v.join(',') + '}';
+  else if (typeof v === 'object') v = JSON.stringify(v);
+  else if (typeof v === 'number') v = String(v).replace('.', ',');
+  else if (typeof v === 'boolean') v = v ? 'true' : 'false';
+  else v = String(v);
+  return /[;"\r\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
+}
+const bkClean = (r, t) => { const o = {}; for (const k in r) if (r[k] === null || typeof r[k] !== 'object' || Array.isArray(r[k]) || (BK_TYPES_T[t] || {})[k] === 'json') o[k] = r[k]; return o; };   // niente tabelle collegate, sì ai valori JSON delle impostazioni
+function toCsv(rows) {
+  if (!rows.length) return '';
+  const cols = [...new Set(rows.flatMap(r => Object.keys(r)))];
+  return '﻿' + [cols.join(';'), ...rows.map(r => cols.map(c => csvCell(r[c])).join(';'))].join('\r\n') + '\r\n';
+}
+function parseCsv(text) {
+  text = text.replace(/^﻿/, '');
+  const first = text.split(/\r?\n/, 1)[0], sep = first.includes(';') ? ';' : first.includes('\t') ? '\t' : ',';
+  const rows = []; let row = [], f = '', q = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (q) { if (ch === '"') { if (text[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += ch; }
+    else if (ch === '"') q = true;
+    else if (ch === sep) { row.push(f); f = ''; }
+    else if (ch === '\n' || ch === '\r') { if (ch === '\r' && text[i + 1] === '\n') i++; row.push(f); rows.push(row); row = []; f = ''; }
+    else f += ch;
+  }
+  if (f !== '' || row.length) { row.push(f); rows.push(row); }
+  return rows.filter(r => r.length > 1 || r[0] !== '');
+}
+function bkVal(k, s, table) {
+  if (s === '' || s == null) return null;
+  const t = (BK_TYPES_T[table] || {})[k] || BK_TYPES[k];
+  if (t === 'json') { try { return JSON.parse(s); } catch (_) { return s; } }
+  if (t === 'int') return parseInt(s, 10);
+  if (t === 'num') return Number(s.includes(',') ? s.replace(/\./g, '').replace(',', '.') : s);
+  if (t === 'bool') return /^(true|t|1|sì|si|vero)$/i.test(s.trim());
+  if (t === 'intarr') return s.replace(/[{}\[\]\s]/g, '').split(',').filter(Boolean).map(Number);
+  return s;
+}
+function csvToRows(text, table) {
+  const rows = parseCsv(text); if (!rows.length) return [];
+  const h = rows[0].map(x => x.trim());
+  return rows.slice(1).map(r => { const o = {}; h.forEach((k, i) => { o[k] = bkVal(k, r[i], table); }); return o; });
+}
+
+/* ZIP senza librerie: scrittura “store” e lettura anche dei file compressi (deflate) */
+const CRC_T = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+const crc32 = b => { let c = 0xFFFFFFFF; for (let i = 0; i < b.length; i++) c = CRC_T[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+function zipBlob(files) {
+  const enc = new TextEncoder(), parts = [], central = [], d = new Date();
+  const dt = (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1), dd = ((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate();
+  let off = 0;
+  for (const f of files) {
+    const nm = enc.encode(f.name), data = enc.encode(f.text), crc = crc32(data), sz = data.length;
+    const h = new DataView(new ArrayBuffer(30));
+    h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint16(10, dt, true); h.setUint16(12, dd, true);
+    h.setUint32(14, crc, true); h.setUint32(18, sz, true); h.setUint32(22, sz, true); h.setUint16(26, nm.length, true);
+    parts.push(new Uint8Array(h.buffer), nm, data);
+    const c = new DataView(new ArrayBuffer(46));
+    c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x0800, true); c.setUint16(12, dt, true); c.setUint16(14, dd, true);
+    c.setUint32(16, crc, true); c.setUint32(20, sz, true); c.setUint32(24, sz, true); c.setUint16(28, nm.length, true); c.setUint32(42, off, true);
+    central.push(new Uint8Array(c.buffer), nm);
+    off += 30 + nm.length + sz;
+  }
+  const cs = central.reduce((a, b) => a + b.length, 0), e = new DataView(new ArrayBuffer(22));
+  e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true); e.setUint32(12, cs, true); e.setUint32(16, off, true);
+  return new Blob([...parts, ...central, new Uint8Array(e.buffer)], { type: 'application/zip' });
+}
+async function unzip(buf) {
+  const v = new DataView(buf), u = new Uint8Array(buf), dec = new TextDecoder();
+  let e = -1;
+  for (let i = buf.byteLength - 22; i >= Math.max(0, buf.byteLength - 65557); i--) if (v.getUint32(i, true) === 0x06054b50) { e = i; break; }
+  if (e < 0) throw new Error('il file non è uno ZIP valido');
+  const n = v.getUint16(e + 10, true), out = []; let p = v.getUint32(e + 16, true);
+  for (let i = 0; i < n; i++) {
+    const method = v.getUint16(p + 10, true), csz = v.getUint32(p + 20, true), nl = v.getUint16(p + 28, true), xl = v.getUint16(p + 30, true), cl = v.getUint16(p + 32, true), lo = v.getUint32(p + 42, true);
+    const name = dec.decode(u.subarray(p + 46, p + 46 + nl)); p += 46 + nl + xl + cl;
+    const start = lo + 30 + v.getUint16(lo + 26, true) + v.getUint16(lo + 28, true), raw = u.subarray(start, start + csz);
+    let data;
+    if (method === 0) data = raw;
+    else if (method === 8) {
+      if (typeof DecompressionStream === 'undefined') throw new Error('questo browser non apre gli ZIP compressi: estrai i CSV e caricali direttamente');
+      data = new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+    } else throw new Error('compressione non supportata in ' + name);
+    out.push({ name, text: dec.decode(data) });
+  }
+  return out;
+}
+async function bkFetch(t) {
+  const out = [];
+  for (let from = 0; from < 500000; from += 1000) {
+    const { data, error } = await db.from(t).select('*').order(bkKey(t)).range(from, from + 999);
+    if (error) throw error;
+    out.push(...data.map(r => bkClean(r, t)));
+    if (data.length < 1000) break;
+  }
+  return out;
+}
+function download(blob, name) {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+}
+
+/* backup manuale */
+$('bkDo').addEventListener('click', async () => {
+  const btn = $('bkDo'); btn.disabled = true; say($('bkMsg'), 'Preparazione del backup…');
+  try {
+    CFG.backup_manuale = { data: new Date().toISOString() }; await saveCfg('backup_manuale').catch(() => {});   // registrata prima, così è anche nel file
+    const files = [], info = [], skipped = [];
+    for (const t of BK_TABLES) {
+      let rows;
+      try { rows = await bkFetch(t); } catch (e) { if (/does not exist|schema cache|relation/i.test(e.message)) { skipped.push(t); continue; } throw e; }
+      files.push({ name: t + '.csv', text: toCsv(rows) }); info.push(t + ': ' + rows.length + ' righe');
+    }
+    const day = new Date().toISOString().slice(0, 10);
+    files.push({ name: 'LEGGIMI.txt', text: 'Backup Budget casa del ' + day + '\r\n' + info.join('\r\n') + '\r\n\r\nUn file CSV per tabella (separatore ; e virgola decimale). Per ripristinare: app > Impostazioni (rotella) > Backup.\r\n' });
+    download(zipBlob(files), 'backup_budget_casa_' + day + '.zip');
+    try { localStorage.setItem(BK_LAST, new Date().toISOString()); } catch (_) {}
+    bkInit();
+    say($('bkMsg'), 'Backup scaricato: ' + info.join(', ') + '.' + (skipped.length ? ' Tabelle non presenti: ' + skipped.join(', ') + '.' : ''), 'ok');
+  } catch (e) { say($('bkMsg'), 'Backup non riuscito: ' + e.message + '.', 'err'); }
+  btn.disabled = false;
+});
+
+/* ripristino: lettura, confronto, scelta */
+const bkSame = (a, b) => Object.keys(a).every(k => {
+  const x = a[k], y = b[k];
+  if (Array.isArray(x) || Array.isArray(y)) return String(x || []) === String(y || []);
+  if ((x && typeof x === 'object') || (y && typeof y === 'object')) return JSON.stringify(x) === JSON.stringify(y);
+  if (typeof x === 'number' || typeof y === 'number') return x == null && y == null ? true : Math.abs(Number(x) - Number(y)) < 0.005;
+  return (x ?? '') === (y ?? '');
+});
+$('bkFile').addEventListener('change', async e => {
+  const list = [...e.target.files]; if (!list.length) return;
+  $('bkCmp').replaceChildren(); say($('bkMsg2'), 'Lettura del backup…');
+  try {
+    const found = new Map();
+    for (const f of list) {
+      const entries = /\.zip$/i.test(f.name) ? await unzip(await f.arrayBuffer()) : [{ name: f.name, text: await f.text() }];
+      entries.forEach(x => { const t = x.name.split('/').pop().replace(/\.csv$/i, ''); if (BK_TABLES.includes(t)) found.set(t, csvToRows(x.text, t)); });
+    }
+    if (!found.size) throw new Error('non trovo CSV con i nomi delle tabelle (spese.csv, entrate.csv, …)');
+    say($('bkMsg2'), 'Confronto con i dati attuali…');
+    const cmp = [];
+    for (const t of BK_TABLES) {
+      if (!found.has(t)) continue;
+      const key = bkKey(t), cur = await bkFetch(t), dm = new Map(cur.map(r => [r[key], r]));
+      const cols = cur.length ? new Set(Object.keys(cur[0])) : null;
+      const file = found.get(t).filter(r => r[key] != null).map(r => { if (!cols) return r; const o = {}; for (const k in r) if (cols.has(k)) o[k] = r[k]; return o; });
+      const fm = new Map(file.map(r => [r[key], r])), nuove = [], diverse = [];
+      file.forEach(r => { const d = dm.get(r[key]); if (!d) nuove.push(r); else if (!bkSame(r, d)) diverse.push(r); });
+      cmp.push({ t, key, nFile: file.length, nDb: cur.length, nuove, diverse, solo: cur.filter(r => !fm.has(r[key])).map(r => r[key]) });
+    }
+    BK.cmp = cmp; say($('bkMsg2'), ''); bkDraw();
+  } catch (err) { say($('bkMsg2'), 'Non riesco a leggere il backup: ' + err.message + '.', 'err'); }
+});
+const BK_NOMI = { macro_categorie: 'Macro-categorie', categorie: 'Categorie', conti: 'Conti', spese: 'Uscite', entrate: 'Entrate', trasferimenti: 'Trasferimenti', saldi: 'Saldi', budget_voci: 'Voci di budget', budget_modelli: 'Modelli di previsione', beni: 'Beni', beni_stime: 'Stime dei beni', debiti: 'Debiti', debiti_eventi: 'Eventi dei debiti', impostazioni: 'Impostazioni' };
+function bkDraw() {
+  const box = $('bkCmp'); box.replaceChildren();
+  const cmp = BK.cmp, tot = k => sum(cmp.map(x => k === 'solo' ? x.solo.length : x[k].length));
+  plainTable(box, ['Tabella', 'Nel backup', 'Attuali', 'Mancanti', 'Diverse', 'Solo attuali'], cmp.map(x => [BK_NOMI[x.t], num0.format(x.nFile), num0.format(x.nDb),
+    { t: num0.format(x.nuove.length), cls: x.nuove.length ? 'up' : '' }, { t: num0.format(x.diverse.length), cls: x.diverse.length ? 'up' : '' }, num0.format(x.solo.length)]));
+  box.append(el('p', 'Mancanti = righe del backup che oggi non ci sono (es. eliminate per sbaglio). Diverse = righe presenti in entrambi ma modificate dopo il backup. Solo attuali = righe aggiunte dopo il backup.', 'hint'));
+  if (!tot('nuove') && !tot('diverse')) { box.append(el('p', 'I dati attuali contengono già tutto il backup: non c’è niente da ripristinare.', 'msg ok')); return; }
+  const opts = el('div', null, 'bkopts');
+  const radio = (val, txt, checked) => { const l = el('label', null, 'check'), i = el('input'); i.type = 'radio'; i.name = 'bkMode'; i.value = val; i.checked = checked; l.append(i, document.createTextNode(' ' + txt)); return l; };
+  opts.append(radio('add', 'Aggiungi solo le righe mancanti (' + num0.format(tot('nuove')) + ') — non tocca nulla di quello che c’è', true),
+    radio('all', 'Ripristina anche le righe diverse (' + num0.format(tot('diverse')) + ') — tornano come nel backup', false));
+  const dl = el('label', null, 'check'), di = el('input'); di.type = 'checkbox'; dl.append(di, document.createTextNode(' Elimina anche le righe che nel backup non ci sono (' + num0.format(tot('solo')) + ')'));
+  if (tot('solo')) opts.append(dl);
+  const go = el('button', 'Ripristina', 'primary'); go.type = 'button';
+  box.append(opts, go, el('p', 'Prima di ripristinare conviene scaricare un backup dei dati di adesso.', 'hint'));
+  twoTap(go, 'Conferma il ripristino', () => bkRestore(opts.querySelector('input[name=bkMode]:checked').value, di.checked, go));
+}
+async function bkRestore(mode, del, btn) {
+  btn.disabled = true; say($('bkMsg2'), 'Ripristino in corso…');
+  const done = [];
+  try {
+    for (const x of BK.cmp) {   // ordine: prima le anagrafiche, poi movimenti e budget
+      const rows = mode === 'all' ? [...x.nuove, ...x.diverse] : x.nuove;
+      for (let i = 0; i < rows.length; i += 500) {
+        const part = rows.slice(i, i + 500);
+        const r = mode === 'all' ? await db.from(x.t).upsert(part, { onConflict: x.key }) : await db.from(x.t).insert(part);
+        if (r.error) throw new Error(BK_NOMI[x.t] + ': ' + r.error.message);
+      }
+      if (rows.length) done.push(BK_NOMI[x.t].toLowerCase() + ' ' + rows.length);
+    }
+    if (del) for (const x of [...BK.cmp].reverse()) {   // eliminazioni al contrario: prima i movimenti, poi le anagrafiche
+      for (let i = 0; i < x.solo.length; i += 200) {
+        const r = await db.from(x.t).delete().in(x.key, x.solo.slice(i, i + 200));
+        if (r.error) throw new Error(BK_NOMI[x.t] + ': ' + r.error.message);
+      }
+      if (x.solo.length) done.push(BK_NOMI[x.t].toLowerCase() + ' eliminate ' + x.solo.length);
+    }
+    const fresh = BK.cmp.some(x => x.nDb === 0 && x.nuove.length);   // tabella ricostruita da zero: i contatori degli id vanno riallineati
+    await refreshMeta(); await loadCfg(); BK.cmp = null; $('bkCmp').replaceChildren(); $('bkFile').value = '';
+    say($('bkMsg2'), 'Ripristino completato: ' + (done.join(', ') || 'nessuna modifica') + '.' + (fresh ? ' Alcune tabelle erano vuote: esegui una volta lo script “sql_riallinea_contatori.sql” nel SQL Editor di Supabase, altrimenti i prossimi inserimenti potrebbero dare errore.' : ''), 'ok');
+  } catch (e) { btn.disabled = false; say($('bkMsg2'), 'Ripristino interrotto: ' + e.message + '. Quello che è già stato ripristinato resta; puoi ricaricare il backup e riprovare.', 'err'); }
+}
+
+
 /* ---------- inserimento mensile (griglia) ---------- */
 const BOZZA_KEY = 'budget_casa_bozza_v1';
 const G = { tipo: 'spese', rows: [], drafts: { spese: [], entrate: [] }, idx: null, contoDefault: null };
@@ -4231,7 +4722,7 @@ function renderGrid(focusLast) {
     if (isFormula(r.importo) && parseImporto(r.importo) !== null) { imp.classList.add('fx'); imp.title = 'Formula: ' + r.importo; }
     const sel = document.createElement('select'); sel.dataset.f = 'contoId'; sel.className = 'c-conto'; sel.setAttribute('aria-label', 'Conto');
     const none = el('option', 'Scegli il conto'); none.value = ''; sel.append(none);
-    meta.conti.forEach(c => { const o = el('option', c.nome); o.value = c.id; sel.append(o); });
+    contiAttivi(r.contoId).forEach(c => { const o = el('option', c.nome); o.value = c.id; sel.append(o); });
     sel.value = r.contoId || '';
     const nota = mkInput('nota', 'Nota (facoltativa)', r.nota, 'c-nota');
     const foot = el('div', null, 'c-foot');
