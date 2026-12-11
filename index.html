@@ -795,9 +795,11 @@ details.cdhist summary { cursor: pointer; font-size: 0.9rem; color: var(--muted)
           <p class="hint" id="bkLast"></p>
         </section>
         <section class="panel bkp">
-          <h3>Backup automatico ogni mese</h3>
-          <p class="hint">Il 1° di ogni mese GitHub esporta tutte le tabelle nello stesso formato, conserva lo ZIP in un tuo repository <b>privato</b> e, se vuoi, te lo manda per email. Funziona anche ad app chiusa. Si configura una volta sola seguendo la guida “backup_automatico_LEGGIMI”.</p>
+          <h3>Backup automatico</h3>
+          <p class="hint">Nei giorni che scegli qui sotto GitHub esporta tutte le tabelle nello stesso formato, conserva lo ZIP in un tuo repository <b>privato</b> e, se vuoi, te lo manda per email. Funziona anche ad app chiusa. Si configura una volta sola seguendo la guida “backup_automatico_LEGGIMI”.</p>
           <p class="hint" id="bkAuto"></p>
+          <div class="setgrid" id="bkPiano"></div>
+          <p class="hint" id="bkNext"></p>
         </section>
         <section class="panel bkp">
           <h3>Ripristino da un backup</h3>
@@ -4275,7 +4277,55 @@ function lastBackup() {
   const ds = [m, a, b].filter(Boolean).map(x => new Date(x)).filter(d => !isNaN(d));
   return ds.length ? new Date(Math.max(...ds)) : null;
 }
-function bkReminder() { const d = lastBackup(); $('setOpen').classList.toggle('due', !d || (Date.now() - d) / 864e5 > 35); }
+function bkReminder() { const d = lastBackup(), lim = bkPiano().freq === 'settimanale' ? 9 : 35; $('setOpen').classList.toggle('due', !d || (Date.now() - d) / 864e5 > lim); }
+/* quando fa il backup GitHub: stessa regola di backup.mjs (ogni mattina controlla se è il giorno) */
+const bkPiano = () => ({ freq: 'mensile', giorno: 1, ...(CFG.backup_piano || {}) });
+const GIORNI_SETT = ['lunedì', 'martedì', 'mercoledì', 'giovedì', 'venerdì', 'sabato', 'domenica'];
+const romeDay = d => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Rome' }).format(d);
+const isoD = (y, m, d) => y + '-' + String(m).padStart(2, '0') + '-' + String(d).padStart(2, '0');
+function bkLastDue(today, p) {
+  const [y, m, d] = today.split('-').map(Number);
+  if (p.freq === 'settimanale') { const dt = new Date(Date.UTC(y, m - 1, d)), wd = (dt.getUTCDay() + 6) % 7 + 1; dt.setUTCDate(d - ((wd - p.giorno + 7) % 7)); return dt.toISOString().slice(0, 10); }
+  const g = Math.min(28, Math.max(1, p.giorno));
+  return d >= g ? isoD(y, m, g) : (m === 1 ? isoD(y - 1, 12, g) : isoD(y, m - 1, g));
+}
+function bkNextDue(today, p) {   // prossima data dopo oggi
+  const [y, m, d] = today.split('-').map(Number);
+  if (p.freq === 'settimanale') { const dt = new Date(Date.UTC(y, m - 1, d)), wd = (dt.getUTCDay() + 6) % 7 + 1; dt.setUTCDate(d + (((p.giorno - wd + 7) % 7) || 7)); return dt.toISOString().slice(0, 10); }
+  const g = Math.min(28, Math.max(1, p.giorno));
+  return d < g ? isoD(y, m, g) : (m === 12 ? isoD(y + 1, 1, g) : isoD(y, m + 1, g));
+}
+function bkPianoUI() {
+  const box = $('bkPiano'), p = bkPiano(); box.replaceChildren();
+  const fr = el('select'), gi = el('select');
+  [['mensile', 'Ogni mese'], ['settimanale', 'Ogni settimana'], ['sospeso', 'Sospeso']].forEach(([k, t]) => { const o = el('option', t); o.value = k; fr.append(o); });
+  fr.value = p.freq;
+  const fillG = () => {
+    gi.replaceChildren(); gi.disabled = fr.value === 'sospeso';
+    if (fr.value === 'settimanale') GIORNI_SETT.forEach((t, i) => { const o = el('option', t); o.value = i + 1; gi.append(o); });
+    else for (let i = 1; i <= 28; i++) { const o = el('option', 'il ' + i + (i === 1 ? '°' : '')); o.value = i; gi.append(o); }
+  };
+  fillG(); gi.value = String(fr.value === p.freq ? p.giorno : 1);
+  const lg = field('Giorno', gi);
+  const save = async () => {
+    CFG.backup_piano = { freq: fr.value, giorno: +gi.value || 1 };
+    if (!CFG.ok) { say($('bkMsg3'), 'Per decidere il giorno dall’app serve la tabella “impostazioni” (script “sql_impostazioni.sql”): senza, GitHub usa il 1° di ogni mese.', 'err'); return; }
+    try { await saveCfg('backup_piano'); say($('bkMsg3'), 'Salvato: GitHub lo legge ogni mattina, non serve cambiare nulla su GitHub.', 'ok'); } catch (e) { say($('bkMsg3'), 'Non salvato: ' + e.message + '.', 'err'); }
+    bkNextTxt(); bkReminder();
+  };
+  fr.addEventListener('change', () => { const keep = gi.value; fillG(); gi.value = fr.value === 'settimanale' ? String(Math.min(7, +keep || 1)) : keep; save(); });
+  gi.addEventListener('change', save);
+  const msg = el('p', null, 'msg'); msg.id = 'bkMsg3'; msg.setAttribute('role', 'status');
+  box.append(field('Quando', fr), lg, msg);
+  bkNextTxt();
+}
+function bkNextTxt() {
+  const p = bkPiano(), today = romeDay(new Date()), a = CFG.backup_auto && CFG.backup_auto.data ? romeDay(new Date(CFG.backup_auto.data)) : null;
+  if (p.freq === 'sospeso') { $('bkNext').textContent = 'Backup automatico sospeso: GitHub controlla ogni mattina ma non fa nulla. Il pulsante “Run workflow” su GitHub funziona sempre.'; return; }
+  const due = bkLastDue(today, p), next = a && a >= due ? bkNextDue(today, p) : null;
+  const regola = p.freq === 'settimanale' ? 'ogni ' + GIORNI_SETT[p.giorno - 1] : 'il ' + p.giorno + (p.giorno === 1 ? '°' : '') + ' di ogni mese';
+  $('bkNext').textContent = 'Regola: ' + regola + ', verso le 5–6 del mattino. ' + (next ? 'Prossimo backup: ' + dIt(next + 'T12:00:00') + '.' : 'Il prossimo backup parte domattina (quello di ' + (p.freq === 'settimanale' ? 'questa settimana' : 'questo mese') + ' non è ancora stato fatto).');
+}
 
 const SET = { sec: 'cat' };
 const SET_SECS = [['cat', 'Categorie', 'setCat'], ['conti', 'Conti', 'setConti'], ['regole', 'Regole', 'setRegole'], ['avvio', 'Opzioni di partenza', 'setAvvio'], ['backup', 'Backup', 'setBackup'], ['account', 'Account', 'setAccount']];
@@ -4446,7 +4496,7 @@ function bkInit() {
   $('bkLast').textContent = last ? 'Ultimo backup scaricato da questo dispositivo: ' + dIt(last) + '.' : 'Da questo dispositivo non hai ancora scaricato backup.';
   const a = CFG.backup_auto;
   $('bkAuto').textContent = a && a.data ? 'Ultimo backup automatico: ' + dIt(a.data) + (a.righe ? ' (' + num0.format(a.righe) + ' righe)' : '') + '.' : 'Nessun backup automatico registrato finora' + (CFG.ok ? '.' : ': serve anche la tabella “impostazioni” (script “sql_impostazioni.sql”) perché l’app lo veda.');
-  bkReminder();
+  bkPianoUI(); bkReminder();
 }
 
 /* CSV: separatore ; e virgola decimale (si apre bene in Excel); intestazione = nomi delle colonne del database */
