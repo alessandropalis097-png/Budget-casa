@@ -265,6 +265,7 @@ tr.mcat td:first-child { background: color-mix(in srgb, var(--mc) 16%, var(--sur
 td.openm { font-style: italic; color: var(--muted); }
 circle.mkopen { fill-opacity: 0.3; }
 rect.openbar { opacity: 0.4; }
+#cPat, #cSankey { display: block; margin-left: auto; margin-right: auto; }   /* larghezza massima: al centro del riquadro */
 td.ov-cum { background: color-mix(in srgb, var(--danger) 20%, var(--surface)); }
 tbody tr td.ov-mon { color: var(--danger); font-weight: 700; }
 tbody tr td.ov-cum.zero { color: color-mix(in srgb, var(--danger) 45%, var(--surface)); }
@@ -1401,7 +1402,7 @@ function renderSpese() {
   const yRows = rows.filter(r => r.anno === year);
   drawKpis(tot, present, year);
   drawLegend(ser);
-  draw24(rows, ser, present);
+  S.args24 = [rows, ser, present]; draw24(rows, ser, present);
   drawMoM(tot, present, year);
   drawYears(tot, present);
   drawDonut(yRows, ser, year);
@@ -1451,7 +1452,7 @@ function draw24(rows, ser, present) {
   const totals = [];
   for (let k = start; k <= end; k++) totals.push(sum([...(byM.get(k) || new Map()).values()]));
   const maxV = Math.max(...totals, 1), step = niceStep(maxV / 4), top = Math.ceil(maxV / step) * step;
-  const avail = $('c24scroll').clientWidth || 0, bw = Math.max(30, Math.floor((avail - 8) / 24));
+  const avail = $('c24scroll').clientWidth || 0, bw = Math.max(30, (avail - 8) / 24);   // le barre occupano tutta la larghezza
   const H = 220, T = 10, B = 34, W = 24 * bw + 8, ih = H - T - B, y = v => T + ih - (v / top) * ih;
   axis.setAttribute('width', 42); axis.setAttribute('height', H);
   plot.setAttribute('width', W); plot.setAttribute('height', H); plot.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
@@ -2512,6 +2513,16 @@ function anYears() {   // anni disponibili: con i dati reali e, se richiesto, co
   }
   AN.years = ys;
 }
+/* i grafici disegnati sulla larghezza del riquadro si ridisegnano quando il riquadro cambia larghezza
+   (finestra ridimensionata, barra di scorrimento che compare, scheda aperta mentre era nascosta) */
+function watchWidth(elm, fn) {
+  if (!window.ResizeObserver || !elm) return;
+  let w = elm.clientWidth, t;
+  new ResizeObserver(() => { const nw = elm.clientWidth; if (!nw || Math.abs(nw - w) < 16) return; w = nw; clearTimeout(t); t = setTimeout(fn, 150); }).observe(elm);
+}
+watchWidth($('c24scroll'), () => { if (S.args24 && !$('viewAndamento').hidden) draw24(...S.args24); });
+watchWidth($('cPat').parentElement, () => { if (!$('viewPatrimonio').hidden && P.model) renderPat(); });
+watchWidth($('anBody'), () => { if (!$('viewAnalisi').hidden && AN.years.length) renderAnalisi(); });
 let anResize = null, anW = 0;
 window.addEventListener('resize', () => {
   clearTimeout(anResize);
