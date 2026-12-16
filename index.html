@@ -489,6 +489,10 @@ header .hdact { display: flex; align-items: center; gap: 0.75rem; }
 .fixused { margin: 0.5rem 0; font-size: 0.92rem; }
 .fixcat.used { background: color-mix(in srgb, var(--mc) 14%, var(--surface)); }
 .fixcat.used .fxn { font-weight: 600; }
+/* barra degli operatori sopra la tastiera del telefono */
+.opbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 1000; display: flex; gap: 0.3rem; padding: 0.35rem 0.5rem; background: var(--surface); border-top: 1px solid var(--line); box-shadow: 0 -2px 8px rgba(0,0,0,0.08); }
+.opbar button { flex: 1; min-height: 2.75rem; padding: 0; border: 1px solid var(--line); border-radius: 0.45rem; background: var(--field); color: var(--ink); font-size: 1.25rem; }
+.opbar button.done { flex: 1.6; font-size: 0.95rem; font-weight: 600; background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
 /* mensile: trasferimenti */
 .sline.tline { grid-template-columns: 1fr auto 1fr 7rem 1fr auto; }
 .tarrow { color: var(--muted); }
@@ -4797,6 +4801,40 @@ async function bkRestore(mode, del, btn) {
   } catch (e) { btn.disabled = false; say($('bkMsg2'), 'Ripristino interrotto: ' + e.message + '. Quello che è già stato ripristinato resta; puoi ricaricare il backup e riprovare.', 'err'); }
 }
 
+
+/* ---------- tastierino del telefono: i campi importo aprono la tastiera numerica, che non ha + − × ÷ ( );
+   sopra la tastiera compare una barra con gli operatori, così le formule si scrivono anche dal telefono ---------- */
+(function () {
+  if (!window.matchMedia || !matchMedia('(pointer: coarse)').matches) return;
+  const bar = el('div', null, 'opbar'); bar.setAttribute('role', 'toolbar'); bar.setAttribute('aria-label', 'Operatori per le formule'); bar.hidden = true;
+  let cur = null;
+  const isAmt = t => t && t.tagName === 'INPUT' && t.inputMode === 'decimal';
+  const ins = v => {
+    if (!cur) return;
+    const a = cur.selectionStart ?? cur.value.length, b = cur.selectionEnd ?? a;
+    cur.value = cur.value.slice(0, a) + v + cur.value.slice(b);
+    try { cur.setSelectionRange(a + v.length, a + v.length); } catch (_) {}
+    cur.dispatchEvent(new Event('input', { bubbles: true }));
+  };
+  [['+', '+'], ['−', '-'], ['×', '*'], ['÷', '/'], ['(', '('], [')', ')']].forEach(([t, v]) => {
+    const b = el('button', t); b.type = 'button'; b.tabIndex = -1; b.setAttribute('aria-label', { '+': 'più', '-': 'meno', '*': 'per', '/': 'diviso', '(': 'apri parentesi', ')': 'chiudi parentesi' }[v]);
+    b.addEventListener('pointerdown', e => e.preventDefault());   // il campo resta attivo e la tastiera non si chiude
+    b.addEventListener('mousedown', e => e.preventDefault());
+    b.addEventListener('click', () => ins(v)); bar.append(b);
+  });
+  const ok = el('button', 'Fatto', 'done'); ok.type = 'button'; ok.tabIndex = -1;
+  ok.addEventListener('pointerdown', e => e.preventDefault()); ok.addEventListener('click', () => { if (cur) cur.blur(); });
+  bar.append(ok); document.body.append(bar);
+  const place = () => {
+    if (bar.hidden) return;
+    const vv = window.visualViewport;
+    if (!vv) { bar.style.top = ''; bar.style.bottom = '0'; return; }
+    bar.style.bottom = 'auto'; bar.style.top = Math.round(vv.offsetTop + vv.height - bar.offsetHeight) + 'px';
+  };
+  document.addEventListener('focusin', e => { if (isAmt(e.target)) { cur = e.target; bar.hidden = false; place(); setTimeout(place, 300); } });
+  document.addEventListener('focusout', () => setTimeout(() => { if (!isAmt(document.activeElement)) { bar.hidden = true; cur = null; } }, 60));
+  if (window.visualViewport) { visualViewport.addEventListener('resize', place); visualViewport.addEventListener('scroll', place); }
+})();
 
 /* ---------- inserimento mensile (griglia) ---------- */
 const BOZZA_KEY = 'budget_casa_bozza_v1';
