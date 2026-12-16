@@ -263,6 +263,8 @@ tr.mcat td:first-child { background: color-mix(in srgb, var(--mc) 16%, var(--sur
 
 /* sforamenti: rosa = speso cumulato oltre il budget cumulato; rosso grassetto = mese oltre il suo budget */
 td.openm { font-style: italic; color: var(--muted); }
+circle.mkopen { fill-opacity: 0.3; }
+rect.openbar { opacity: 0.4; }
 td.ov-cum { background: color-mix(in srgb, var(--danger) 20%, var(--surface)); }
 tbody tr td.ov-mon { color: var(--danger); font-weight: 700; }
 tbody tr td.ov-cum.zero { color: color-mix(in srgb, var(--danger) 45%, var(--surface)); }
@@ -701,7 +703,7 @@ details.cdhist summary { cursor: pointer; font-size: 0.9rem; color: var(--muted)
         <section class="card st">
           <div><h3>Media mensile per anno</h3></div>
           <div><svg class="fluid" id="cYearAvg" viewBox="0 0 360 170" role="img" aria-label="Media mensile delle spese per anno"></svg>
-          <p class="hint">L’anno con asterisco è calcolato sui soli mesi registrati.</p></div>
+          <p class="hint">La media conta solo i mesi chiusi, cioè con i saldi. L’anno con asterisco non è completo: la media è sui suoi mesi chiusi, il totale comprende anche quanto è già registrato nei mesi aperti.</p></div>
         </section>
       </div>
 
@@ -1463,7 +1465,7 @@ function draw24(rows, ser, present) {
     for (const s of ser.list) {
       const v = (byM.get(k) || new Map()).get(s.key) || 0;
       if (!v) continue;
-      plot.append(sv('rect', { x: x + 3, y: y(acc + v), width: bw - 6, height: Math.max(0.5, y(acc) - y(acc + v)), class: 'mcf', style: '--mc:' + s.col }));
+      plot.append(sv('rect', { x: x + 3, y: y(acc + v), width: bw - 6, height: Math.max(0.5, y(acc) - y(acc + v)), class: 'mcf' + (S.closedK != null && k > S.closedK ? ' openbar' : ''), style: '--mc:' + s.col }));   // mese aperto: barra in trasparenza
       acc += v;
     }
     plot.append(sv('text', { x: x + bw / 2, y: H - 18, 'text-anchor': 'middle', class: 'ax-text' }, MESI_BREVI[mo]));
@@ -1477,7 +1479,7 @@ function draw24(rows, ser, present) {
 function showMonth(k, byM, ser, total) {
   const m = byM.get(k) || new Map();
   const parts = ser.list.map(s => [s.name, m.get(s.key) || 0]).filter(p => p[1] > 0).sort((a, b) => b[1] - a[1]).map(p => p[0] + ' ' + eur0.format(p[1]));
-  $('read24').textContent = MESI[k % 12] + ' ' + Math.floor(k / 12) + ': ' + eur0.format(total) + (parts.length ? ' — ' + parts.join(' · ') : '');
+  $('read24').textContent = MESI[k % 12] + ' ' + Math.floor(k / 12) + (S.closedK != null && k > S.closedK ? ' (mese aperto, parziale)' : '') + ': ' + eur0.format(total) + (parts.length ? ' — ' + parts.join(' · ') : '');
 }
 
 /* mese su mese: l’anno scelto e i due precedenti */
@@ -1505,7 +1507,7 @@ function drawMoM(tot, present, year) {
     let d = '';
     vals[i].forEach((v, m) => { if (v === null) { d += ' '; return; } d += (d.trim() === '' || d.endsWith(' ') ? 'M' : 'L') + x(m).toFixed(1) + ' ' + y(v).toFixed(1); });
     svg.append(sv('path', { d: d.trim(), class: 'ln ln' + i }));
-    vals[i].forEach((v, m) => { if (v !== null) svg.append(sv('circle', { cx: x(m), cy: y(v), r: i === 0 ? 3.2 : 2.4, class: 'mk' + i })); });
+    vals[i].forEach((v, m) => { if (v !== null) { const op = S.closedK != null && ys[i] * 12 + m > S.closedK; svg.append(sv('circle', { cx: x(m), cy: y(v), r: i === 0 ? 3.2 : 2.4, class: 'mk' + i + (op ? ' mkopen' : '') })); } });   // cerchio vuoto = mese aperto
   }
 }
 
@@ -1513,8 +1515,10 @@ function drawMoM(tot, present, year) {
 function drawYears(tot, present) {
   const years = [...new Set([...present].map(k => Math.floor(k / 12)))].sort((a, b) => a - b);
   const totals = years.map(yr => sum(Array.from({ length: 12 }, (_, m) => tot.get(yr * 12 + m) || 0)));
-  const months = years.map(yr => Array.from({ length: 12 }, (_, m) => present.has(yr * 12 + m)).filter(Boolean).length);
-  const avgs = totals.map((t, i) => months[i] ? t / months[i] : 0);
+  /* media sui soli mesi chiusi (con i saldi): un mese registrato a metà non va contato come mese intero */
+  const ck = S.closedK, closedM = yr => Array.from({ length: 12 }, (_, m) => m).filter(m => present.has(yr * 12 + m) && (ck == null || yr * 12 + m <= ck));
+  const months = years.map(yr => closedM(yr).length);
+  const avgs = years.map((yr, i) => { const ms = closedM(yr); return ms.length ? sum(ms.map(m => tot.get(yr * 12 + m) || 0)) / ms.length : 0; });
   barChart($('cYearTot'), years, totals, months);
   barChart($('cYearAvg'), years, avgs, months);
 }
