@@ -59,6 +59,8 @@ input[type=text], input[type=email], input[type=password], input[type=number], i
 }
 .row { display: grid; grid-template-columns: 6.75rem minmax(0, 1fr); gap: 0.75rem; }
 
+.seg:has(> button:nth-child(4)) { grid-template-columns: repeat(2, 1fr); }
+@media (min-width: 40rem) { .seg:has(> button:nth-child(4)) { grid-template-columns: repeat(4, 1fr); } }
 .seg { display: grid; grid-template-columns: 1fr 1fr; background: var(--field); border: 1px solid var(--line); border-radius: 0.6rem; padding: 0.2rem; }
 .seg button { border: 0; background: none; padding: 0.6rem; border-radius: 0.45rem; color: var(--muted); }
 .seg button[aria-pressed=true] { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
@@ -487,6 +489,10 @@ header .hdact { display: flex; align-items: center; gap: 0.75rem; }
 .fixused { margin: 0.5rem 0; font-size: 0.92rem; }
 .fixcat.used { background: color-mix(in srgb, var(--mc) 14%, var(--surface)); }
 .fixcat.used .fxn { font-weight: 600; }
+/* mensile: trasferimenti */
+.sline.tline { grid-template-columns: 1fr auto 1fr 7rem 1fr auto; }
+.tarrow { color: var(--muted); }
+@media (max-width: 40rem) { .sline.tline { grid-template-columns: 1fr auto 1fr auto; } .sline.tline input { grid-column: span 2; } }
 /* casa e debiti */
 details.cdsec { margin: 1.5rem 0 0.5rem; background: var(--surface); border: 1px solid var(--line); border-radius: 0.75rem; padding: 0 1rem; }
 details.cdsec > summary { cursor: pointer; padding: 0.85rem 0; font-weight: 650; display: flex; justify-content: space-between; gap: 1rem; align-items: baseline; }
@@ -549,6 +555,8 @@ details.cdhist summary { cursor: pointer; font-size: 0.9rem; color: var(--muted)
       <div class="seg" role="group" aria-label="Tipo di movimento">
         <button type="button" id="tipoSpese" aria-pressed="true">Uscita</button>
         <button type="button" id="tipoEntrate" aria-pressed="false">Entrata</button>
+        <button type="button" id="tipoTrasf" aria-pressed="false">Trasferimento</button>
+        <button type="button" id="tipoSaldo" aria-pressed="false">Saldo</button>
       </div>
 
       <form id="form" novalidate>
@@ -558,12 +566,18 @@ details.cdhist summary { cursor: pointer; font-size: 0.9rem; color: var(--muted)
         </div>
         <p class="hint" id="importoHint"></p>
 
+        <div id="fCat">
         <label for="macro">Macro-categoria</label>
         <select id="macro"></select>
         <label for="categoria">Categoria</label>
         <select id="categoria"></select>
+        </div>
         <label for="conto" id="contoLabel">Conto di pagamento</label>
         <select id="conto"></select>
+        <div id="fConto2" hidden>
+        <label for="conto2">Al conto</label>
+        <select id="conto2"></select>
+        </div>
 
         <div class="row">
           <div>
@@ -576,10 +590,10 @@ details.cdhist summary { cursor: pointer; font-size: 0.9rem; color: var(--muted)
           </div>
         </div>
 
-        <label for="nota">Nota (facoltativa)</label>
+        <label for="nota" id="notaLabel">Nota (facoltativa)</label>
         <input id="nota" type="text" autocomplete="off">
 
-        <label class="check"><input id="escludi" type="checkbox"> Da escludere dai totali</label>
+        <label class="check" id="escludiL"><input id="escludi" type="checkbox"> Da escludere dai totali</label>
 
         <button class="primary" id="salva" type="submit">Salva uscita</button>
         <p class="msg" id="msg" role="status" aria-live="polite"></p>
@@ -596,6 +610,8 @@ details.cdhist summary { cursor: pointer; font-size: 0.9rem; color: var(--muted)
         <div class="seg" role="group" aria-label="Tipo di movimento">
           <button type="button" id="gTipoSpese" aria-pressed="true">Uscite</button>
           <button type="button" id="gTipoEntrate" aria-pressed="false">Entrate</button>
+          <button type="button" id="gTipoTrasf" aria-pressed="false">Trasferimenti</button>
+          <button type="button" id="gTipoSaldi" aria-pressed="false">Saldi</button>
         </div>
         <div class="row">
           <div><label for="gAnno">Anno</label><input id="gAnno" type="number" inputmode="numeric" min="2020" max="2100"></div>
@@ -604,7 +620,8 @@ details.cdhist summary { cursor: pointer; font-size: 0.9rem; color: var(--muted)
         <p class="hint" id="gInfo"></p>
       </div>
       <p class="msg" id="gMsg" role="status" aria-live="polite"></p>
-
+      <div id="gAlt" hidden></div>
+      <div id="gMain">
       <div class="ghead" aria-hidden="true"><span>Categoria</span><span>Importo €</span><span>Conto</span><span>Nota</span><span></span></div>
       <div id="gRows"></div>
       <datalist id="dlCat"></datalist>
@@ -620,6 +637,7 @@ details.cdhist summary { cursor: pointer; font-size: 0.9rem; color: var(--muted)
       <div class="gbar">
         <span id="gSum">Nessuna riga</span>
         <button class="primary" type="button" id="gSalva" disabled>Salva tutto</button>
+      </div>
       </div>
     </div>
 
@@ -870,7 +888,7 @@ const MESI = ['Gennaio','Febbraio','Marzo','Aprile','Maggio','Giugno','Luglio','
 const euro = new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR', useGrouping: 'always' });
 const $ = id => document.getElementById(id);
 
-let tipo = 'spese';            // 'spese' | 'entrate'
+let tipo = 'spese';            // 'spese' | 'entrate' | 'trasferimenti' | 'saldi'
 let meta = null;               // { macros, cats, conti }
 let metaLoaded = false;
 
@@ -950,13 +968,16 @@ async function loadMeta() {
   initGrid();
 }
 function applyTipo() {
-  const isSpesa = tipo === 'spese';
-  $('tipoSpese').setAttribute('aria-pressed', isSpesa);
-  $('tipoEntrate').setAttribute('aria-pressed', !isSpesa);
-  $('salva').textContent = isSpesa ? 'Salva uscita' : 'Salva entrata';
-  $('contoLabel').textContent = isSpesa ? 'Conto di pagamento' : 'Conto di ricezione';
-  $('listTitle').textContent = isSpesa ? 'Ultime uscite' : 'Ultime entrate';
+  const isSpesa = tipo === 'spese', mov = tipo === 'spese' || tipo === 'entrate', tr = tipo === 'trasferimenti';
+  [['tipoSpese', 'spese'], ['tipoEntrate', 'entrate'], ['tipoTrasf', 'trasferimenti'], ['tipoSaldo', 'saldi']].forEach(([id, t]) => $(id).setAttribute('aria-pressed', tipo === t));
+  $('salva').textContent = { spese: 'Salva uscita', entrate: 'Salva entrata', trasferimenti: 'Salva trasferimento', saldi: 'Salva saldo' }[tipo];
+  $('contoLabel').textContent = { spese: 'Conto di pagamento', entrate: 'Conto di ricezione', trasferimenti: 'Dal conto', saldi: 'Conto' }[tipo];
+  $('listTitle').textContent = { spese: 'Ultime uscite', entrate: 'Ultime entrate', trasferimenti: 'Ultimi trasferimenti', saldi: 'Ultimi saldi' }[tipo];
+  $('fCat').hidden = !mov; $('escludiL').hidden = !mov; $('fConto2').hidden = !tr;
+  $('notaLabel').textContent = tipo === 'saldi' ? 'Sotto-conto (facoltativo)' : 'Nota (facoltativa)';
+  $('importo').placeholder = tipo === 'saldi' ? 'Saldo a fine mese' : '0,00';
   if (!meta) return;
+  if (!mov) { if (tr) { fillSelect($('conto2'), contiAttivi()); if ($('conto2').value === $('conto').value && $('conto2').options.length > 1) $('conto2').selectedIndex = 1; } return; }
   fillSelect($('macro'), meta.macros.filter(x => x.tipo === (isSpesa ? 'uscita' : 'entrata')));
   applyMacro();
 }
@@ -964,7 +985,7 @@ function applyMacro() {
   fillSelect($('categoria'), meta.cats.filter(c => String(c.macro_id) === $('macro').value));
 }
 $('macro').addEventListener('change', applyMacro);
-for (const [id, t] of [['tipoSpese', 'spese'], ['tipoEntrate', 'entrate']]) {
+for (const [id, t] of [['tipoSpese', 'spese'], ['tipoEntrate', 'entrate'], ['tipoTrasf', 'trasferimenti'], ['tipoSaldo', 'saldi']]) {
   $(id).addEventListener('click', () => { tipo = t; applyTipo(); loadList(); say($('msg'), ''); });
 }
 
@@ -1039,6 +1060,7 @@ $('importo').addEventListener('focus', e => { if (e.target.dataset.raw !== undef
 $('importo').addEventListener('blur', e => { const t = e.target; collapseImporto(t, t.dataset.raw !== undefined ? t.dataset.raw : t.value); });
 $('form').addEventListener('submit', async e => {
   e.preventDefault();
+  if (tipo === 'trasferimenti' || tipo === 'saldi') return saveTrSaldo();
   const importo = parseImporto($('importo').dataset.raw !== undefined ? $('importo').dataset.raw : $('importo').value);
   if (importo === null) { say($('msg'), 'Inserisci un importo maggiore di zero (anche come formula, per esempio 12,50+8).', 'err'); $('importo').focus(); return; }
   const anno = parseInt($('anno').value, 10);
@@ -1064,8 +1086,59 @@ $('form').addEventListener('submit', async e => {
   loadList();
 });
 
+/* trasferimento o saldo dalla scheda Singola */
+function resetImporto() { $('importo').value = ''; delete $('importo').dataset.raw; $('importo').classList.remove('fx'); $('importo').title = ''; $('importoHint').textContent = ''; }
+async function saveTrSaldo() {
+  const raw = $('importo').dataset.raw !== undefined ? $('importo').dataset.raw : $('importo').value;
+  const anno = parseInt($('anno').value, 10), mese = parseInt($('mese').value, 10), conto = parseInt($('conto').value, 10), nota = $('nota').value.trim() || null;
+  if (!anno) { say($('msg'), 'Inserisci l’anno.', 'err'); return; }
+  $('salva').disabled = true; say($('msg'), 'Salvataggio in corso…');
+  try {
+    if (tipo === 'trasferimenti') {
+      const importo = parseImporto(raw), a = parseInt($('conto2').value, 10);
+      if (importo === null) { say($('msg'), 'Inserisci un importo maggiore di zero.', 'err'); $('importo').focus(); return; }
+      if (!a || a === conto) { say($('msg'), 'Scegli due conti diversi.', 'err'); return; }
+      const { error } = await db.from('trasferimenti').insert({ anno, mese, conto_da_id: conto, conto_a_id: a, importo, nota });
+      if (error) { say($('msg'), 'Non è stato salvato: ' + error.message, 'err'); return; }
+      say($('msg'), 'Trasferimento salvato: ' + euro.format(importo) + ' da ' + contoNome(conto) + ' a ' + contoNome(a) + '.', 'ok');
+    } else {
+      const v = evalExpr(raw);
+      if (v === null) { say($('msg'), 'Inserisci il saldo (può essere anche negativo, per esempio una carta di credito).', 'err'); $('importo').focus(); return; }
+      const importo = Math.round(v * 100) / 100;
+      /* un saldo per conto, mese e sotto-conto: se c’è già lo aggiorno invece di aggiungerne un altro (i saldi dello stesso mese si sommano) */
+      let q = db.from('saldi').select('id,importo').eq('anno', anno).eq('mese', mese).eq('conto_id', conto);
+      q = nota ? q.eq('nota', nota) : q.is('nota', null);
+      const { data: old, error: e0 } = await q;
+      if (e0) { say($('msg'), 'Non è stato salvato: ' + e0.message, 'err'); return; }
+      const r = old && old.length ? await db.from('saldi').update({ importo }).eq('id', old[0].id) : await db.from('saldi').insert({ anno, mese, conto_id: conto, importo, nota });
+      if (r.error) { say($('msg'), 'Non è stato salvato: ' + r.error.message, 'err'); return; }
+      say($('msg'), (old && old.length ? 'Saldo aggiornato (prima ' + euro.format(old[0].importo) + '): ' : 'Saldo salvato: ') + contoNome(conto) + (nota ? ' · ' + nota : '') + ', ' + MESI[mese - 1].toLowerCase() + ' ' + anno + ', ' + euro.format(importo) + '.', 'ok');
+    }
+    resetImporto(); $('nota').value = ''; $('importo').focus(); loadList();
+  } finally { $('salva').disabled = false; }
+}
+
 /* ---------- elenco ---------- */
+async function loadListTrSaldi() {
+  const tr = tipo === 'trasferimenti', t0 = tipo;
+  const { data, error } = await db.from(tipo).select(tr ? 'id,anno,mese,importo,nota,conto_da_id,conto_a_id' : 'id,anno,mese,importo,nota,conto_id')
+    .order('anno', { ascending: false }).order('mese', { ascending: false }).order('id', { ascending: false }).limit(20);
+  if (t0 !== tipo) return;
+  const ul = $('list');
+  if (error) { ul.replaceChildren(el('li', 'Non riesco a caricare l’elenco: ' + error.message, 'empty')); return; }
+  if (!data.length) { ul.replaceChildren(el('li', tr ? 'Nessun trasferimento registrato.' : 'Nessun saldo registrato.', 'empty')); return; }
+  ul.replaceChildren(...data.map(r => {
+    const li = el('li');
+    li.append(el('span', tr ? contoNome(r.conto_da_id) + ' → ' + contoNome(r.conto_a_id) : contoNome(r.conto_id) + (r.nota ? ' · ' + r.nota : ''), 'what'), el('span', euro.format(r.importo), 'sum'));
+    li.append(el('span', MESI[r.mese - 1] + ' ' + r.anno + (tr && r.nota ? ', ' + r.nota : ''), 'sub'));
+    const b = el('button', 'Elimina', 'del'); b.type = 'button';
+    twoTap(b, 'Conferma eliminazione', async () => { const { error: e2 } = await db.from(t0).delete().eq('id', r.id); if (e2) say($('msg'), 'Non è stato eliminato: ' + e2.message, 'err'); else loadList(); });
+    li.append(b);
+    return li;
+  }));
+}
 async function loadList() {
+  if (tipo === 'trasferimenti' || tipo === 'saldi') return loadListTrSaldi();
   const { data, error } = await db.from(tipo)
     .select('id,anno,mese,importo,nota,da_escludere,categorie(nome),conti(nome)')
     .order('anno', { ascending: false }).order('mese', { ascending: false }).order('id', { ascending: false })
@@ -4927,16 +5000,140 @@ function importText(text) {
 /* tipo, mese, anno */
 function setGTipo(t) {
   G.tipo = t;
-  $('gTipoSpese').setAttribute('aria-pressed', t === 'spese');
-  $('gTipoEntrate').setAttribute('aria-pressed', t === 'entrate');
+  [['gTipoSpese', 'spese'], ['gTipoEntrate', 'entrate'], ['gTipoTrasf', 'trasferimenti'], ['gTipoSaldi', 'saldi']].forEach(([id, x]) => $(id).setAttribute('aria-pressed', t === x));
+  const alt = t === 'trasferimenti' || t === 'saldi';
+  $('gMain').hidden = alt; $('gAlt').hidden = !alt; say($('gMsg'), '');
+  if (alt) { $('gInfo').textContent = ''; renderGAlt(); return; }
   if (!G.drafts[t].length) G.drafts[t] = freshRows(5);
   G.rows = G.drafts[t];
   buildIndex(); renderGrid(false); markAll(); refreshMonthInfo(); say($('gMsg'), '');
 }
 $('gTipoSpese').addEventListener('click', () => setGTipo('spese'));
 $('gTipoEntrate').addEventListener('click', () => setGTipo('entrate'));
-$('gMese').addEventListener('change', () => { refreshMonthInfo(); draft(); });
-$('gAnno').addEventListener('change', () => { refreshMonthInfo(); draft(); });
+$('gTipoTrasf').addEventListener('click', () => setGTipo('trasferimenti'));
+$('gTipoSaldi').addEventListener('click', () => setGTipo('saldi'));
+$('gMese').addEventListener('change', () => { if (G.tipo === 'trasferimenti' || G.tipo === 'saldi') return renderGAlt(false); refreshMonthInfo(); draft(); });
+$('gAnno').addEventListener('change', () => { if (G.tipo === 'trasferimenti' || G.tipo === 'saldi') return renderGAlt(false); refreshMonthInfo(); draft(); });
+
+/* scheda Mensile: saldi di fine mese e trasferimenti del mese */
+const gYM = () => ({ y: parseInt($('gAnno').value, 10), m: parseInt($('gMese').value, 10) });
+async function renderGAlt(force = true) {
+  const box = $('gAlt'), { y, m } = gYM(), t0 = G.tipo, key = t0 + '|' + y + '|' + m;
+  if (!y || !m) return;
+  if (!force && G.altKey === key) return;   // stesso mese già mostrato (es. “change” all’uscita dal campo anno): non perdo le righe scritte
+  G.altKey = key;
+  box.replaceChildren(el('p', 'Caricamento…', 'hint'));
+  try {
+    if (t0 === 'saldi') { const rows = await fetchAll('saldi', 'id,anno,mese,conto_id,importo,nota'); if (G.tipo === t0) gSaldi(box, rows, y, m); }
+    else { const rows = await fetchAll('trasferimenti', 'id,anno,mese,conto_da_id,conto_a_id,importo,nota'); if (G.tipo === t0) gTrasf(box, rows, y, m); }
+  } catch (e) { box.replaceChildren(el('p', 'Non riesco a caricare i dati: ' + e.message, 'msg err')); }
+}
+function gSaldi(box, rows, y, m) {
+  const k = y * 12 + m - 1, kOf = r => r.anno * 12 + r.mese - 1;
+  const cur = rows.filter(r => kOf(r) === k), prevK = Math.max(-1, ...rows.map(kOf).filter(x => x < k));
+  /* righe pronte: ogni conto (e sotto-conto) con un saldo nei 3 mesi registrati prima di questo, col suo ultimo saldo;
+     così un mese inserito solo in parte non fa sparire gli altri conti */
+  const ks = [...new Set(rows.map(kOf).filter(x => x < k))].sort((a, b) => b - a).slice(0, 3), lastOf = new Map();
+  const lastK = new Map(); rows.filter(r => ks.includes(kOf(r))).forEach(r => lastK.set(r.conto_id, Math.max(lastK.get(r.conto_id) ?? -1, kOf(r))));
+  rows.filter(r => ks.includes(kOf(r)) && kOf(r) === lastK.get(r.conto_id)).forEach(r => lastOf.set(r.conto_id + '|' + (r.nota || ''), r));   // per ogni conto, i sotto-conti del suo ultimo mese
+  const prev = [...lastOf.values()], pv = new Map(prev.map(r => [r.conto_id + '|' + (r.nota || ''), Number(r.importo)]));
+  const ord = (p, q) => contoNome(p.conto_id).localeCompare(contoNome(q.conto_id), 'it') || (p.nota || '').localeCompare(q.nota || '', 'it');
+  /* se il mese ha già saldi li mostro (si correggono e si sostituiscono), altrimenti propongo quelli del mese prima */
+  const base = cur.length ? cur : prev.filter(r => !isArch(r.conto_id));
+  const lines = base.slice().sort(ord).map(r => ({ conto_id: r.conto_id, nota: r.nota || '', importo: cur.length ? fmtImporto(Number(r.importo)) : '', prev: pv.get(r.conto_id + '|' + (r.nota || '')) ?? null }));
+  if (!lines.length) lines.push({ conto_id: null, nota: '', importo: '', prev: null });
+  const info = el('p', cur.length
+    ? 'Per ' + MESI[m - 1].toLowerCase() + ' ' + y + ' ci sono già ' + cur.length + ' saldi: correggili qui, salvando sostituiscono quelli registrati.'
+    : (prev.length ? 'Righe pronte con i tuoi conti (a destra l’ultimo saldo registrato, fino a ' + MESI[prevK % 12].toLowerCase() + ' ' + Math.floor(prevK / 12) + '): scrivi i nuovi saldi, le righe vuote non si salvano.' : 'Nessun saldo precedente: aggiungi le righe.'), 'hint');
+  const list = el('div', null, 'sgrid2'), sumEl = el('span'), add = el('button', '+ Riga', 'secondary'), save = el('button', cur.length ? 'Sostituisci i saldi' : 'Salva i saldi', 'primary'), msg = el('p', null, 'msg');
+  add.type = save.type = 'button';
+  const tot = () => { const v = sum(lines.map(l => evalExpr(l.importo) || 0)), p = sum(lines.filter(l => String(l.importo).trim()).map(l => l.prev || 0)); sumEl.textContent = 'Totale ' + eur0.format(v) + (p ? ' (' + sgn0.format(v - p) + ' sul mese prima)' : ''); };
+  const draw = () => list.replaceChildren(...lines.map((l, i) => {
+    const row = el('div', null, 'sline'), c = contoSelect(l.conto_id), nt = el('input'), im = el('input'), x = el('button', '✕', 'c-del');
+    nt.type = 'text'; nt.placeholder = 'Sotto-conto (facoltativo)'; nt.value = l.nota; nt.setAttribute('aria-label', 'Sotto-conto');
+    im.type = 'text'; im.inputMode = 'decimal'; im.value = l.importo; im.placeholder = l.prev != null ? fmtImporto(l.prev) : 'Saldo €'; im.setAttribute('aria-label', 'Saldo di ' + contoNome(l.conto_id));
+    c.setAttribute('aria-label', 'Conto'); x.type = 'button'; x.setAttribute('aria-label', 'Togli la riga');
+    if (l.conto_id == null) c.value = '';
+    c.addEventListener('change', () => { l.conto_id = +c.value; }); nt.addEventListener('input', () => { l.nota = nt.value; }); im.addEventListener('input', () => { l.importo = im.value; tot(); });
+    x.addEventListener('click', () => { lines.splice(i, 1); draw(); tot(); });
+    row.append(c, nt, im, x, el('small', l.prev != null ? 'prima ' + eur0.format(l.prev) : '', 'hint')); return row;
+  }));
+  add.addEventListener('click', () => { lines.push({ conto_id: null, nota: '', importo: '', prev: null }); draw(); });
+  save.addEventListener('click', async () => {
+    const out = [], bad = [];
+    lines.forEach((l, i) => { if (!String(l.importo).trim()) return; const v = evalExpr(l.importo); if (v === null || !l.conto_id) bad.push(i + 1); else out.push({ anno: y, mese: m, conto_id: l.conto_id, importo: Math.round(v * 100) / 100, nota: l.nota.trim() || null }); });
+    if (bad.length) { say(msg, 'Controlla ' + (bad.length === 1 ? 'la riga ' : 'le righe ') + bad.join(', ') + ': serve conto e saldo valido.', 'err'); return; }
+    if (!out.length && !cur.length) { say(msg, 'Nessun saldo da salvare.', 'err'); return; }
+    save.disabled = true; say(msg, 'Salvataggio…');
+    // prima i nuovi, poi tolgo i vecchi: se qualcosa va storto non si perde nulla
+    if (out.length) { const r = await db.from('saldi').insert(out); if (r.error) { save.disabled = false; say(msg, 'Non è stato salvato nulla: ' + r.error.message, 'err'); return; } }
+    for (const r of cur) { const d = await db.from('saldi').delete().eq('id', r.id); if (d.error) { save.disabled = false; say(msg, 'Nuovi saldi salvati, ma non riesco a togliere quelli vecchi: ' + d.error.message + '. Controlla in Movimenti.', 'err'); return; } }
+    say($('gMsg'), (cur.length ? 'Saldi di ' : 'Salvati i saldi di ') + MESI[m - 1].toLowerCase() + ' ' + y + (cur.length ? ' aggiornati' : '') + ': ' + out.length + (out.length === 1 ? ' riga' : ' righe') + ', totale ' + eur0.format(sum(out.map(x => x.importo))) + '.', 'ok');
+    renderGAlt();
+  });
+  draw(); tot();
+  const bar = el('div', null, 'mvbar'); bar.append(add, sumEl, save);
+  const panel = el('div', null, 'panel mvnew'); panel.append(info, list, bar, msg);
+  box.replaceChildren(panel);
+}
+function gTrasf(box, rows, y, m) {
+  const k = y * 12 + m - 1, kOf = r => r.anno * 12 + r.mese - 1, cur = rows.filter(r => kOf(r) === k).sort((a, b) => a.id - b.id);
+  const prevK = Math.max(-1, ...rows.map(kOf).filter(x => x < k)), prev = rows.filter(r => kOf(r) === prevK && !isArch(r.conto_da_id) && !isArch(r.conto_a_id));
+  const panel = el('div', null, 'panel mvnew'), msg = el('p', null, 'msg');
+  panel.append(el('h3', cur.length ? 'Già registrati a ' + MESI[m - 1].toLowerCase() + ' ' + y : 'Nessun trasferimento registrato a ' + MESI[m - 1].toLowerCase() + ' ' + y));
+  if (cur.length) {
+    const ul = el('ul', null, 'list');
+    cur.forEach(r => {
+      const li = el('li'); li.append(el('span', contoNome(r.conto_da_id) + ' → ' + contoNome(r.conto_a_id), 'what'), el('span', euro.format(r.importo), 'sum'));
+      if (r.nota) li.append(el('span', r.nota, 'sub'));
+      const b = el('button', 'Elimina', 'del'); b.type = 'button';
+      twoTap(b, 'Conferma eliminazione', async () => { const d = await db.from('trasferimenti').delete().eq('id', r.id); if (d.error) say(msg, 'Non eliminato: ' + d.error.message, 'err'); else renderGAlt(); });
+      li.append(b); ul.append(li);
+    });
+    panel.append(ul);
+  }
+  panel.append(el('h3', 'Nuovi trasferimenti'));
+  const lines = [{ da: null, a: null, importo: '', nota: '' }], list = el('div', null, 'sgrid2');
+  const draw = () => list.replaceChildren(...lines.map((l, i) => {
+    const row = el('div', null, 'sline tline'), d = contoSelect(l.da), a = contoSelect(l.a), im = el('input'), nt = el('input'), x = el('button', '✕', 'c-del');
+    if (l.da == null) d.value = ''; if (l.a == null) a.value = '';
+    d.setAttribute('aria-label', 'Dal conto'); a.setAttribute('aria-label', 'Al conto');
+    im.type = 'text'; im.inputMode = 'decimal'; im.value = l.importo; im.placeholder = 'Importo €'; im.setAttribute('aria-label', 'Importo');
+    nt.type = 'text'; nt.placeholder = 'Nota'; nt.value = l.nota; nt.setAttribute('aria-label', 'Nota');
+    x.type = 'button'; x.setAttribute('aria-label', 'Togli la riga');
+    d.addEventListener('change', () => { l.da = +d.value; }); a.addEventListener('change', () => { l.a = +a.value; });
+    im.addEventListener('input', () => { l.importo = im.value; }); nt.addEventListener('input', () => { l.nota = nt.value; });
+    x.addEventListener('click', () => { lines.splice(i, 1); if (!lines.length) lines.push({ da: null, a: null, importo: '', nota: '' }); draw(); });
+    const arrow = el('span', '→', 'tarrow'); arrow.setAttribute('aria-hidden', 'true');
+    row.append(d, arrow, a, im, nt, x); return row;
+  }));
+  const add = el('button', '+ Riga', 'secondary'), copy = el('button', prev.length ? 'Copia quelli di ' + MESI[prevK % 12].toLowerCase() : 'Copia dal mese prima', 'secondary'), save = el('button', 'Salva i trasferimenti', 'primary');
+  add.type = copy.type = save.type = 'button'; copy.disabled = !prev.length;
+  add.addEventListener('click', () => { lines.push({ da: null, a: null, importo: '', nota: '' }); draw(); });
+  copy.addEventListener('click', () => {
+    const empty = lines.filter(l => !l.da && !l.a && !String(l.importo).trim()); empty.forEach(l => lines.splice(lines.indexOf(l), 1));
+    const gia = new Set(cur.map(r => r.conto_da_id + '|' + r.conto_a_id)), nuovi = prev.filter(r => !gia.has(r.conto_da_id + '|' + r.conto_a_id));   // salto quelli già registrati questo mese
+    nuovi.forEach(r => lines.push({ da: r.conto_da_id, a: r.conto_a_id, importo: fmtImporto(Number(r.importo)), nota: r.nota || '' }));
+    if (!lines.length) lines.push({ da: null, a: null, importo: '', nota: '' });
+    draw(); say(msg, nuovi.length ? (nuovi.length === 1 ? 'Copiato 1 trasferimento' : 'Copiati ' + nuovi.length + ' trasferimenti') + (nuovi.length < prev.length ? ' (gli altri ci sono già questo mese)' : '') + ': controlla gli importi e togli quelli che questo mese non ci sono.' : 'I trasferimenti del mese prima ci sono già tutti.', 'ok');
+  });
+  save.addEventListener('click', async () => {
+    const out = [], bad = [];
+    lines.forEach((l, i) => { if (!String(l.importo).trim() && !l.da && !l.a) return; const v = parseImporto(l.importo); if (v === null || !l.da || !l.a || l.da === l.a) bad.push(i + 1); else out.push({ anno: y, mese: m, conto_da_id: l.da, conto_a_id: l.a, importo: v, nota: l.nota.trim() || null }); });
+    if (bad.length) { say(msg, 'Controlla ' + (bad.length === 1 ? 'la riga ' : 'le righe ') + bad.join(', ') + ': servono due conti diversi e un importo maggiore di zero.', 'err'); return; }
+    if (!out.length) { say(msg, 'Nessun trasferimento da salvare.', 'err'); return; }
+    save.disabled = true; say(msg, 'Salvataggio…');
+    const r = await db.from('trasferimenti').insert(out);
+    save.disabled = false;
+    if (r.error) { say(msg, 'Non è stato salvato nulla: ' + r.error.message, 'err'); return; }
+    say($('gMsg'), (out.length === 1 ? 'Salvato 1 trasferimento' : 'Salvati ' + out.length + ' trasferimenti') + ' per ' + MESI[m - 1].toLowerCase() + ' ' + y + ', totale ' + eur0.format(sum(out.map(x => x.importo))) + '.', 'ok');
+    renderGAlt();
+  });
+  draw();
+  const bar = el('div', null, 'mvbar'); bar.append(add, copy, save);
+  panel.append(list, bar, msg);
+  box.replaceChildren(panel);
+}
 
 async function refreshMonthInfo() {
   const a = parseInt($('gAnno').value, 10), m = parseInt($('gMese').value, 10);
