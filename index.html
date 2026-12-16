@@ -499,6 +499,8 @@ header .hdact { display: flex; align-items: center; gap: 0.75rem; }
 .kpk.fn { background: var(--field); }
 .kpk.done { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-size: 1rem; font-weight: 600; }
 body.kpon { padding-bottom: 17rem; }
+#gListTitle { margin-top: 1.5rem; }
+#gListTitle:empty { display: none; }
 /* mensile: trasferimenti */
 .sline.tline { grid-template-columns: 1fr auto 1fr 7rem 1fr auto; }
 .tarrow { color: var(--muted); }
@@ -648,6 +650,8 @@ details.cdhist summary { cursor: pointer; font-size: 0.9rem; color: var(--muted)
         <span id="gSum">Nessuna riga</span>
         <button class="primary" type="button" id="gSalva" disabled>Salva tutto</button>
       </div>
+      <h2 id="gListTitle"></h2>
+      <ul class="list" id="gList"></ul>
       </div>
     </div>
 
@@ -5080,6 +5084,32 @@ $('gTipoSaldi').addEventListener('click', () => setGTipo('saldi'));
 $('gMese').addEventListener('change', () => { if (G.tipo === 'trasferimenti' || G.tipo === 'saldi') return renderGAlt(false); refreshMonthInfo(); draft(); });
 $('gAnno').addEventListener('change', () => { if (G.tipo === 'trasferimenti' || G.tipo === 'saldi') return renderGAlt(false); refreshMonthInfo(); draft(); });
 
+/* scheda Mensile: sotto la griglia, le uscite o entrate già registrate nel mese scelto (come “Ultime uscite” in Singola) */
+async function loadGList(a, m) {
+  const t0 = G.tipo, ul = $('gList'), nome = t0 === 'spese' ? 'uscite' : 'entrate';
+  const { data, error } = await db.from(t0).select('id,anno,mese,categoria_id,importo,conto_id,nota,da_escludere').eq('anno', a).eq('mese', m).order('id', { ascending: true });
+  if (G.tipo !== t0 || parseInt($('gAnno').value, 10) !== a || parseInt($('gMese').value, 10) !== m) return;   // nel frattempo è cambiato mese o tipo
+  if (error) { $('gListTitle').textContent = ''; ul.replaceChildren(el('li', 'Non riesco a caricare l’elenco: ' + error.message, 'empty')); return; }
+  const rank = new Map(meta.cats.map((c, i) => [c.id, i])), mrank = new Map(meta.macros.map((x, i) => [x.id, i]));
+  const mOf = id => (meta.cats.find(c => c.id === id) || {}).macro_id;
+  const rows = data.filter(r => r.anno === a && r.mese === m).sort((p, q) => (mrank.get(mOf(p.categoria_id)) ?? 999) - (mrank.get(mOf(q.categoria_id)) ?? 999) || (rank.get(p.categoria_id) ?? 999) - (rank.get(q.categoria_id) ?? 999) || p.id - q.id);
+  const tot = sum(rows.filter(r => !r.da_escludere).map(r => Number(r.importo)));
+  $('gListTitle').textContent = rows.length ? 'Già registrate a ' + MESI[m - 1].toLowerCase() + ' ' + a + ' · ' + rows.length + ' ' + nome + ', ' + euro.format(tot) : '';
+  if (!rows.length) { ul.replaceChildren(el('li', 'Nessuna ' + (t0 === 'spese' ? 'uscita' : 'entrata') + ' registrata a ' + MESI[m - 1].toLowerCase() + ' ' + a + '.', 'empty')); return; }
+  ul.replaceChildren(...rows.map(r => {
+    const li = el('li'), c = catInfo(r.categoria_id);
+    li.append(el('span', c.nome || '—', 'what'), el('span', euro.format(r.importo), 'sum'));
+    const parts = [c.macro ? c.macro.charAt(0) + c.macro.slice(1).toLowerCase() : '', contoNome(r.conto_id)];
+    if (r.nota) parts.push(r.nota);
+    if (r.da_escludere) parts.push('esclusa dai totali');
+    li.append(el('span', parts.filter(Boolean).join(', '), 'sub'));
+    const b = el('button', 'Elimina', 'del'); b.type = 'button';
+    twoTap(b, 'Conferma eliminazione', async () => { const { error: e2 } = await db.from(t0).delete().eq('id', r.id); if (e2) say($('gMsg'), 'Non è stato eliminato: ' + e2.message, 'err'); else refreshMonthInfo(); });
+    li.append(b);
+    return li;
+  }));
+}
+
 /* scheda Mensile: saldi di fine mese e trasferimenti del mese */
 const gYM = () => ({ y: parseInt($('gAnno').value, 10), m: parseInt($('gMese').value, 10) });
 async function renderGAlt(force = true) {
@@ -5203,6 +5233,7 @@ function gTrasf(box, rows, y, m) {
 async function refreshMonthInfo() {
   const a = parseInt($('gAnno').value, 10), m = parseInt($('gMese').value, 10);
   if (!a || !m || !meta) return;
+  loadGList(a, m);
   const { count, error } = await db.from(G.tipo).select('id', { count: 'exact', head: true }).eq('anno', a).eq('mese', m);
   const nome = G.tipo === 'spese' ? 'uscite' : 'entrate';
   $('gInfo').textContent = error ? '' : (count
