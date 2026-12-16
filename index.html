@@ -1136,7 +1136,7 @@ async function saveTrSaldo() {
 async function loadListTrSaldi() {
   const tr = tipo === 'trasferimenti', t0 = tipo;
   const { data, error } = await db.from(tipo).select(tr ? 'id,anno,mese,importo,nota,conto_da_id,conto_a_id' : 'id,anno,mese,importo,nota,conto_id')
-    .order('anno', { ascending: false }).order('mese', { ascending: false }).order('id', { ascending: false }).limit(20);
+    .order('id', { ascending: false }).limit(20);
   if (t0 !== tipo) return;
   const ul = $('list');
   if (error) { ul.replaceChildren(el('li', 'Non riesco a caricare l’elenco: ' + error.message, 'empty')); return; }
@@ -1155,7 +1155,7 @@ async function loadList() {
   if (tipo === 'trasferimenti' || tipo === 'saldi') return loadListTrSaldi();
   const { data, error } = await db.from(tipo)
     .select('id,anno,mese,importo,nota,da_escludere,categorie(nome),conti(nome)')
-    .order('anno', { ascending: false }).order('mese', { ascending: false }).order('id', { ascending: false })
+    .order('id', { ascending: false })
     .limit(20);
   const ul = $('list');
   if (error) { ul.replaceChildren(el('li', 'Non riesco a caricare l’elenco: ' + error.message, 'empty')); return; }
@@ -5090,9 +5090,7 @@ async function loadGList(a, m) {
   const { data, error } = await db.from(t0).select('id,anno,mese,categoria_id,importo,conto_id,nota,da_escludere').eq('anno', a).eq('mese', m).order('id', { ascending: true });
   if (G.tipo !== t0 || parseInt($('gAnno').value, 10) !== a || parseInt($('gMese').value, 10) !== m) return;   // nel frattempo è cambiato mese o tipo
   if (error) { $('gListTitle').textContent = ''; ul.replaceChildren(el('li', 'Non riesco a caricare l’elenco: ' + error.message, 'empty')); return; }
-  const rank = new Map(meta.cats.map((c, i) => [c.id, i])), mrank = new Map(meta.macros.map((x, i) => [x.id, i]));
-  const mOf = id => (meta.cats.find(c => c.id === id) || {}).macro_id;
-  const rows = data.filter(r => r.anno === a && r.mese === m).sort((p, q) => (mrank.get(mOf(p.categoria_id)) ?? 999) - (mrank.get(mOf(q.categoria_id)) ?? 999) || (rank.get(p.categoria_id) ?? 999) - (rank.get(q.categoria_id) ?? 999) || p.id - q.id);
+  const rows = data.filter(r => r.anno === a && r.mese === m).sort((p, q) => q.id - p.id);   // dalla più recente inserita
   const tot = sum(rows.filter(r => !r.da_escludere).map(r => Number(r.importo)));
   $('gListTitle').textContent = rows.length ? 'Già registrate a ' + MESI[m - 1].toLowerCase() + ' ' + a + ' · ' + rows.length + ' ' + nome + ', ' + euro.format(tot) : '';
   if (!rows.length) { ul.replaceChildren(el('li', 'Nessuna ' + (t0 === 'spese' ? 'uscita' : 'entrata') + ' registrata a ' + MESI[m - 1].toLowerCase() + ' ' + a + '.', 'empty')); return; }
