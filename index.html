@@ -3113,6 +3113,23 @@ function scrCassa(body, C) {
   const liqIds = new Set(AN.conti.filter(c => c.g === 3).map(c => c.id));
   const shareOf = rows => { const t = new Map(), l = new Map(); rows.filter(r => r.k > kRef - 12 && r.k <= kRef).forEach(r => { t.set(r.cat, (t.get(r.cat) || 0) + r.imp); if (liqIds.has(r.conto)) l.set(r.cat, (l.get(r.cat) || 0) + r.imp); }); return id => t.get(id) ? (l.get(id) || 0) / t.get(id) : 1; };
   const shS = shareOf(AN.spReal), shE = shareOf(AN.enReal);
+  /* mesi aperti (dopo l’ultimo mese chiuso): come nelle altre analisi, per ogni categoria vale il più alto tra registrato e budget.
+     Per la liquidità: quanto è già registrato conta sui conti dove l’hai registrato, la parte di budget che manca con la quota abituale dei conti liquidi */
+  const realBy = (rows, k) => { const t = new Map(), l = new Map(); rows.filter(r => r.k === k && !r.esc).forEach(r => { t.set(r.cat, (t.get(r.cat) || 0) + r.imp); if (liqIds.has(r.conto)) l.set(r.cat, (l.get(r.cat) || 0) + r.imp); }); return { t, l }; };
+  const budBy = (list, mm) => { const b = new Map(); list.forEach(v => { const ms = (v.mesi || []).map(Number); if (!ms.includes(mm + 1)) return; const a = Number(v.importo); b.set(v.categoria_id, (b.get(v.categoria_id) || 0) + (v.modalita === 'totale' ? a / ms.length : a)); }); return b; };
+  const openMix = (list, rows, sh, k) => {
+    const { t, l } = realBy(rows, k), b = budBy(list, k % 12); let tot = 0, liq = 0;
+    new Set([...t.keys(), ...b.keys()]).forEach(c => { const r = t.get(c) || 0, bb = b.get(c) || 0; tot += Math.max(r, bb); liq += (l.get(c) || 0) + Math.max(0, bb - r) * sh(c); });
+    return { tot, liq };
+  };
+  const hasReal = k => AN.spReal.some(r => r.k === k) || AN.enReal.some(r => r.k === k);
+  for (let m = last; m < 12; m++) {
+    const k = Y * 12 + m; if (k <= C.realEndK || !hasReal(k)) continue;
+    const u = openMix(voci, AN.spReal, shS, k).tot, extra = u - bud[m];
+    if (extra > 0.5) vm[m].push({ name: 'Già registrato oltre il budget', v: extra });
+    bud[m] = u;
+    exp[m] = metodo === 'bud' ? openMix(vociE, AN.enReal, shE, k).tot : Math.max(exp[m], sum(AN.enReal.filter(r => r.k === k && !r.esc).map(r => r.imp)));
+  }
   const weighted = (list, sh) => { const out = Array(12).fill(0); list.forEach(v => { const ms = (v.mesi || []).map(Number), a = Number(v.importo), w = sh(v.categoria_id); ms.forEach(m => { out[m - 1] += (v.modalita === 'totale' ? a / ms.length : a) * w; }); }); return out; };
   const trNet = k => sum(AN.tr.filter(r => r.k === k).map(r => r.imp * ((liqIds.has(r.a) ? 1 : 0) - (liqIds.has(r.da) ? 1 : 0))));   // + verso i conti liquidi, − in uscita
   /* versamenti periodici: per ogni conto di destinazione conta l’importo dell’ultimo mese in cui hai versato (i versamenti
@@ -3133,7 +3150,13 @@ function scrCassa(body, C) {
     if (!planCache.has(y)) {
       const vu = AN.voci.filter(v => v.anno === y && isUscCat(v.categoria_id)), ve = AN.voci.filter(v => v.anno === y && !isUscCat(v.categoria_id));
       const mt = metodo === 'bud' && !ve.length ? 'prev' : metodo;   // un anno senza budget delle entrate: stesso mese dell’anno prima, come farebbe la vista di quell’anno
-      planCache.set(y, { eL: mt === 'bud' ? weighted(ve, shE) : mt === 'prev' ? range(0, 12).map(m => gv(enLiq, (y - 1) * 12 + m)) : Array(12).fill(avgLiq), bL: weighted(vu, shS) });
+      const pl = { eL: mt === 'bud' ? weighted(ve, shE) : mt === 'prev' ? range(0, 12).map(m => gv(enLiq, (y - 1) * 12 + m)) : Array(12).fill(avgLiq), bL: weighted(vu, shS) };
+      for (let mm = 0; mm < 12; mm++) {   // mesi aperti con qualcosa di già registrato: stesso criterio delle barre
+        const k = y * 12 + mm; if (k <= C.realEndK || !hasReal(k)) continue;
+        pl.bL[mm] = openMix(vu, AN.spReal, shS, k).liq;
+        pl.eL[mm] = mt === 'bud' ? openMix(ve, AN.enReal, shE, k).liq : Math.max(pl.eL[mm], sum(AN.enReal.filter(r => r.k === k && !r.esc && liqIds.has(r.conto)).map(r => r.imp)));
+      }
+      planCache.set(y, pl);
     }
     return planCache.get(y);
   };
