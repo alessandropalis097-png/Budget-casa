@@ -489,10 +489,16 @@ header .hdact { display: flex; align-items: center; gap: 0.75rem; }
 .fixused { margin: 0.5rem 0; font-size: 0.92rem; }
 .fixcat.used { background: color-mix(in srgb, var(--mc) 14%, var(--surface)); }
 .fixcat.used .fxn { font-weight: 600; }
-/* barra degli operatori sopra la tastiera del telefono */
-.opbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 1000; display: flex; gap: 0.3rem; padding: 0.35rem 0.5rem; background: var(--surface); border-top: 1px solid var(--line); box-shadow: 0 -2px 8px rgba(0,0,0,0.08); }
-.opbar button { flex: 1; min-height: 2.75rem; padding: 0; border: 1px solid var(--line); border-radius: 0.45rem; background: var(--field); color: var(--ink); font-size: 1.25rem; }
-.opbar button.done { flex: 1.6; font-size: 0.95rem; font-weight: 600; background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+/* tastierino dell’app per gli importi (solo touch) */
+.kpad { position: fixed; left: 0; right: 0; bottom: 0; z-index: 1000; background: var(--surface); border-top: 1px solid var(--line); box-shadow: 0 -4px 14px rgba(0,0,0,0.12); padding: 0.35rem 0.4rem calc(0.4rem + env(safe-area-inset-bottom)); }
+.kpdisp { min-height: 1.3rem; font-size: 0.85rem; color: var(--muted); text-align: right; padding: 0 0.3rem 0.25rem; }
+.kpgrid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0.3rem; max-width: 34rem; margin: 0 auto; }
+.kpk { min-height: 3rem; padding: 0; border: 1px solid var(--line); border-radius: 0.5rem; background: var(--bg); color: var(--ink); font-size: 1.35rem; font-weight: 500; touch-action: manipulation; -webkit-user-select: none; user-select: none; }
+.kpk:active { background: var(--field); }
+.kpk.op { background: var(--field); color: var(--accent); font-weight: 600; }
+.kpk.fn { background: var(--field); }
+.kpk.done { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-size: 1rem; font-weight: 600; }
+body.kpon { padding-bottom: 17rem; }
 /* mensile: trasferimenti */
 .sline.tline { grid-template-columns: 1fr auto 1fr 7rem 1fr auto; }
 .tarrow { color: var(--muted); }
@@ -4802,38 +4808,59 @@ async function bkRestore(mode, del, btn) {
 }
 
 
-/* ---------- tastierino del telefono: i campi importo aprono la tastiera numerica, che non ha + − × ÷ ( );
-   sopra la tastiera compare una barra con gli operatori, così le formule si scrivono anche dal telefono ---------- */
+/* ---------- tastierino del telefono: sui touch i campi importo usano un tastierino dell’app (numeri, virgola, operatori),
+   al posto di quello dell’iPhone che non ha + − × ÷ ( ). I campi restano normali input: cambia solo la tastiera. ---------- */
 (function () {
   if (!window.matchMedia || !matchMedia('(pointer: coarse)').matches) return;
-  const bar = el('div', null, 'opbar'); bar.setAttribute('role', 'toolbar'); bar.setAttribute('aria-label', 'Operatori per le formule'); bar.hidden = true;
+  const AMT = 'input[inputmode=decimal], input[data-amt]';
+  const mark = root => root.querySelectorAll && root.querySelectorAll('input[inputmode=decimal]').forEach(x => { x.dataset.amt = '1'; x.inputMode = 'none'; });
+  mark(document);
+  document.addEventListener('touchstart', e => { const t = e.target; if (t && t.matches && t.matches('input[inputmode=decimal]')) { t.dataset.amt = '1'; t.inputMode = 'none'; } }, { capture: true, passive: true });   // prima che si apra la tastiera
+  new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => { if (n.nodeType !== 1) return; if (n.matches && n.matches('input[inputmode=decimal]')) mark(n.parentNode || n); else mark(n); }))).observe(document.body, { childList: true, subtree: true });
+  const kp = el('div', null, 'kpad'); kp.setAttribute('role', 'group'); kp.setAttribute('aria-label', 'Tastierino per gli importi'); kp.hidden = true;
+  const disp = el('div', '', 'kpdisp'); kp.append(disp);
+  const grid = el('div', null, 'kpgrid'); kp.append(grid);
   let cur = null;
-  const isAmt = t => t && t.tagName === 'INPUT' && t.inputMode === 'decimal';
-  const ins = v => {
-    if (!cur) return;
-    const a = cur.selectionStart ?? cur.value.length, b = cur.selectionEnd ?? a;
-    cur.value = cur.value.slice(0, a) + v + cur.value.slice(b);
-    try { cur.setSelectionRange(a + v.length, a + v.length); } catch (_) {}
-    cur.dispatchEvent(new Event('input', { bubbles: true }));
+  const isAmt = t => t && t.tagName === 'INPUT' && t.matches && t.matches(AMT);
+  const show = () => {
+    if (!cur) { disp.textContent = ''; return; }
+    const v = cur.value, r = isFormula(v) ? evalExpr(v) : null;
+    disp.textContent = isFormula(v) ? (r !== null ? '= ' + euro.format(Math.round(r * 100) / 100) : 'formula da completare') : '';
   };
-  [['+', '+'], ['−', '-'], ['×', '*'], ['÷', '/'], ['(', '('], [')', ')']].forEach(([t, v]) => {
-    const b = el('button', t); b.type = 'button'; b.tabIndex = -1; b.setAttribute('aria-label', { '+': 'più', '-': 'meno', '*': 'per', '/': 'diviso', '(': 'apri parentesi', ')': 'chiudi parentesi' }[v]);
-    b.addEventListener('pointerdown', e => e.preventDefault());   // il campo resta attivo e la tastiera non si chiude
+  const fire = () => { cur.dispatchEvent(new Event('input', { bubbles: true })); show(); };
+  const put = v => { if (!cur) return; cur.value += v; try { cur.setSelectionRange(cur.value.length, cur.value.length); } catch (_) {} fire(); };
+  const back = () => { if (!cur) return; cur.value = cur.value.slice(0, -1); fire(); };
+  const equal = () => { if (!cur) return; const r = evalExpr(cur.value); if (r === null) { disp.textContent = 'formula non valida'; return; } cur.value = fmtImporto(Math.round(r * 100) / 100); fire(); };
+  const done = () => { if (cur) cur.blur(); };
+  const KEYS = [['7'], ['8'], ['9'], ['÷', '/', 'op', 'diviso'], ['⌫', back, 'fn', 'cancella'],
+                ['4'], ['5'], ['6'], ['×', '*', 'op', 'per'], ['(', '(', 'op', 'apri parentesi'],
+                ['1'], ['2'], ['3'], ['−', '-', 'op', 'meno'], [')', ')', 'op', 'chiudi parentesi'],
+                [','], ['0'], ['=', equal, 'fn', 'calcola'], ['+', '+', 'op', 'più'], ['Fatto', done, 'done', 'fatto']];
+  KEYS.forEach(([t, act, cls, lab]) => {
+    const b = el('button', t, 'kpk' + (cls ? ' ' + cls : '')); b.type = 'button'; b.tabIndex = -1;
+    if (lab) b.setAttribute('aria-label', lab);
+    b.addEventListener('pointerdown', e => e.preventDefault());   // il campo resta attivo
     b.addEventListener('mousedown', e => e.preventDefault());
-    b.addEventListener('click', () => ins(v)); bar.append(b);
+    b.addEventListener('click', () => (typeof act === 'function' ? act() : put(act == null ? t : act)));
+    if (act === back) {   // tieni premuto per cancellare tutto
+      let tm; b.addEventListener('pointerdown', () => { tm = setTimeout(() => { if (cur) { cur.value = ''; fire(); } }, 600); });
+      ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => b.addEventListener(ev, () => clearTimeout(tm)));
+    }
+    grid.append(b);
   });
-  const ok = el('button', 'Fatto', 'done'); ok.type = 'button'; ok.tabIndex = -1;
-  ok.addEventListener('pointerdown', e => e.preventDefault()); ok.addEventListener('click', () => { if (cur) cur.blur(); });
-  bar.append(ok); document.body.append(bar);
-  const place = () => {
-    if (bar.hidden) return;
-    const vv = window.visualViewport;
-    if (!vv) { bar.style.top = ''; bar.style.bottom = '0'; return; }
-    bar.style.bottom = 'auto'; bar.style.top = Math.round(vv.offsetTop + vv.height - bar.offsetHeight) + 'px';
+  document.body.append(kp);
+  const open = t => {
+    cur = t; kp.hidden = false; document.body.classList.add('kpon'); show();
+    try { t.setSelectionRange(t.value.length, t.value.length); } catch (_) {}
+    setTimeout(() => {   // il campo resta visibile sopra il tastierino
+      const r = t.getBoundingClientRect(), top = window.innerHeight - kp.offsetHeight - 12;
+      if (r.bottom > top) window.scrollBy({ top: r.bottom - top + 8, behavior: 'smooth' });
+      else if (r.top < 8) window.scrollBy({ top: r.top - 60, behavior: 'smooth' });
+    }, 30);
   };
-  document.addEventListener('focusin', e => { if (isAmt(e.target)) { cur = e.target; bar.hidden = false; place(); setTimeout(place, 300); } });
-  document.addEventListener('focusout', () => setTimeout(() => { if (!isAmt(document.activeElement)) { bar.hidden = true; cur = null; } }, 60));
-  if (window.visualViewport) { visualViewport.addEventListener('resize', place); visualViewport.addEventListener('scroll', place); }
+  document.addEventListener('focusin', e => { if (isAmt(e.target)) open(e.target); });
+  document.addEventListener('focusout', () => setTimeout(() => { if (!isAmt(document.activeElement)) { kp.hidden = true; cur = null; document.body.classList.remove('kpon'); } }, 60));
+  document.addEventListener('input', e => { if (e.target === cur) show(); });
 })();
 
 /* ---------- inserimento mensile (griglia) ---------- */
