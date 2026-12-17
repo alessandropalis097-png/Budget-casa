@@ -272,6 +272,14 @@ path.sklink:hover { opacity: 0.6; }
 .frow { cursor: pointer; }
 line.refline { stroke: var(--muted); stroke-dasharray: 4 3; }
 .fseg { max-width: 22rem; margin: 0.5rem 0; }
+.flctl { display: flex; flex-wrap: wrap; gap: 0.25rem 0.75rem; align-items: center; }
+.flctl .fseg { margin: 0.25rem 0; max-width: none; grid-auto-flow: column; grid-template-columns: none; }
+.flctl .fseg button { padding: 0.5rem 0.8rem; }
+.flctl select { max-width: 16rem; }
+.smgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); gap: 0.75rem 1rem; }
+.smcell { min-width: 0; }
+.smhead { display: flex; justify-content: space-between; gap: 0.5rem; font-size: 0.85rem; margin-bottom: 0.15rem; }
+.smhead span { color: var(--muted); }
 #cPat, #cSankey { display: block; margin-left: auto; margin-right: auto; }   /* larghezza massima: al centro del riquadro */
 td.ov-cum { background: color-mix(in srgb, var(--danger) 20%, var(--surface)); }
 tbody tr td.ov-mon { color: var(--danger); font-weight: 700; }
@@ -3111,11 +3119,15 @@ function scrFlussi(body, C) {
   cb.addEventListener('change', () => { AF.cats = cb.checked; renderAnalisi(); });
   ck.append(cb, document.createTextNode(' Mostra anche le categorie di spesa')); c1.hdr.append(per, ck);
   anSankey(c1.body, D, AF.cats, c1.out, AF.tutti ? span : Y);
-  /* confronto tra tutti gli anni */
-  const c2 = anCard(dash, 'Come cambiano i flussi negli anni', { span: true, readout: 'Tocca un anno per vederne i flussi qui sopra.', sub: 'Ogni barra sono le entrate dell’anno (100%): come si dividono tra le macro-categorie di spesa e il risparmio. Oltre la linea del 100% si spende più di quanto entra. * = anno parziale.' });
   const all = years.map(y => ({ y, ...yearData(y) }));
   const macros = []; all.forEach(a => a.uList.forEach(u => { if (!macros.find(m => m.id === u.id)) macros.push({ id: u.id, nome: u.nome }); }));
   macros.sort((a, b) => MORD.size ? macroRank(a.id) - macroRank(b.id) : sum(all.map(x => (x.uList.find(u => u.id === b.id) || { v: 0 }).v)) - sum(all.map(x => (x.uList.find(u => u.id === a.id) || { v: 0 }).v)));
+  const X = { years, all, macros, tag, mesiOf };
+  flRibbon(dash, X);       // A. nastri: come evolvono le spese anno per anno
+  flFiume(dash, X, C);     // B. il fiume del patrimonio
+  flMulti(dash, X);        // C. un Sankey per anno, sulla stessa scala
+  /* confronto tra tutti gli anni */
+  const c2 = anCard(dash, 'Come cambiano i flussi negli anni', { span: true, readout: 'Tocca un anno per vederne i flussi qui sopra.', sub: 'Ogni barra sono le entrate dell’anno (100%): come si dividono tra le macro-categorie di spesa e il risparmio. Oltre la linea del 100% si spende più di quanto entra. * = anno parziale.' });
   c2.hdr.append(anLegend([...macros.map(m => ({ name: m.nome, col: macroCol(m.nome) })), { name: 'Risparmio', col: RISP_COL }]));
   const rowH = 30, L = 64, Rr = 110, H = all.length * rowH + 26, { s, W } = svgIn(c2.body, H, 320), iw = W - L - Rr;
   const maxR = Math.max(1, ...all.map(a => a.te ? a.tu / a.te : 0)), sx = v => L + v / maxR * iw;
@@ -3149,7 +3161,7 @@ function scrFlussi(body, C) {
 }
 /* Sankey a tre (o quattro) colonne: entrate → anno → macro-categorie (→ categorie) */
 const RISP_COL = '#5b6cff';   // risparmio: un colore che nessuna macro-categoria usa
-function anSankey(host, D, withCats, out, Y) {
+function anSankey(host, D, withCats, out, Y, o = {}) {
   const left = D.eList.map(([n, v], i) => ({ name: n, v, col: 'var(--c' + (i % 8) + ')' }));
   if (D.ris < 0) left.push({ name: 'Dai risparmi', v: -D.ris, col: 'var(--danger)' });
   const right = D.uList.map(u => ({ name: u.nome, v: u.v, col: macroCol(u.nome), cats: u.cats }));
@@ -3157,14 +3169,14 @@ function anSankey(host, D, withCats, out, Y) {
   const total = Math.max(sum(left.map(x => x.v)), sum(right.map(x => x.v)));
   if (!total) return;
   const nCats = withCats ? right.reduce((a, r) => a + (r.cats ? Math.min(4, r.cats.size) : 0), 0) : 0;
-  const H = Math.max(300, 22 * Math.max(left.length, right.length + 1, nCats + 2) + 40), { s, W } = svgIn(host, H, 340);
+  const H = o.H || Math.max(300, 22 * Math.max(left.length, right.length + 1, nCats + 2) + 40), { s, W } = svgIn(host, H, o.minW || 340);
   const cols = withCats ? 4 : 3, nw = 12, labW = Math.min(160, W / (cols + 1.2)), x0 = labW, x3 = W - labW - nw;
   const maxCh = Math.max(6, Math.floor(labW / 6.2));   // caratteri che stanno nello spazio delle etichette
   const lab = n => { const v = ' ' + kfmt(n.v); return short(n.name, Math.max(4, maxCh - v.length)) + v; };
   const xs = withCats ? [x0, x0 + (x3 - x0) * 0.34, x0 + (x3 - x0) * 0.68, x3] : [x0, (x0 + x3) / 2, x3];
   const pad = 8, gap = 6, avail = n => H - 2 * pad - gap * Math.max(0, n - 1);
   const scaleOf = n => avail(n) / total;
-  const k = Math.min(scaleOf(left.length), scaleOf(right.length), withCats ? scaleOf(nCats + right.length) : Infinity, (H - 2 * pad) / total);
+  const k = o.k || Math.min(scaleOf(left.length), scaleOf(right.length), withCats ? scaleOf(nCats + right.length) : Infinity, (H - 2 * pad) / total);
   const place = (list, x) => { const tot = sum(list.map(n => n.v)) * k + gap * (list.length - 1); let y = (H - tot) / 2; list.forEach(n => { n.x = x; n.y = y; n.h = Math.max(1, n.v * k); n.off = 0; y += n.h + gap; }); };
   place(left, xs[0]); place(right, xs[withCats ? 2 : 2]);
   const mid = { name: String(Y), v: total, x: xs[1], y: (H - total * k) / 2, h: total * k, col: 'var(--ink)', offIn: 0, offOut: 0 };
@@ -3189,13 +3201,156 @@ function anSankey(host, D, withCats, out, Y) {
     const r = sv('rect', { x: n.x, y: n.y, width: nw, height: n.h, rx: 2, style: 'fill:' + n.col });
     r.addEventListener('pointerenter', () => show(n.name + ': ' + eur0.format(n.v))); r.addEventListener('click', () => show(n.name + ': ' + eur0.format(n.v)));
     s.append(r);
-    if (n.h >= 9 || !withCats) s.append(sv('text', { x: lx, y: n.y + n.h / 2 + 4, 'text-anchor': anchor, class: 'ax-text sklab' }, n === mid ? n.name : lab(n)));
+    if (n.h >= 9 || (!withCats && !o.k)) s.append(sv('text', { x: lx, y: n.y + n.h / 2 + 4, 'text-anchor': anchor, class: 'ax-text sklab' }, n === mid ? n.name : lab(n)));
   };
   left.forEach(n => node(n, 'end', n.x - 6));
   node(mid, 'middle', mid.x + nw / 2);
   s.lastChild.setAttribute('y', Math.max(12, mid.y - 6));
+  if (o.k && s.lastChild.tagName === 'text') s.lastChild.remove();   // nei piccoli multipli l’anno è già nell’intestazione
   right.forEach(n => node(n, withCats ? 'end' : 'start', withCats ? n.x - 6 : n.x + nw + 6));
   catNodes.forEach(n => node(n, 'start', n.x + nw + 6));
+}
+
+/* percorso a nastro tra due segmenti verticali (xa,ya,h) → (xb,yb,h) */
+function ribbonD(xa, ya, xb, yb, h, hb) {
+  const cx = (xa + xb) / 2, h2 = hb == null ? h : hb;
+  return 'M' + xa + ' ' + ya + ' C' + cx + ' ' + ya + ' ' + cx + ' ' + yb + ' ' + xb + ' ' + yb + ' L' + xb + ' ' + (yb + h2) + ' C' + cx + ' ' + (yb + h2) + ' ' + cx + ' ' + (ya + h) + ' ' + xa + ' ' + (ya + h) + ' Z';
+}
+function flTap(elm, out, txt) { const f = () => { if (out) out.textContent = txt; }; elm.addEventListener('pointerenter', f); elm.addEventListener('click', f); return elm; }
+function flSeg(opts, cur, set) {
+  const d = el('div', null, 'seg switch fseg');
+  opts.forEach(([v, t]) => { const b = el('button', t); b.type = 'button'; b.setAttribute('aria-pressed', cur === v); b.addEventListener('click', () => { if (cur !== v) { set(v); renderAnalisi(); } }); d.append(b); });
+  return d;
+}
+
+/* A. Nastri: una colonna per anno, ogni nastro segue la stessa voce da un anno all’altro */
+function flRibbon(dash, X) {
+  const R = AN.flussi.rib || (AN.flussi.rib = { ord: 'size', mis: 'anno', risp: true, macro: '' });
+  const ys = X.all.slice(-6), n = ys.length;
+  const c = anCard(dash, 'Come evolvono le spese', { span: true, readout: 'Tocca un nastro o un blocco per i dettagli.',
+    sub: 'Una colonna per anno, alta quanto la spesa; ogni nastro segue la stessa voce da un anno all’altro. Con “per importo” le voci più grandi stanno in alto e i nastri si incrociano quando cambia la classifica.' + (X.all.length > 6 ? ' Ultimi 6 anni.' : '') + ' * = anno parziale: per confrontarlo con gli altri usa “€/mese”.' });
+  const bar = el('div', null, 'flctl');
+  bar.append(flSeg([['anno', '€/anno'], ['mese', '€/mese'], ['pct', '% entrate']], R.mis, v => R.mis = v),
+    flSeg([['size', 'Per importo'], ['fix', 'Ordine fisso']], R.ord, v => R.ord = v));
+  const selM = el('select'); selM.setAttribute('aria-label', 'Voci da mostrare');
+  selM.append(new Option('Tutte le macro-categorie', ''), ...X.macros.map(m => new Option('Categorie di ' + m.nome, String(m.id))));
+  if (!X.macros.some(m => String(m.id) === R.macro)) R.macro = '';
+  selM.value = R.macro; selM.addEventListener('change', () => { R.macro = selM.value; renderAnalisi(); });
+  bar.append(selM);
+  if (!R.macro) { const ck = el('label', null, 'check'), cb = el('input'); cb.type = 'checkbox'; cb.checked = R.risp; cb.addEventListener('change', () => { R.risp = cb.checked; renderAnalisi(); }); ck.append(cb, document.createTextNode(' Includi il risparmio')); bar.append(ck); }
+  c.hdr.append(bar);
+  let items;
+  if (!R.macro) {
+    items = X.macros.map(m => ({ name: m.nome, col: macroCol(m.nome), val: a => (a.uList.find(u => u.id === m.id) || { v: 0 }).v }));
+    if (R.risp) items.push({ name: 'Risparmio', col: RISP_COL, val: a => Math.max(0, a.ris) });
+  } else {
+    const m = X.macros.find(q => String(q.id) === R.macro), catOf = (a, nm) => { const u = a.uList.find(q => q.id === m.id); return u ? u.cats.get(nm) || 0 : 0; };
+    const tot = new Map(); ys.forEach(a => { const u = a.uList.find(q => q.id === m.id); if (u) u.cats.forEach((v, nm) => tot.set(nm, (tot.get(nm) || 0) + v)); });
+    const names = [...tot.entries()].filter(([, v]) => v > 0.5).sort((a, b) => b[1] - a[1]).map(x => x[0]);
+    const top = names.length > 8 ? names.slice(0, 7) : names, rest = names.slice(top.length);
+    items = top.map((nm, i) => ({ name: nm, col: 'var(--c' + (i % 8) + ')', val: a => catOf(a, nm) }));
+    if (rest.length) items.push({ name: 'Altre ' + rest.length + ' categorie', col: 'var(--muted)', val: a => sum(rest.map(nm => catOf(a, nm))) });
+  }
+  if (!items.length) { c.body.append(el('p', 'Nessuna spesa da mostrare.', 'hint')); return; }
+  const mv = (a, v) => R.mis === 'mese' ? v / Math.max(1, X.mesiOf(a.y)) : R.mis === 'pct' ? (a.te ? v / a.te : 0) : v;
+  const fl = v => R.mis === 'pct' ? pct0.format(v) : eur0.format(v), fs = v => R.mis === 'pct' ? pct0.format(v) : kfmt(v);
+  const H = 360, T = 10, B = 36, gap = 3, { s, W } = svgIn(c.body, H, 360);
+  const labW = Math.min(170, Math.max(110, W * 0.26)), colW = Math.max(14, Math.min(34, (W - labW) / Math.max(n, 2) * 0.28));
+  const xs = ys.map((_, i) => 6 + (n > 1 ? i * (W - labW - 16 - colW) / (n - 1) : (W - labW - colW) / 2));
+  const cols = ys.map(a => { const l = items.map((it, j) => ({ j, v: mv(a, it.val(a)) })).filter(o => o.v > (R.mis === 'pct' ? 0.0005 : 0.5)); if (R.ord === 'size') l.sort((p, q) => q.v - p.v); return l; });
+  const maxT = Math.max(1e-9, ...cols.map(l => sum(l.map(o => o.v)))), maxN = Math.max(1, ...cols.map(l => l.length));
+  const k = (H - T - B - gap * (maxN - 1)) / maxT;
+  const pos = cols.map(l => { const hT = sum(l.map(o => o.v)) * k + gap * (l.length - 1); let y = H - B - hT; const p = new Map(); l.forEach(o => { const h = Math.max(1, o.v * k); p.set(o.j, { y, h, v: o.v }); y += h + gap; }); return p; });
+  const dv = (a, b) => { const d = b - a; return (d >= 0 ? '+' : '−') + fl(Math.abs(d)).replace('-', '') + (a > 0 && R.mis !== 'pct' ? ' (' + (d >= 0 ? '+' : '−') + pct0.format(Math.abs(d) / a) + ')' : ''); };
+  for (let i = 0; i < n - 1; i++) items.forEach((it, j) => {
+    const a = pos[i].get(j), b = pos[i + 1].get(j); if (!a || !b) return;
+    s.append(flTap(sv('path', { d: ribbonD(xs[i] + colW, a.y, xs[i + 1], b.y, a.h, b.h), class: 'sklink', style: 'fill:' + it.col }), c.out,
+      it.name + ': ' + X.tag(ys[i].y) + ' ' + fl(a.v) + ' → ' + X.tag(ys[i + 1].y) + ' ' + fl(b.v) + ', ' + dv(a.v, b.v)));
+  });
+  ys.forEach((a, i) => {
+    items.forEach((it, j) => { const p = pos[i].get(j); if (!p) return;
+      s.append(flTap(sv('rect', { x: xs[i], y: p.y, width: colW, height: p.h, rx: 2, style: 'fill:' + it.col }), c.out, it.name + ', ' + X.tag(a.y) + ': ' + fl(p.v) + (R.mis !== 'pct' && a.te ? ' (' + pct1.format(it.val(a) / a.te) + ' delle entrate)' : ''))); });
+    const tc = sum(cols[i].map(o => o.v));
+    s.append(sv('text', { x: xs[i] + colW / 2, y: H - B + 15, 'text-anchor': 'middle', class: 'ax-text' + (i === n - 1 ? ' strong' : '') }, X.tag(a.y)));
+    s.append(sv('text', { x: xs[i] + colW / 2, y: H - B + 29, 'text-anchor': 'middle', class: 'ax-text' }, fs(tc)));
+  });
+  /* etichette a destra dell’ultima colonna (spinte giù se si sovrappongono) */
+  const lastP = pos[n - 1], maxCh = Math.max(8, Math.floor(labW / 6.4));
+  let yPrev = -1e9;
+  [...lastP.entries()].sort((p, q) => p[1].y - q[1].y).forEach(([j, p]) => {
+    const yy = Math.max(p.y + p.h / 2 + 4, yPrev + 12); if (yy > H - B + 2) return; yPrev = yy;
+    const v = ' ' + fs(p.v);
+    s.append(sv('text', { x: xs[n - 1] + colW + 6, y: yy, class: 'ax-text sklab' }, short(items[j].name, maxCh - v.length) + v));
+  });
+}
+
+/* B. Il fiume del patrimonio: entrate → uscite e risparmio; il risparmio confluisce nei conti */
+function flFiume(dash, X, C) {
+  if (!AN.pat || !AN.pat.months.length) return;
+  const months = AN.pat.months, segs = []; let prevK = null;
+  X.years.forEach(y => {
+    const inY = months.filter(k => k >= y * 12 && k <= y * 12 + 11); if (!inY.length) return;
+    const kE = Math.max(...inY); let kS = prevK;
+    if (kS == null) { kS = Math.min(...inY); if (kS === kE) { prevK = kE; return; } }
+    const P0 = patTot(kS), P1 = patTot(kE); if (P0 == null || P1 == null) return;
+    let te = 0, tu = 0; for (let k = kS + 1; k <= kE; k++) { te += gv(C.enM, k); tu += gv(C.spMc, k); }
+    segs.push({ y, kS, kE, P0, P1, te, tu, ris: te - tu, alt: P1 - P0 - (te - tu) }); prevK = kE;
+  });
+  if (!segs.length) return;
+  const mlab = k => (k % 12 === 11 ? 'fine ' : MESI_BREVI[k % 12].toLowerCase() + ' ') + Math.floor(k / 12);
+  const c = anCard(dash, 'Il fiume del patrimonio', { span: true, readout: 'Tocca un flusso o un blocco per i dettagli.',
+    sub: 'In basso il patrimonio (saldi dei conti), che scorre da un anno all’altro. In alto le entrate di ogni anno, che si dividono tra uscite e risparmio: il risparmio confluisce nel patrimonio. Sotto il fiume quello che i conti guadagnano o perdono fuori dalle spese registrate: rendimenti e interessi, oppure movimenti non registrati.' });
+  const COL = { E: 'var(--c2)', U: 'var(--muted)', P: 'var(--c0)', A: 'var(--c6)', L: 'var(--danger)' };
+  c.hdr.append(anLegend([{ name: 'Entrate', col: COL.E }, { name: 'Uscite', col: COL.U }, { name: 'Risparmio', col: RISP_COL }, { name: 'Patrimonio', col: COL.P }, { name: 'Rendimenti e altro', col: COL.A }, { name: 'Perdite, presi dai risparmi', col: COL.L }]));
+  const n = segs.length, nw = 10, H = 400, topPad = 18, gapMid = 26, botPad = 38;
+  const Ps = [segs[0].P0, ...segs.map(g => g.P1)];
+  const maxE = Math.max(...segs.map(g => Math.max(g.te, g.tu))), maxP = Math.max(1, ...Ps), maxA = Math.max(0, ...segs.map(g => Math.abs(g.alt)));
+  const k = (H - topPad - gapMid - 12 - botPad) / (maxE + maxP + maxA);
+  const yE0 = topPad, yBase = topPad + maxE * k + gapMid + maxP * k, yA = yBase + 12;
+  const { s, W } = svgIn(c.body, H, 330), L = 30, Rm = 30, step = (W - L - Rm - nw) / n, narrow = step < 95;
+  const px = i => L + i * step, ex = i => px(i - 1) + step * 0.34, ux = i => px(i - 1) + step * 0.64;
+  const rib = (d, col, txt) => s.append(flTap(sv('path', { d, class: 'sklink', style: 'fill:' + col }), c.out, txt));
+  const box = (x, y, h, col, txt) => s.append(flTap(sv('rect', { x, y, width: nw, height: Math.max(1, h), rx: 2, style: 'fill:' + col }), c.out, txt));
+  const txt = (x, y, t, anchor, cls) => s.append(sv('text', { x, y, 'text-anchor': anchor || 'middle', class: 'ax-text' + (cls ? ' ' + cls : '') }, t));
+  segs.forEach((g, j) => {
+    const i = j + 1, yr = X.tag(g.y), r = Math.max(0, g.ris), d = Math.max(0, -g.ris), a = Math.max(0, g.alt), l = Math.max(0, -g.alt);
+    const cR = Math.max(0, g.P0 - d - l), yP0 = yBase - g.P0 * k, yP1 = yBase - g.P1 * k, hE = Math.max(g.te, g.tu) * k;
+    /* patrimonio che passa all’anno dopo */
+    rib(ribbonD(px(i - 1) + nw, yP0 + d * k, px(i), yP1 + r * k, cR * k), COL.P, 'Patrimonio che resta nei conti da ' + mlab(g.kS) + ' a ' + mlab(g.kE) + ': ' + eur0.format(cR));
+    /* entrate → uscite, entrate → risparmio → patrimonio */
+    rib(ribbonD(ex(i) + nw, yE0, ux(i), yE0, g.tu * k), COL.U, yr + ': uscite ' + eur0.format(g.tu) + (g.te ? ' (' + pct0.format(g.tu / g.te) + ' delle entrate)' : ''));
+    if (r > 0) rib(ribbonD(ex(i) + nw, yE0 + g.tu * k, px(i), yP1, r * k), RISP_COL, yr + ': risparmio ' + eur0.format(r) + (g.te ? ' (' + pct0.format(r / g.te) + ' delle entrate), entra nel patrimonio' : ''));
+    if (d > 0) rib(ribbonD(px(i - 1) + nw, yP0, ex(i), yE0 + g.te * k, d * k), COL.L, yr + ': uscite oltre le entrate, presi dai risparmi ' + eur0.format(d));
+    /* rendimenti e altro (sotto il fiume) */
+    if (a > 0.5) { rib(ribbonD(ex(i) + nw, yA, px(i), yP1 + (r + cR) * k, a * k), COL.A, yr + ': i conti crescono di ' + eur0.format(a) + ' oltre il risparmio registrato (rendimenti, interessi o entrate non registrate)'); box(ex(i), yA, a * k, COL.A, yr + ': rendimenti e altro +' + eur0.format(a)); if (a >= maxP * 0.03) txt(ex(i) + nw + 4, yA + Math.max(a * k, 1) / 2 + 4, '+' + kfmt(a), 'start'); }
+    if (l > 0.5) { rib(ribbonD(px(i - 1) + nw, yBase - l * k, ex(i), yA, l * k), COL.L, yr + ': i conti calano di ' + eur0.format(l) + ' oltre le spese registrate (perdite o uscite non registrate come spese, ad esempio acquisti in conto patrimonio)'); box(ex(i), yA, l * k, COL.L, yr + ': uscite fuori dalle spese registrate −' + eur0.format(l)); if (l >= maxP * 0.03) txt(ex(i) + nw + 4, yA + Math.max(l * k, 1) / 2 + 4, '−' + kfmt(l), 'start'); }
+    box(ex(i), yE0, hE, COL.E, yr + ': entrate ' + eur0.format(g.te) + (d > 0 ? ' + ' + eur0.format(d) + ' presi dai risparmi' : ''));
+    box(ux(i), yE0, g.tu * k, COL.U, yr + ': uscite ' + eur0.format(g.tu));
+    if (narrow) txt(ex(i) + nw / 2, yE0 - 5, kfmt(g.te)); else { txt(ex(i) + nw / 2, yE0 - 5, '+' + kfmt(g.te)); txt(ux(i) + nw / 2, yE0 - 5, '−' + kfmt(g.tu)); }
+  });
+  Ps.forEach((P, i) => {
+    const kk = i ? segs[i - 1].kE : segs[0].kS, prev = i ? Ps[i - 1] : null;
+    box(px(i), yBase - P * k, P * k, COL.P, 'Patrimonio ' + mlab(kk) + ': ' + eur0.format(P) + (prev != null ? ' (' + sgn0.format(P - prev) + ' sull’anno prima)' : ''));
+    txt(px(i) + nw / 2, yBase - P * k - 4, kfmt(P), 'middle', 'strong');
+    txt(px(i) + nw / 2, H - 6, !narrow ? mlab(kk) : kk % 12 === 11 ? String(Math.floor(kk / 12)) : MESI_BREVI[kk % 12].toLowerCase() + ' ' + String(Math.floor(kk / 12)).slice(2));
+  });
+}
+
+/* C. Un Sankey per anno, tutti sulla stessa scala */
+function flMulti(dash, X) {
+  const c = anCard(dash, 'Un anno accanto all’altro', { span: true, readout: 'Tocca un flusso per i dettagli.',
+    sub: 'Lo stesso Sankey per ogni anno, sulla stessa scala: un anno con più entrate occupa più spazio. * = anno parziale.' });
+  const Hm = 250, pad = 8, gap = 6;
+  const kS = Math.min(...X.all.map(a => { const tot = Math.max(a.te, a.tu); if (!tot) return Infinity; const nl = a.eList.length + (a.ris < 0 ? 1 : 0), nr = a.uList.length + (a.ris > 0 ? 1 : 0); return (Hm - 2 * pad - gap * (Math.max(nl, nr) - 1)) / tot; }));
+  if (!isFinite(kS)) return;
+  const grid = el('div', null, 'smgrid'); c.body.append(grid);
+  X.all.slice().reverse().forEach(a => {
+    if (!a.te && !a.tu) return;
+    const cell = el('div', null, 'smcell'), hd = el('div', null, 'smhead');
+    hd.append(el('strong', X.tag(a.y)), el('span', 'entrate ' + kfmt(a.te) + ' · ' + (a.ris >= 0 ? 'risparmio ' : 'dai risparmi ') + (a.te ? pct0.format(Math.abs(a.ris) / a.te) : kfmt(Math.abs(a.ris)))));
+    const host = el('div'); cell.append(hd, host); grid.append(cell);
+    anSankey(host, a, false, c.out, X.tag(a.y), { k: kS, H: Hm, minW: 260 });
+  });
 }
 
 function scrConcentrazione(body, C) {
