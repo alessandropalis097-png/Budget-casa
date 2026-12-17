@@ -907,8 +907,13 @@ details.cdhist summary { cursor: pointer; font-size: 0.9rem; color: var(--muted)
   </section>
 </main>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<!-- integrity: il browser usa la libreria solo se è identica alla versione 2.45.4 pubblicata (protegge da manomissioni del CDN) -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" integrity="sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o" crossorigin="anonymous"></script>
 <script>
+if (typeof supabase === 'undefined') {   // libreria non caricata: rete assente oppure file diverso da quello atteso
+  document.body.replaceChildren(Object.assign(document.createElement('p'), { textContent: 'Non riesco a caricare la libreria di Supabase: controlla la connessione e ricarica la pagina. Se il problema resta, la libreria scaricata non corrisponde a quella attesa e per sicurezza l’app non parte.', style: 'margin:2rem;font:16px system-ui;max-width:36rem' }));
+  throw new Error('supabase-js non caricata');
+}
 const SUPABASE_URL = 'https://jfmehzzbujswblutswid.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_PhSyTgQDB-l5uMZY26z06w_0-uns9g-';
 // Se il token di accesso è scaduto (pagina rimasta aperta a lungo), lo rinnova e ripete la richiesta;
