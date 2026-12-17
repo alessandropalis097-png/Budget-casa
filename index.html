@@ -187,6 +187,27 @@ details.dd summary::after { content: "▾"; margin-left: 0.6rem; color: var(--mu
 .sc svg { display: block; flex: none; }
 .hit { fill: transparent; cursor: pointer; }
 .hit:hover { fill: rgba(127,127,127,0.12); }
+.hit.col:hover { fill: transparent; }
+/* scheda dei dettagli (tooltip) comune a tutti i grafici */
+.tt { position: fixed; left: 0; top: 0; z-index: 60; pointer-events: none; opacity: 0; transition: opacity .12s; background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 6px 22px rgba(0,0,0,.16); padding: .55rem .7rem; font-size: .82rem; line-height: 1.45; min-width: 9.5rem; max-width: min(20rem, calc(100vw - 16px)); font-variant-numeric: tabular-nums; }
+.tt.on { opacity: 1; }
+.tt-t { display: flex; justify-content: space-between; align-items: baseline; gap: .9rem; font-weight: 650; margin-bottom: .2rem; }
+.tt-t span { display: flex; align-items: center; gap: .4rem; }
+.tt-r { display: flex; justify-content: space-between; align-items: baseline; gap: .9rem; }
+.tt-r.cur { font-weight: 650; }
+.tt-r.tot { border-top: 1px solid var(--line); margin-top: .25rem; padding-top: .25rem; font-weight: 650; }
+.tt-n { display: flex; align-items: center; gap: .4rem; color: var(--muted); min-width: 0; }
+.tt-r.cur .tt-n, .tt-r.tot .tt-n { color: var(--ink); }
+.tt i { width: .6rem; height: .6rem; border-radius: 2px; flex: none; display: inline-block; }
+.tt-v { white-space: nowrap; }
+.tt-v.pos { color: var(--ok); } .tt-v.neg { color: var(--danger); }
+.tt-f { color: var(--muted); font-size: .75rem; margin-top: .3rem; }
+.xband { fill: var(--ink); opacity: .07; pointer-events: none; }
+.xline { stroke: var(--muted); stroke-width: 1; pointer-events: none; }
+circle.hot { stroke: var(--surface); stroke-width: 2; }
+svg.hl [data-k]:not(.on) { opacity: .14; }
+svg.hl path.sklink.on { opacity: .75; }
+svg.hl .lk.on { opacity: .75; }
 .ax-text.yr { font-weight: 650; }
 .ln { fill: none; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
 .ln0{stroke:var(--accent)} .ln1{stroke:var(--c1)} .ln2{stroke:var(--muted)}
@@ -340,7 +361,7 @@ tr.sub2 td { color: var(--muted); }
 .ref { stroke: var(--muted); stroke-dasharray: 4 4; stroke-width: 1; }
 .fBad{fill:var(--danger)} .fOk{fill:var(--ok)} .fAcc{fill:var(--accent)} .fMut{fill:var(--muted)}
 .kpis strong.pos { color: var(--ok); } .kpis strong.neg { color: var(--danger); }
-.readout { min-height: 1.3rem; }
+.readout { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }   /* testo solo per i lettori di schermo: i dettagli sono nella scheda */
 .mini { display: grid; grid-template-columns: repeat(auto-fill, minmax(11.5rem, 1fr)); gap: 0.6rem; }
 .mini > div { border: 1px solid var(--line); border-left: 4px solid var(--mc); border-radius: 0.5rem; padding: 0.45rem 0.5rem 0.3rem; min-width: 0; }
 .mini h4 { margin: 0 0 0.2rem; font-size: 0.78rem; font-weight: 650; display: flex; justify-content: space-between; gap: 0.4rem; }
@@ -698,7 +719,7 @@ details.cdhist summary { cursor: pointer; font-size: 0.9rem; color: var(--muted)
         <section class="card span2">
           <h3>Ultimi 24 mesi</h3>
           <div class="sc"><svg id="c24axis" role="img" aria-label="Scala dei valori"></svg><div class="scroll" id="c24scroll"><svg id="c24" role="img" aria-label="Spese per mese, ultimi 24 mesi"></svg></div></div>
-          <p class="hint" id="read24">Tocca un mese per vedere il dettaglio.</p>
+          <p class="hint readout" id="read24" aria-live="polite">Tocca un mese per vedere il dettaglio.</p>
         </section>
         <section class="card st">
           <div><h3>Mese su mese, ultimi 3 anni</h3><div class="legend" id="momLegend"></div></div>
@@ -1448,10 +1469,119 @@ function drawLegend(ser) {
 }
 
 /* ultimi 24 mesi, barre impilate, scorrevole */
+/* ---------- scheda dei dettagli (tooltip), una per tutti i grafici ----------
+   contenuto: testo (viene strutturato in automatico) oppure { t, tc, head, rows: [{ n, v, c, cls, cur, tot }], text, foot } */
+const TT = (() => {
+  let box = null, cur = null, curHl = null, pinned = false, lastType = 'mouse';
+  const mk = () => { if (!box) { box = el('div', null, 'tt'); box.setAttribute('aria-hidden', 'true'); document.body.append(box); } return box; };
+  const NUM = /^(.+?)\s((?:[+\-−]\s?)?\d[\d.]*(?:,\d+)?(?:\s?(?:€|%|k|M))?(?:\s\([^()]*\))?)$/;
+  const isNum = t => /^[+\-−]?\s?\d[\d.]*(?:,\d+)?(?:\s?(?:€|%|k|M))?(?:\s\(.*\))?$/.test(t) || (/^[+\-−]?\d/.test(t) && t.includes('→'));   // un valore da solo (o «a → b»)
+  function splitTop(str, sep) {   // divide fuori dalle parentesi
+    const out = []; let d = 0, a = 0;
+    for (let i = 0; i < str.length; i++) { const ch = str[i]; if (ch === '(') d++; else if (ch === ')') d = Math.max(0, d - 1); else if (!d && str.startsWith(sep, i)) { out.push(str.slice(a, i)); a = i + sep.length; i += sep.length - 1; } }
+    out.push(str.slice(a)); return out.map(x => x.trim()).filter(Boolean);
+  }
+  function parse(t) {
+    if (typeof t !== 'string') return t;
+    let title = null, head = null, rest = t.trim();
+    const c = rest.indexOf(': ');
+    if (c > 0 && c <= 60) { title = rest.slice(0, c); rest = rest.slice(c + 2); }
+    const d = rest.indexOf(' — ');
+    if (d >= 0) { head = rest.slice(0, d); rest = rest.slice(d + 3); }
+    let parts = rest.includes(' · ') ? splitTop(rest, ' · ') : splitTop(rest, ', ');
+    if (!head && parts.length && isNum(parts[0])) head = parts.shift();
+    const rows = parts.map(p => { const m = p.match(NUM); return m && /[a-zà-ù]|^\d{4}\*?$/i.test(m[1]) ? { n: m[1], v: m[2] } : { n: p }; });
+    if (rows.length && rows.filter(r => r.v).length < rows.length / 2) return { t: title, head, text: parts.join(', ') };
+    return { t: title, head, rows };
+  }
+  function legend(node) {
+    const card = node.closest && node.closest('.card'); if (!card) return [];
+    return [...card.querySelectorAll('.chip')].map(ch => { const i = ch.querySelector('i'); if (!i) return null; const bg = getComputedStyle(i).backgroundColor; if (!bg || bg === 'transparent' || /rgba\(\s*0,\s*0,\s*0,\s*0\s*\)/.test(bg)) return null; return { n: ch.textContent.trim().toLowerCase(), c: bg }; }).filter(Boolean);
+  }
+  const colOf = (L, name) => { const n = String(name).toLowerCase().replace(/\*$/, ''); const f = L.find(x => x.n === n) || L.find(x => x.n.length >= 3 && n.startsWith(x.n)) || L.find(x => n.length >= 4 && x.n.startsWith(n)); return f && f.c; };
+  const SIGNED = /risparm|differenz|guadagn|saldo|variaz|scostam|sull|rispetto|margine/i;
+  function render(c0, node) {
+    const c = parse(c0), b = mk(), L = legend(node); b.replaceChildren();
+    if (c.t != null || c.head != null) {
+      const h = el('div', null, 'tt-t'), sp = el('span');
+      if (c.tc) { const i = el('i'); i.style.background = c.tc; sp.append(i); }
+      sp.append(document.createTextNode(c.t != null ? c.t : '')); h.append(sp);
+      if (c.head != null) h.append(el('b', c.head)); b.append(h);
+    }
+    (c.rows || []).forEach(r => {
+      const row = el('div', null, 'tt-r' + (r.cur ? ' cur' : '') + (r.tot ? ' tot' : '')), n = el('span', null, 'tt-n'), col = r.c || (r.c !== false && colOf(L, r.n));
+      if (col) { const i = el('i'); i.style.background = col; n.append(i); }
+      n.append(document.createTextNode(String(r.n).charAt(0).toUpperCase() + String(r.n).slice(1))); row.append(n);
+      if (r.v != null) { const v = String(r.v), cls = r.cls != null ? r.cls : SIGNED.test(r.n) ? (/^\+/.test(v) ? 'pos' : /^[−-]/.test(v) ? 'neg' : '') : ''; row.append(el('span', v, 'tt-v' + (cls ? ' ' + cls : ''))); }
+      b.append(row);
+    });
+    if (c.text) b.append(el('div', c.text));
+    if (c.foot) b.append(el('div', c.foot, 'tt-f'));
+    return c;
+  }
+  const plain = c => [c.t, c.head, ...(c.rows || []).map(r => r.n + (r.v != null ? ' ' + r.v : '')), c.text, c.foot].filter(x => x != null && x !== '').join(', ');
+  function place(x, y, pinTop) {
+    const b = mk(), w = b.offsetWidth, h = b.offsetHeight, vw = innerWidth, vh = innerHeight;
+    let l = x + 16; if (l + w > vw - 8) l = x - w - 16; if (l < 8) l = Math.max(8, Math.min(vw - w - 8, x - w / 2));
+    let t = pinTop != null ? pinTop : y - h - 14; if (t < 8) t = y + 18; if (t + h > vh - 8) t = Math.max(8, vh - h - 8);
+    b.style.left = Math.round(l) + 'px'; b.style.top = Math.round(t) + 'px';
+  }
+  function off() { if (curHl) { try { curHl(false); } catch (_) {} } cur = null; curHl = null; pinned = false; if (box) box.classList.remove('on'); }
+  function on(elm, content, o, ev, pin) {
+    const c = typeof content === 'function' ? content() : content; if (!c) return;
+    if (cur !== elm) off();
+    cur = elm; curHl = o.hl || null; pinned = pin;
+    const pc = render(c, elm); mk().classList.add('on'); if (curHl) curHl(true);
+    if (pin) { const host = elm.ownerSVGElement || elm, r = host.getBoundingClientRect(); place(ev.clientX, ev.clientY, r.top > 8 && r.top < innerHeight - 120 ? r.top + 6 : null); }
+    else place(ev.clientX, ev.clientY);
+    if (o.out) o.out.textContent = plain(pc);
+  }
+  function bind(elm, content, o = {}) {
+    const mouse = ev => ev.pointerType === 'mouse' || ev.pointerType === 'pen';
+    elm.addEventListener('pointerenter', ev => { if (mouse(ev)) on(elm, content, o, ev, false); });
+    elm.addEventListener('pointermove', ev => { if (!mouse(ev)) return; if (cur !== elm) on(elm, content, o, ev, false); else if (!pinned) place(ev.clientX, ev.clientY); });
+    elm.addEventListener('pointerleave', ev => { if (mouse(ev) && cur === elm && !pinned) off(); });
+    elm.addEventListener('click', ev => { if (lastType === 'touch' || !ev.isTrusted || ev.detail === 0) on(elm, content, o, ev.clientX || ev.clientY ? ev : centerEv(elm), true); });
+    return elm;
+  }
+  const centerEv = e => { const r = e.getBoundingClientRect(); return { clientX: r.left + r.width / 2, clientY: r.top + r.height / 2 }; };
+  document.addEventListener('pointerdown', ev => { lastType = ev.pointerType || 'mouse'; if (cur && ev.target !== cur && !(cur.contains && cur.contains(ev.target))) off(); }, true);
+  document.addEventListener('click', () => setTimeout(() => { if (cur && !cur.isConnected) off(); }, 0), true);
+  addEventListener('scroll', () => { if (cur) off(); }, true);
+  addEventListener('resize', () => { if (cur) off(); });
+  /* linea o banda verticale sulla colonna sotto il puntatore, e punti evidenziati */
+  function cross(s, x, w, H, show, kind) {
+    if (!s.__xh || !s.__xh.isConnected) { s.__xh = kind === 'line' ? sv('line', { class: 'xline' }) : sv('rect', { class: 'xband' }); const f = s.querySelector('.hit'); f ? s.insertBefore(s.__xh, f) : s.append(s.__xh); }
+    const e = s.__xh; e.style.display = show ? '' : 'none';
+    if (kind === 'line') { e.setAttribute('x1', x + w / 2); e.setAttribute('x2', x + w / 2); e.setAttribute('y1', 4); e.setAttribute('y2', H - 20); }
+    else { e.setAttribute('x', x); e.setAttribute('y', 0); e.setAttribute('width', w); e.setAttribute('height', Math.max(0, H - 18)); }
+    s.querySelectorAll('circle').forEach(ci => {
+      const hot = show && Math.abs(+ci.getAttribute('cx') - (x + w / 2)) < 0.8;
+      if (hot && ci.__r == null) { ci.__r = ci.getAttribute('r'); ci.setAttribute('r', +ci.__r + 1.8); ci.classList.add('hot'); }
+      else if (!hot && ci.__r != null) { ci.setAttribute('r', ci.__r); ci.__r = null; ci.classList.remove('hot'); }
+    });
+  }
+  /* mette in evidenza gli elementi con i gettoni dati (data-k) e attenua gli altri */
+  function hlK(svg, toks, show) {
+    if (!svg) return;
+    svg.classList.toggle('hl', show); svg.querySelectorAll('.on').forEach(e => e.classList.remove('on'));
+    if (show) toks.forEach(t => svg.querySelectorAll('[data-k~="' + t + '"]').forEach(e => e.classList.add('on')));
+  }
+  return { bind, off, cross, hlK, parse };
+})();
+/* colonne con scheda: per i grafici disegnati a mano fuori dagli helper */
+function ttCols(s, n, L, bw, H, content, kind, out) {
+  for (let i = 0; i < n; i++) { const h = sv('rect', { x: L + i * bw, y: 0, width: bw, height: H, class: 'hit col' }); TT.bind(h, () => content(i), { out, hl: on => TT.cross(s, L + i * bw, bw, H, on, kind) }); s.append(h); }
+}
+/* archi di una ciambella con scheda; items [{name, v, col}] nell’ordine in cui sono stati disegnati */
+function ttArcs(svg, arcs, items, total, extra) {
+  arcs.forEach((a, i) => { const x = items[i]; a.dataset.k = 'a' + i; TT.bind(a, () => ({ t: x.name, tc: x.col, head: eur0.format(x.v), rows: [{ n: 'Quota sul totale', v: pct1.format(x.v / total), c: false }, ...(extra ? extra(x) : [])] }), { hl: on => TT.hlK(svg, ['a' + i], on) }); });
+}
+
 function draw24(rows, ser, present) {
   const plot = $('c24'), axis = $('c24axis');
   plot.replaceChildren(); axis.replaceChildren();
-  $('read24').textContent = 'Tocca un mese per vedere il dettaglio.';
+  $('read24').textContent = '';
   const end = Math.max(...present), start = end - 23, byM = new Map();
   for (const r of rows) {
     const k = r.anno * 12 + r.mese - 1;
@@ -1482,16 +1612,19 @@ function draw24(rows, ser, present) {
     }
     plot.append(sv('text', { x: x + bw / 2, y: H - 18, 'text-anchor': 'middle', class: 'ax-text' }, MESI_BREVI[mo]));
     if (mo === 0 || i === 0) plot.append(sv('text', { x: x + bw / 2, y: H - 6, 'text-anchor': 'middle', class: 'ax-text yr' }, String(yr)));
-    const hit = sv('rect', { x, y: 0, width: bw, height: H, class: 'hit' });
-    hit.addEventListener('click', () => showMonth(k, byM, ser, totals[i]));
+    const hit = sv('rect', { x, y: 0, width: bw, height: H, class: 'hit col' });
+    TT.bind(hit, () => monthTip(k, byM, ser, totals[i], i ? totals[i - 1] : null), { out: $('read24'), hl: on => TT.cross(plot, x, bw, H, on, 'band') });
     plot.append(hit);
   }
   const sc = $('c24scroll'); sc.scrollLeft = sc.scrollWidth;
 }
-function showMonth(k, byM, ser, total) {
+function monthTip(k, byM, ser, total, prev) {
   const m = byM.get(k) || new Map();
-  const parts = ser.list.map(s => [s.name, m.get(s.key) || 0]).filter(p => p[1] > 0).sort((a, b) => b[1] - a[1]).map(p => p[0] + ' ' + eur0.format(p[1]));
-  $('read24').textContent = MESI[k % 12] + ' ' + Math.floor(k / 12) + (S.closedK != null && k > S.closedK ? ' (mese aperto, parziale)' : '') + ': ' + eur0.format(total) + (parts.length ? ' — ' + parts.join(' · ') : '');
+  let parts = ser.list.map(s => ({ n: s.name, v: m.get(s.key) || 0, c: s.col })).filter(p => p.v > 0).sort((a, b) => b.v - a.v);
+  if (parts.length > 8) { const rest = parts.slice(7); parts = [...parts.slice(0, 7), { n: 'Altre ' + rest.length, v: sum(rest.map(p => p.v)), c: 'var(--muted)' }]; }
+  const open = S.closedK != null && k > S.closedK;
+  return { t: MESI[k % 12] + ' ' + Math.floor(k / 12), head: eur0.format(total), rows: [...parts.map(p => ({ n: p.n, v: eur0.format(p.v), c: p.c })), ...(prev ? [{ n: 'Sul mese prima', v: sgn0.format(total - prev), cls: '', tot: true }] : [])],
+    foot: open ? 'Mese aperto: dati parziali' : '' };
 }
 
 /* mese su mese: l’anno scelto e i due precedenti */
@@ -1521,6 +1654,12 @@ function drawMoM(tot, present, year) {
     svg.append(sv('path', { d: d.trim(), class: 'ln ln' + i }));
     vals[i].forEach((v, m) => { if (v !== null) { const op = S.closedK != null && ys[i] * 12 + m > S.closedK; svg.append(sv('circle', { cx: x(m), cy: y(v), r: i === 0 ? 3.2 : 2.4, class: 'mk' + i + (op ? ' mkopen' : '') })); } });   // cerchio vuoto = mese aperto
   }
+  const SWC = ['var(--accent)', 'var(--c1)', 'var(--muted)'];
+  ttCols(svg, 12, L, iw / 12, H, m => {
+    const rows = shown.map(i => ({ n: String(ys[i]), v: vals[i][m] == null ? 'non registrato' : eur0.format(vals[i][m]), c: SWC[i], cur: i === shown[0] }));
+    const a = vals[shown[0]] && vals[shown[0]][m], b = shown.length > 1 ? vals[shown[1]][m] : null;
+    return { t: MESI[m], rows, foot: a != null && b ? ys[shown[0]] + ' su ' + ys[shown[1]] + ': ' + sgn0.format(a - b) + ' (' + (a >= b ? '+' : '−') + pct0.format(Math.abs(a - b) / b) + ')' : '' };
+  }, 'line');
 }
 
 /* totale e media mensile per anno */
@@ -1545,6 +1684,9 @@ function barChart(svg, years, values, months) {
     svg.append(sv('text', { x: x + bw / 2, y: y(v) - 4, 'text-anchor': 'middle', class: 'vlab' }, num0.format(v)));
     svg.append(sv('text', { x: x + bw / 2, y: H - 6, 'text-anchor': 'middle', class: 'ax-text' }, yr + (months[i] < 12 ? '*' : '')));
   });
+  ttCols(svg, years.length, L, bw, H, i => ({ t: years[i] + (months[i] < 12 ? '*' : ''), head: eur0.format(values[i]),
+    rows: i && values[i - 1] ? [{ n: 'Sull’anno prima', v: sgn0.format(values[i] - values[i - 1]) + ' (' + (values[i] >= values[i - 1] ? '+' : '−') + pct0.format(Math.abs(values[i] - values[i - 1]) / values[i - 1]) + ')', cls: '' }] : [],
+    foot: months[i] < 12 ? months[i] + (months[i] === 1 ? ' mese chiuso' : ' mesi chiusi') : '' }), 'band');
 }
 
 /* composizione dell’anno scelto */
@@ -1565,6 +1707,7 @@ function drawDonut(yRows, ser, year) {
       'stroke-dashoffset': -off, transform: 'rotate(-90 100 100)', class: 'mck', style: '--mc:' + x.s.col }));
     off += len;
   });
+  ttArcs(svg, [...svg.querySelectorAll('circle')], items.map(x => ({ name: x.s.name, v: x.v, col: x.s.col })), total);
   svg.append(sv('text', { x: 100, y: 99, 'text-anchor': 'middle', class: 'dtot' }, eur0.format(total)));
   svg.append(sv('text', { x: 100, y: 117, 'text-anchor': 'middle', class: 'ax-text' }, String(year)));
   items.forEach(x => {
@@ -1759,6 +1902,8 @@ function drawPatTrend(M) {
     });
     if (k % 12 === 0 || i === 0) svg.append(sv('text', { x: x + bw / 2, y: H - 8, 'text-anchor': 'middle', class: 'ax-text' }, String(Math.floor(k / 12))));
   });
+  ttCols(svg, n, L, bw, H, i => { const k = M.months[i], t = sum(stacks[i]), p = i ? sum(stacks[i - 1]) : null;
+    return { t: MESI[k % 12] + ' ' + Math.floor(k / 12), head: eur0.format(t), rows: [...grades.map((g, j) => ({ n: 'Grado ' + g, v: eur0.format(stacks[i][j]), c: 'var(--c' + GCOL[g] + ')' })), ...(p != null ? [{ n: 'Sul mese prima', v: sgn0.format(t - p), tot: true }] : [])] }; }, 'band');
 }
 function drawPatDonut(items, total, k) {
   const svg = $('cPatDonut'), list = $('patList'); svg.replaceChildren(); list.replaceChildren();
@@ -1774,6 +1919,7 @@ function drawPatDonut(items, total, k) {
       'stroke-dashoffset': -off, transform: 'rotate(-90 100 100)', class: 'k' + x.col }));
     off += len;
   });
+  ttArcs(svg, [...svg.querySelectorAll('circle')], byValue.map(x => ({ name: x.nome, v: x.v, col: 'var(--c' + x.col + ')' })), total);
   svg.append(sv('text', { x: 100, y: 99, 'text-anchor': 'middle', class: 'dtot' }, eur0.format(total)));
   svg.append(sv('text', { x: 100, y: 117, 'text-anchor': 'middle', class: 'ax-text' }, 'patrimonio'));
   byValue.forEach(x => {
@@ -1801,17 +1947,20 @@ function drawSankey(items, total) {
   };
   const root = { v: total, name: 'Patrimonio' };
   layout([root]); layout(gNodes); layout(cNodes);
-  const link = (xa, ya, xb, yb, w, col) => {
-    const xm = (xa + xb) / 2;
-    svg.append(sv('path', { d: 'M' + xa + ' ' + ya + ' C' + xm + ' ' + ya + ',' + xm + ' ' + yb + ',' + xb + ' ' + yb, 'stroke-width': Math.max(0.6, w), class: 'lk k' + col }));
+  root.tk = 'N0'; gNodes.forEach((g, i) => { g.tk = 'G' + i; }); cNodes.forEach((c, i) => { c.tk = 'C' + i; });
+  const pq = v => pct1.format(v / total);
+  let nl = 0;
+  const link = (xa, ya, xb, yb, w, col, a, b, content) => {
+    const xm = (xa + xb) / 2, tk = 'L' + (nl++), p = sv('path', { d: 'M' + xa + ' ' + ya + ' C' + xm + ' ' + ya + ',' + xm + ' ' + yb + ',' + xb + ' ' + yb, 'stroke-width': Math.max(0.6, w), class: 'lk k' + col, 'data-k': tk + ' v-' + a.tk + ' v-' + b.tk });
+    TT.bind(p, content, { hl: on => TT.hlK(svg, [tk, a.tk, b.tk], on) }); svg.append(p);
   };
   let off = 0;
-  gNodes.forEach(g => { const w = g.v * scale; link(X0 + nw, root.y + off + w / 2, X1, g.y + w / 2, w, GCOL[g.g]); off += w; });
+  gNodes.forEach(g => { const w = g.v * scale; link(X0 + nw, root.y + off + w / 2, X1, g.y + w / 2, w, GCOL[g.g], root, g, { t: g.name, tc: 'var(--c' + GCOL[g.g] + ')', head: eur0.format(g.v), rows: [{ n: 'Quota del patrimonio', v: pq(g.v), c: false }] }); off += w; });
   gNodes.forEach(g => {
     let o = 0;
-    cNodes.filter(c => c.g === g.g).forEach(c => { const w = c.v * scale; link(X1 + nw, g.y + o + w / 2, X2, c.y + w / 2, w, GCOL[g.g]); o += w; });
+    cNodes.filter(c => c.g === g.g).forEach(c => { const w = c.v * scale; link(X1 + nw, g.y + o + w / 2, X2, c.y + w / 2, w, GCOL[g.g], g, c, { t: c.name, tc: 'var(--c' + GCOL[g.g] + ')', head: eur0.format(c.v), rows: [{ n: 'Quota del ' + g.name.toLowerCase(), v: pct1.format(c.v / g.v), c: false }, { n: 'Quota del patrimonio', v: pq(c.v), c: false }] }); o += w; });
   });
-  const rect = (x, n, col) => svg.append(sv('rect', { x, y: n.y, width: nw, height: Math.max(1.5, n.h), rx: 2, class: 'f' + col }));
+  const rect = (x, n, col) => { const r = sv('rect', { x, y: n.y, width: nw, height: Math.max(1.5, n.h), rx: 2, class: 'f' + col, 'data-k': n.tk }); TT.bind(r, { t: n.name, tc: 'var(--c' + col + ')', head: eur0.format(n.v), rows: n === root ? [] : [{ n: 'Quota del patrimonio', v: pq(n.v), c: false }] }, { hl: on => TT.hlK(svg, [n.tk, 'v-' + n.tk], on) }); svg.append(r); };
   rect(X0, root, 7); gNodes.forEach(g => rect(X1, g, GCOL[g.g])); cNodes.forEach(c => rect(X2, c, GCOL[c.g]));
   svg.append(sv('text', { x: X0, y: root.y + root.h + 16, class: '' }, 'Patrimonio'));
   svg.append(sv('text', { x: X0, y: root.y + root.h + 28, class: 'sub' }, eur0.format(total)));
@@ -2614,13 +2763,12 @@ function linePath(vals, x, y) {
   vals.forEach((v, i) => { if (v == null) { pen = false; return; } d += (pen ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(v).toFixed(1); pen = true; });
   return d;
 }
-function hitAreas(s, n, L, bw, H, tip, out) {
+function hitAreas(s, n, L, bw, H, tip, out, kind) {
   if (!tip) return;
   for (let i = 0; i < n; i++) {
     const t = tip(i); if (!t) continue;
-    const h = sv('rect', { x: L + i * bw, y: 0, width: bw, height: H, class: 'hit' });
-    h.append(sv('title', {}, t));
-    h.addEventListener('click', () => { if (out) out.textContent = t; });
+    const h = sv('rect', { x: L + i * bw, y: 0, width: bw, height: H, class: 'hit col' });
+    TT.bind(h, t, { out, hl: on => TT.cross(s, L + i * bw, bw, H, on, kind) });
     s.append(h);
   }
 }
@@ -2662,7 +2810,7 @@ function barsChart(host, o) {
     s.append(sv('path', { d: linePath(l.vals, x, y), class: 'ln ' + l.cls }));
     if (l.mk) l.vals.forEach((v, i) => { if (v != null) s.append(sv('circle', { cx: x(i), cy: y(v), r: 2.6, class: l.mk })); });
   });
-  hitAreas(s, n, L, bw, H, o.tip, o.out);
+  hitAreas(s, n, L, bw, H, o.tip, o.out, 'band');
   return s;
 }
 /* linee su 12 mesi (o n punti) */
@@ -2676,7 +2824,7 @@ function linesChart(host, o) {
     s.append(sv('path', { d: linePath(l.vals, x, y), class: 'ln ' + l.cls, ...(l.col ? { style: 'stroke:' + l.col } : {}) }));
     if (l.mk) l.vals.forEach((v, i) => { if (v != null) s.append(sv('circle', { cx: x(i), cy: y(v), r: l.r || 2.6, class: l.mk })); });
   });
-  hitAreas(s, n, L, iw / n, H, o.tip, o.out);
+  hitAreas(s, n, L, iw / n, H, o.tip, o.out, 'line');
   return s;
 }
 /* barre orizzontali: items [{name, v, cls|col, txt}] */
@@ -2686,9 +2834,9 @@ function hbars(host, items, o = {}) {
   items.forEach((it, i) => {
     const yy = 4 + i * rh;
     s.append(sv('text', { x: LW - 6, y: yy + rh / 2 + 3.5, 'text-anchor': 'end', class: 'ax-text', style: 'font-size:11px;fill:var(--ink)' }, short(it.name, Math.max(11, Math.floor(LW / (it.name === it.name.toUpperCase() ? 7.6 : 6.3))))));
-    s.append(sv('rect', { x: LW, y: yy + 4, width: Math.max(1, sc(it.v)), height: rh - 8, rx: 2, ...fillOf(it) }));
+    s.append(sv('rect', { x: LW, y: yy + 4, width: Math.max(1, sc(it.v)), height: rh - 8, rx: 2, ...fillOf(it), 'data-k': 'r' + i }));
     s.append(sv('text', { x: LW + sc(it.v) + 5, y: yy + rh / 2 + 3.5, class: 'vlab' }, it.txt || num0.format(it.v)));
-    if (it.tip) { const h = sv('rect', { x: 0, y: yy, width: W, height: rh, class: 'hit' }); h.append(sv('title', {}, it.tip)); h.addEventListener('click', () => { if (o.out) o.out.textContent = it.tip; }); s.append(h); }
+    if (it.tip) { const h = sv('rect', { x: 0, y: yy, width: W, height: rh, class: 'hit' }); TT.bind(h, it.tip, { out: o.out, hl: on => TT.hlK(s, ['r' + i], on) }); s.append(h); }
   });
   return s;
 }
@@ -2704,6 +2852,7 @@ function donut(host, list, items, center, sub) {
     if (x.col) { at.class = 'mck'; at.style = '--mc:' + x.col; } else at.class = x.cls.replace('bg', 'k');
     s.append(sv('circle', at)); off += len;
   });
+  ttArcs(s, [...s.querySelectorAll('circle')], items.map(x => ({ name: x.name, v: x.v, col: x.col || 'var(--c' + ((x.cls || '').replace(/\D/g, '') || 0) + ')' })), tot);
   s.append(sv('text', { x: 100, y: 99, 'text-anchor': 'middle', class: 'dtot' }, center || eur0.format(tot)));
   if (sub) s.append(sv('text', { x: 100, y: 117, 'text-anchor': 'middle', class: 'ax-text' }, sub));
   items.forEach(x => {
@@ -2732,7 +2881,7 @@ function heatTable(host, cols, rows, o = {}) {
         td.style.background = 'color-mix(in srgb, ' + (base || 'var(--accent)') + ' ' + p + '%, var(--surface))';
         if (p > 48) td.style.color = base ? inkOn(base) : 'var(--accent-ink)';
       } else if (v != null) td.className = 'zero';
-      if (o.tip) td.title = o.tip(r, i, v);
+      if (o.tip) { const tp = o.tip(r, i, v); if (tp) TT.bind(td, tp); }
       tr.append(td);
     });
     if (o.total) tr.append(el('td', num0.format(sum(r.vals.filter(v => v != null)))));
@@ -2979,11 +3128,11 @@ function waterfall(host, steps, out) {
   bars.forEach((b, i) => {
     const yy = 2 + i * rh, a = b.a == null ? lo : b.a, x1 = Math.min(x(a), x(b.b)), w = Math.max(1.5, Math.abs(x(b.b) - x(a)));
     s.append(sv('text', { x: LW - 6, y: yy + rh / 2 + 3.5, 'text-anchor': 'end', class: 'ax-text', style: 'font-size:11px;fill:var(--ink)' + (b.tot ? ';font-weight:650' : '') }, short(b.name, Math.max(11, Math.floor(LW / (b.name === b.name.toUpperCase() ? 7.6 : 6.3))))));
-    s.append(sv('rect', { x: x1, y: yy + 4, width: w, height: rh - 8, rx: 2, class: b.tot ? 'fAcc' : b.v > 0 ? 'fBad' : 'fOk' }));
+    s.append(sv('rect', { x: x1, y: yy + 4, width: w, height: rh - 8, rx: 2, class: b.tot ? 'fAcc' : b.v > 0 ? 'fBad' : 'fOk', 'data-k': 'w' + i }));
     s.append(sv('text', { x: x1 + w + 5, y: yy + rh / 2 + 3.5, class: 'vlab' }, b.tot ? num0.format(b.v) : sgnN(b.v)));
     if (i < bars.length - 1 && !bars[i + 1].tot) s.append(sv('line', { x1: x(b.b), x2: x(b.b), y1: yy + rh - 4, y2: yy + rh + 4, class: 'ref' }));
     const h = sv('rect', { x: 0, y: yy, width: W, height: rh, class: 'hit' }), t = b.tip || (b.name + ': ' + (b.tot ? eur0.format(b.v) : sgn0.format(b.v)));
-    h.append(sv('title', {}, t)); h.addEventListener('click', () => { if (out) out.textContent = t; }); s.append(h);
+    TT.bind(h, t, { out, hl: on => TT.hlK(s, ['w' + i], on) }); s.append(h);
   });
 }
 function scrVariazioni(body, C) {
@@ -3072,8 +3221,9 @@ function pareto(host, items, out) {
   s.append(sv('line', { x1: L, x2: W - R, y1: yp(0.8), y2: yp(0.8), class: 'ref' }));
   let c = 0; const cum = items.map(it => (c += it.v) / tot);
   items.forEach((it, i) => s.append(sv('rect', { x: L + i * bw + bw * 0.12, y: y(it.v), width: Math.max(1, bw * 0.76), height: Math.max(0.5, y(0) - y(it.v)), class: i === 0 || cum[i - 1] < 0.8 ? 'fAcc' : 'fMut' })));
+  const pc = items.map((it, i) => ({ t: (i + 1) + '. ' + it.name, head: eur0.format(it.v), rows: [{ n: 'Quota sul totale', v: pct1.format(it.v / tot) }, { n: 'Cumulato', v: pct0.format(cum[i]), cur: true }], foot: cum[i] <= 0.8 || i === 0 || cum[i - 1] < 0.8 ? 'Tra le categorie che fanno l’80% della spesa' : '' }));
   s.append(sv('path', { d: linePath(cum, i => L + i * bw + bw / 2, yp), class: 'ln lnc' }));
-  hitAreas(s, n, L, bw, H, i => (i + 1) + '. ' + items[i].name + ': ' + eur0.format(items[i].v) + ' (' + pct1.format(items[i].v / tot) + '), cumulato ' + pct0.format(cum[i]), out);
+  hitAreas(s, n, L, bw, H, i => pc[i], out, 'band');
   return cum;
 }
 /* ---------- Flussi: da dove arrivano i soldi e dove vanno, anno per anno (Sankey) ---------- */
@@ -3128,7 +3278,7 @@ function scrFlussi(body, C) {
   s.append(sv('line', { x1: sx(1), x2: sx(1), y1: 4, y2: H - 18, class: 'refline' }));
   s.append(sv('text', { x: sx(1), y: H - 4, 'text-anchor': 'middle', class: 'ax-text' }, '100% delle entrate'));
   all.forEach((a, i) => {
-    const y0 = 6 + i * rowH, h = rowH - 10, g = sv('g', { class: 'frow' + (a.y === Y ? ' sel' : '') });
+    const y0 = 6 + i * rowH, h = rowH - 10, g = sv('g', { class: 'frow' + (a.y === Y ? ' sel' : ''), 'data-k': 'fy' + i });
     let x = 0;
     if (a.te > 0) {
       macros.forEach(m => { const u = a.uList.find(q => q.id === m.id); if (!u) return; const w = u.v / a.te; g.append(sv('rect', { x: sx(x), y: y0, width: Math.max(0.5, sx(x + w) - sx(x)), height: h, style: 'fill:' + macroCol(m.nome) })); x += w; });
@@ -3137,9 +3287,11 @@ function scrFlussi(body, C) {
     g.append(sv('text', { x: L - 8, y: y0 + h / 2 + 4, 'text-anchor': 'end', class: 'ax-text' + (a.y === Y ? ' strong' : '') }, tag(a.y)));
     g.append(sv('text', { x: W - 4, y: y0 + h / 2 + 4, 'text-anchor': 'end', class: 'ax-text' }, (a.te ? (a.ris >= 0 ? '+' : '−') + pct0.format(Math.abs(a.ris) / a.te) : '–') + ' · ' + kfmt(a.te)));
     const hit = sv('rect', { x: 0, y: y0 - 4, width: W, height: rowH, class: 'hit' });
-    const txt = tag(a.y) + ': entrate ' + eur0.format(a.te) + ', uscite ' + eur0.format(a.tu) + ', ' + (a.ris >= 0 ? 'risparmio ' : 'presi dai risparmi ') + eur0.format(Math.abs(a.ris)) + (a.te ? ' (' + pct0.format(Math.abs(a.ris) / a.te) + ')' : '');
-    hit.addEventListener('pointerenter', () => { c2.out.textContent = txt; });
-    hit.addEventListener('click', () => { if ((a.y !== Y || AF.tutti) && [...$('anAnno').options].some(o => +o.value === a.y)) { AF.tutti = false; $('anAnno').value = a.y; renderAnalisi(); } else c2.out.textContent = txt; });
+    const sh = v => a.te ? ' · ' + pct0.format(v / a.te) : '';
+    TT.bind(hit, { t: tag(a.y), head: eur0.format(a.te) + ' di entrate', rows: [...macros.map(m => { const u = a.uList.find(q => q.id === m.id); return u ? { n: m.nome, v: eur0.format(u.v) + sh(u.v), c: macroCol(m.nome) } : null; }).filter(Boolean),
+      { n: a.ris >= 0 ? 'Risparmio' : 'Presi dai risparmi', v: (a.ris >= 0 ? '+' : '−') + eur0.format(Math.abs(a.ris)) + sh(Math.abs(a.ris)), c: a.ris >= 0 ? RISP_COL : 'var(--danger)', tot: true, cls: a.ris >= 0 ? 'pos' : 'neg' }],
+      foot: a.y !== Y || AF.tutti ? 'Tocca per vederne i flussi nel Sankey' : '' }, { out: c2.out, hl: on => TT.hlK(s, ['fy' + i], on) });
+    hit.addEventListener('click', () => { if ((a.y !== Y || AF.tutti) && [...$('anAnno').options].some(o => +o.value === a.y)) { AF.tutti = false; $('anAnno').value = a.y; renderAnalisi(); } });
     g.append(hit); s.append(g);
   });
   /* tabella: valori per anno */
@@ -3174,26 +3326,27 @@ function anSankey(host, D, withCats, out, Y, o = {}) {
   const place = (list, x) => { const tot = sum(list.map(n => n.v)) * k + gap * (list.length - 1); let y = (H - tot) / 2; list.forEach(n => { n.x = x; n.y = y; n.h = Math.max(1, n.v * k); n.off = 0; y += n.h + gap; }); };
   place(left, xs[0]); place(right, xs[withCats ? 2 : 2]);
   const mid = { name: String(Y), v: total, x: xs[1], y: (H - total * k) / 2, h: total * k, col: 'var(--ink)', offIn: 0, offOut: 0 };
-  const show = t => { if (out) out.textContent = t; };
-  const link = (a, ya, b, yb, h, col, txt) => {
-    const xa = a.x + nw, xb = b.x, cx = (xa + xb) / 2;
+  let ntk = 0, nl = 0; const tk = n => n.tk || (n.tk = 'N' + (ntk++));
+  const link = (a, ya, b, yb, h, col, content) => {
+    const xa = a.x + nw, xb = b.x, cx = (xa + xb) / 2, lt = 'L' + (nl++);
     const d = 'M' + xa + ' ' + ya + ' C' + cx + ' ' + ya + ' ' + cx + ' ' + yb + ' ' + xb + ' ' + yb + ' L' + xb + ' ' + (yb + h) + ' C' + cx + ' ' + (yb + h) + ' ' + cx + ' ' + (ya + h) + ' ' + xa + ' ' + (ya + h) + ' Z';
-    const p = sv('path', { d, class: 'sklink', style: 'fill:' + col });
-    p.addEventListener('pointerenter', () => show(txt)); p.addEventListener('click', () => show(txt));
+    const p = sv('path', { d, class: 'sklink', style: 'fill:' + col, 'data-k': lt + ' v-' + tk(a) + ' v-' + tk(b) });
+    TT.bind(p, content, { out, hl: on => TT.hlK(s, [lt, tk(a), tk(b)], on) });
     s.append(p);
   };
   const pc = v => pct1.format(v / (D.te || total));
-  left.forEach(n => { link(n, n.y, mid, mid.y + mid.offIn, n.h, n.col, n.name + ': ' + eur0.format(n.v) + ' (' + pc(n.v) + ' delle entrate)'); mid.offIn += n.h; });
-  right.forEach(n => { link(mid, mid.y + mid.offOut, n, n.y, n.h, n.col, n.name + ': ' + eur0.format(n.v) + ' (' + pc(n.v) + ' delle entrate)'); mid.offOut += n.h; });
+  const fl = (t, n, extra) => ({ t, tc: n.col, head: eur0.format(n.v), rows: [...(extra || []), { n: 'Quota delle entrate', v: pc(n.v), c: false }] });
+  left.forEach(n => { link(n, n.y, mid, mid.y + mid.offIn, n.h, n.col, fl(n.name + ' → ' + Y, n)); mid.offIn += n.h; });
+  right.forEach(n => { link(mid, mid.y + mid.offOut, n, n.y, n.h, n.col, fl(Y + ' → ' + n.name, n)); mid.offOut += n.h; });
   let catNodes = [];
   if (withCats) {
     right.forEach(r => { if (!r.cats) return; let cl = [...r.cats.entries()].filter(([, v]) => v > 0.5).sort((a, b) => b[1] - a[1]); if (cl.length > 4) { const rest = sum(cl.slice(3).map(x => x[1])); cl = [...cl.slice(0, 3), ['altre ' + (cl.length - 3), rest]]; } cl.forEach(([nm, v]) => catNodes.push({ name: nm, v, col: r.col, par: r })); });
     place(catNodes, xs[3]);
-    catNodes.forEach(c => { link(c.par, c.par.y + c.par.off, c, c.y, c.h, c.col, c.par.name + ' › ' + c.name + ': ' + eur0.format(c.v)); c.par.off += c.h; });
+    catNodes.forEach(c => { link(c.par, c.par.y + c.par.off, c, c.y, c.h, c.col, fl(c.par.name + ' › ' + c.name, c, [{ n: 'Quota della macro-categoria', v: pct1.format(c.v / c.par.v), c: false }])); c.par.off += c.h; });
   }
   const node = (n, anchor, lx) => {
-    const r = sv('rect', { x: n.x, y: n.y, width: nw, height: n.h, rx: 2, style: 'fill:' + n.col });
-    r.addEventListener('pointerenter', () => show(n.name + ': ' + eur0.format(n.v))); r.addEventListener('click', () => show(n.name + ': ' + eur0.format(n.v)));
+    const r = sv('rect', { x: n.x, y: n.y, width: nw, height: n.h, rx: 2, style: 'fill:' + n.col, 'data-k': tk(n) });
+    TT.bind(r, n === mid ? { t: String(n.name), head: eur0.format(D.te), rows: [{ n: 'Uscite', v: eur0.format(D.tu) }, { n: D.ris >= 0 ? 'Risparmio' : 'Presi dai risparmi', v: (D.ris >= 0 ? '+' : '−') + eur0.format(Math.abs(D.ris)), tot: true }] } : fl(n.name, n), { out, hl: on => TT.hlK(s, [tk(n), 'v-' + tk(n)], on) });
     s.append(r);
     if (n.h >= 9 || (!withCats && !o.k)) s.append(sv('text', { x: lx, y: n.y + n.h / 2 + 4, 'text-anchor': anchor, class: 'ax-text sklab' }, n === mid ? n.name : lab(n)));
   };
@@ -3210,7 +3363,7 @@ function ribbonD(xa, ya, xb, yb, h, hb) {
   const cx = (xa + xb) / 2, h2 = hb == null ? h : hb;
   return 'M' + xa + ' ' + ya + ' C' + cx + ' ' + ya + ' ' + cx + ' ' + yb + ' ' + xb + ' ' + yb + ' L' + xb + ' ' + (yb + h2) + ' C' + cx + ' ' + (yb + h2) + ' ' + cx + ' ' + (ya + h) + ' ' + xa + ' ' + (ya + h) + ' Z';
 }
-function flTap(elm, out, txt) { const f = () => { if (out) out.textContent = txt; }; elm.addEventListener('pointerenter', f); elm.addEventListener('click', f); return elm; }
+function flTap(elm, out, content, hl) { return TT.bind(elm, content, { out, hl }); }
 function flSeg(opts, cur, set) {
   const d = el('div', null, 'seg switch fseg');
   opts.forEach(([v, t]) => { const b = el('button', t); b.type = 'button'; b.setAttribute('aria-pressed', cur === v); b.addEventListener('click', () => { if (cur !== v) { set(v); renderAnalisi(); } }); d.append(b); });
@@ -3256,14 +3409,20 @@ function flRibbon(dash, X) {
   const k = (H - T - B - gap * (maxN - 1)) / maxT;
   const pos = cols.map(l => { const hT = sum(l.map(o => o.v)) * k + gap * (l.length - 1); let y = H - B - hT; const p = new Map(); l.forEach(o => { const h = Math.max(1, o.v * k); p.set(o.j, { y, h, v: o.v }); y += h + gap; }); return p; });
   const dv = (a, b) => { const d = b - a; return (d >= 0 ? '+' : '−') + fl(Math.abs(d)).replace('-', '') + (a > 0 && R.mis !== 'pct' ? ' (' + (d >= 0 ? '+' : '−') + pct0.format(Math.abs(d) / a) + ')' : ''); };
+  /* scheda di una voce: la sua serie anno per anno, con gli anni toccati in evidenza */
+  const itemTip = (j, sel) => {
+    const it = items[j], vals = ys.map(a => mv(a, it.val(a)));
+    return { t: it.name, tc: it.col, rows: ys.map((a, i) => ({ n: X.tag(a.y), v: fl(vals[i]) + (i && vals[i - 1] > 0 && R.mis !== 'pct' ? '  ' + (vals[i] >= vals[i - 1] ? '+' : '−') + pct0.format(Math.abs(vals[i] - vals[i - 1]) / vals[i - 1]) : ''), c: false, cur: sel.includes(i) })),
+      foot: sel.length === 2 ? 'Da ' + X.tag(ys[sel[0]].y) + ' a ' + X.tag(ys[sel[1]].y) + ': ' + dv(vals[sel[0]], vals[sel[1]]) : R.mis !== 'pct' && ys[sel[0]].te ? pct1.format(it.val(ys[sel[0]]) / ys[sel[0]].te) + ' delle entrate del ' + X.tag(ys[sel[0]].y) : '' };
+  };
+  const hlI = j => on => TT.hlK(s, ['i' + j], on);
   for (let i = 0; i < n - 1; i++) items.forEach((it, j) => {
     const a = pos[i].get(j), b = pos[i + 1].get(j); if (!a || !b) return;
-    s.append(flTap(sv('path', { d: ribbonD(xs[i] + colW, a.y, xs[i + 1], b.y, a.h, b.h), class: 'sklink', style: 'fill:' + it.col }), c.out,
-      it.name + ': ' + X.tag(ys[i].y) + ' ' + fl(a.v) + ' → ' + X.tag(ys[i + 1].y) + ' ' + fl(b.v) + ', ' + dv(a.v, b.v)));
+    s.append(flTap(sv('path', { d: ribbonD(xs[i] + colW, a.y, xs[i + 1], b.y, a.h, b.h), class: 'sklink', style: 'fill:' + it.col, 'data-k': 'i' + j }), c.out, () => itemTip(j, [i, i + 1]), hlI(j)));
   });
   ys.forEach((a, i) => {
     items.forEach((it, j) => { const p = pos[i].get(j); if (!p) return;
-      s.append(flTap(sv('rect', { x: xs[i], y: p.y, width: colW, height: p.h, rx: 2, style: 'fill:' + it.col }), c.out, it.name + ', ' + X.tag(a.y) + ': ' + fl(p.v) + (R.mis !== 'pct' && a.te ? ' (' + pct1.format(it.val(a) / a.te) + ' delle entrate)' : ''))); });
+      s.append(flTap(sv('rect', { x: xs[i], y: p.y, width: colW, height: p.h, rx: 2, style: 'fill:' + it.col, 'data-k': 'i' + j }), c.out, () => itemTip(j, [i]), hlI(j))); });
     const tc = sum(cols[i].map(o => o.v));
     s.append(sv('text', { x: xs[i] + colW / 2, y: H - B + 15, 'text-anchor': 'middle', class: 'ax-text' + (i === n - 1 ? ' strong' : '') }, X.tag(a.y)));
     s.append(sv('text', { x: xs[i] + colW / 2, y: H - B + 29, 'text-anchor': 'middle', class: 'ax-text' }, fs(tc)));
