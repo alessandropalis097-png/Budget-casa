@@ -271,6 +271,7 @@ path.sklink:hover { opacity: 0.6; }
 .frow.sel text.strong, text.strong { font-weight: 700; fill: var(--ink); }
 .frow { cursor: pointer; }
 line.refline { stroke: var(--muted); stroke-dasharray: 4 3; }
+.fseg { max-width: 22rem; margin: 0.5rem 0; }
 #cPat, #cSankey { display: block; margin-left: auto; margin-right: auto; }   /* larghezza massima: al centro del riquadro */
 td.ov-cum { background: color-mix(in srgb, var(--danger) 20%, var(--surface)); }
 tbody tr td.ov-mon { color: var(--danger); font-weight: 700; }
@@ -3076,11 +3077,12 @@ function scrFlussi(body, C) {
   const { Y } = C, sp = C.sp.filter(r => !r.capq), en = C.en;   // uscite di cassa
   const years = [...new Set([...sp, ...en].map(r => r.anno))].sort((a, b) => a - b);
   if (!years.length) return noData(body, 'Non ci sono ancora movimenti da mostrare.');
-  const yOf = (rows, y) => rows.filter(r => r.anno === y);
+  const yOf = (rows, y) => rows.filter(r => Array.isArray(y) ? y.includes(r.anno) : r.anno === y);
   const mesiOf = y => new Set([...yOf(sp, y), ...yOf(en, y)].map(r => r.mese)).size;
   const part = y => C.lastOf(y) < 12 || mesiOf(y) < 12;   // anno incompleto (in corso o primo anno registrato)
   const tag = y => y + (part(y) ? '*' : '');
-  const AF = AN.flussi || (AN.flussi = { cats: false });
+  const AF = AN.flussi || (AN.flussi = { cats: false, tutti: false });
+  const span = years[0] + '–' + years[years.length - 1], selY = AF.tutti ? years : Y, selT = AF.tutti ? 'tutti gli anni (' + span + ')' : tag(Y);
   /* dati di un anno: entrate per categoria (le più grandi, il resto in “Altre entrate”), uscite per macro (e categorie) */
   function yearData(y) {
     const E = yOf(en, y), U = yOf(sp, y);
@@ -3092,20 +3094,23 @@ function scrFlussi(body, C) {
     const te = sum(E.map(r => r.imp)), tu = sum(U.map(r => r.imp));
     return { eList, uList, te, tu, ris: te - tu };
   }
-  const D = yearData(Y);
+  const D = yearData(selY);
+  const nMesi = AF.tutti ? sum(years.map(mesiOf)) : mesiOf(Y);
   body.append(anKpis([
-    ['Entrate ' + tag(Y), eur0.format(D.te), part(Y) ? mesiOf(Y) + ' mesi registrati' : 'anno intero'],
-    ['Uscite ' + tag(Y), eur0.format(D.tu), D.te ? pct0.format(D.tu / D.te) + ' delle entrate' : ''],
+    ['Entrate ' + (AF.tutti ? span : tag(Y)), eur0.format(D.te), AF.tutti ? nMesi + ' mesi registrati' : (part(Y) ? mesiOf(Y) + ' mesi registrati' : 'anno intero')],
+    ['Uscite ' + (AF.tutti ? span : tag(Y)), eur0.format(D.tu), D.te ? pct0.format(D.tu / D.te) + ' delle entrate' : ''],
     [D.ris >= 0 ? 'Risparmio' : 'Presi dai risparmi', eur0.format(Math.abs(D.ris)), D.te ? pct0.format(Math.abs(D.ris) / D.te) + ' delle entrate' : '', D.ris >= 0 ? 'pos' : 'neg'],
     ['Anni registrati', String(years.length), years[0] + '–' + years[years.length - 1]]
   ]));
   const dash = el('div', null, 'dash'); body.append(dash);
   /* Sankey dell’anno scelto */
-  const c1 = anCard(dash, 'Da dove arrivano e dove vanno, ' + tag(Y), { span: true, readout: 'Tocca un flusso o un riquadro per i dettagli.', sub: 'A sinistra le entrate, a destra le uscite per macro-categoria e quello che resta (risparmio). Se le uscite superano le entrate, la differenza arriva “dai risparmi”. Le uscite sono quelle di cassa.' + (part(Y) ? ' Anno parziale: ' + mesiOf(Y) + ' mesi registrati.' : '') });
+  const c1 = anCard(dash, 'Da dove arrivano e dove vanno, ' + selT, { span: true, readout: 'Tocca un flusso o un riquadro per i dettagli.', sub: 'A sinistra le entrate, a destra le uscite per macro-categoria e quello che resta (risparmio). Se le uscite superano le entrate, la differenza arriva “dai risparmi”. Le uscite sono quelle di cassa.' + (AF.tutti ? ' Somma di tutti gli anni registrati (' + nMesi + ' mesi).' : part(Y) ? ' Anno parziale: ' + mesiOf(Y) + ' mesi registrati.' : '') });
+  const per = el('div', null, 'seg switch fseg');
+  [[false, 'Anno ' + tag(Y)], [true, 'Tutti gli anni']].forEach(([v, t]) => { const b = el('button', t); b.type = 'button'; b.setAttribute('aria-pressed', AF.tutti === v); b.addEventListener('click', () => { if (AF.tutti !== v) { AF.tutti = v; renderAnalisi(); } }); per.append(b); });
   const ck = el('label', null, 'check'), cb = el('input'); cb.type = 'checkbox'; cb.checked = AF.cats;
   cb.addEventListener('change', () => { AF.cats = cb.checked; renderAnalisi(); });
-  ck.append(cb, document.createTextNode(' Mostra anche le categorie di spesa')); c1.hdr.append(ck);
-  anSankey(c1.body, D, AF.cats, c1.out, Y);
+  ck.append(cb, document.createTextNode(' Mostra anche le categorie di spesa')); c1.hdr.append(per, ck);
+  anSankey(c1.body, D, AF.cats, c1.out, AF.tutti ? span : Y);
   /* confronto tra tutti gli anni */
   const c2 = anCard(dash, 'Come cambiano i flussi negli anni', { span: true, readout: 'Tocca un anno per vederne i flussi qui sopra.', sub: 'Ogni barra sono le entrate dell’anno (100%): come si dividono tra le macro-categorie di spesa e il risparmio. Oltre la linea del 100% si spende più di quanto entra. * = anno parziale.' });
   const all = years.map(y => ({ y, ...yearData(y) }));
@@ -3128,7 +3133,7 @@ function scrFlussi(body, C) {
     const hit = sv('rect', { x: 0, y: y0 - 4, width: W, height: rowH, class: 'hit' });
     const txt = tag(a.y) + ': entrate ' + eur0.format(a.te) + ', uscite ' + eur0.format(a.tu) + ', ' + (a.ris >= 0 ? 'risparmio ' : 'presi dai risparmi ') + eur0.format(Math.abs(a.ris)) + (a.te ? ' (' + pct0.format(Math.abs(a.ris) / a.te) + ')' : '');
     hit.addEventListener('pointerenter', () => { c2.out.textContent = txt; });
-    hit.addEventListener('click', () => { if (a.y !== Y && [...$('anAnno').options].some(o => +o.value === a.y)) { $('anAnno').value = a.y; renderAnalisi(); } else c2.out.textContent = txt; });
+    hit.addEventListener('click', () => { if ((a.y !== Y || AF.tutti) && [...$('anAnno').options].some(o => +o.value === a.y)) { AF.tutti = false; $('anAnno').value = a.y; renderAnalisi(); } else c2.out.textContent = txt; });
     g.append(hit); s.append(g);
   });
   /* tabella: valori per anno */
