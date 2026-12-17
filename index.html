@@ -276,10 +276,6 @@ line.refline { stroke: var(--muted); stroke-dasharray: 4 3; }
 .flctl .fseg { margin: 0.25rem 0; max-width: none; grid-auto-flow: column; grid-template-columns: none; }
 .flctl .fseg button { padding: 0.5rem 0.8rem; }
 .flctl select { max-width: 16rem; }
-.smgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); gap: 0.75rem 1rem; }
-.smcell { min-width: 0; }
-.smhead { display: flex; justify-content: space-between; gap: 0.5rem; font-size: 0.85rem; margin-bottom: 0.15rem; }
-.smhead span { color: var(--muted); }
 #cPat, #cSankey { display: block; margin-left: auto; margin-right: auto; }   /* larghezza massima: al centro del riquadro */
 td.ov-cum { background: color-mix(in srgb, var(--danger) 20%, var(--surface)); }
 tbody tr td.ov-mon { color: var(--danger); font-weight: 700; }
@@ -3124,8 +3120,6 @@ function scrFlussi(body, C) {
   macros.sort((a, b) => MORD.size ? macroRank(a.id) - macroRank(b.id) : sum(all.map(x => (x.uList.find(u => u.id === b.id) || { v: 0 }).v)) - sum(all.map(x => (x.uList.find(u => u.id === a.id) || { v: 0 }).v)));
   const X = { years, all, macros, tag, mesiOf };
   flRibbon(dash, X);       // A. nastri: come evolvono le spese anno per anno
-  flFiume(dash, X, C);     // B. il fiume del patrimonio
-  flMulti(dash, X);        // C. un Sankey per anno, sulla stessa scala
   /* confronto tra tutti gli anni */
   const c2 = anCard(dash, 'Come cambiano i flussi negli anni', { span: true, readout: 'Tocca un anno per vederne i flussi qui sopra.', sub: 'Ogni barra sono le entrate dell’anno (100%): come si dividono tra le macro-categorie di spesa e il risparmio. Oltre la linea del 100% si spende più di quanto entra. * = anno parziale.' });
   c2.hdr.append(anLegend([...macros.map(m => ({ name: m.nome, col: macroCol(m.nome) })), { name: 'Risparmio', col: RISP_COL }]));
@@ -3281,75 +3275,6 @@ function flRibbon(dash, X) {
     const yy = Math.max(p.y + p.h / 2 + 4, yPrev + 12); if (yy > H - B + 2) return; yPrev = yy;
     const v = ' ' + fs(p.v);
     s.append(sv('text', { x: xs[n - 1] + colW + 6, y: yy, class: 'ax-text sklab' }, short(items[j].name, maxCh - v.length) + v));
-  });
-}
-
-/* B. Il fiume del patrimonio: entrate → uscite e risparmio; il risparmio confluisce nei conti */
-function flFiume(dash, X, C) {
-  if (!AN.pat || !AN.pat.months.length) return;
-  const months = AN.pat.months, segs = []; let prevK = null;
-  X.years.forEach(y => {
-    const inY = months.filter(k => k >= y * 12 && k <= y * 12 + 11); if (!inY.length) return;
-    const kE = Math.max(...inY); let kS = prevK;
-    if (kS == null) { kS = Math.min(...inY); if (kS === kE) { prevK = kE; return; } }
-    const P0 = patTot(kS), P1 = patTot(kE); if (P0 == null || P1 == null) return;
-    let te = 0, tu = 0; for (let k = kS + 1; k <= kE; k++) { te += gv(C.enM, k); tu += gv(C.spMc, k); }
-    segs.push({ y, kS, kE, P0, P1, te, tu, ris: te - tu, alt: P1 - P0 - (te - tu) }); prevK = kE;
-  });
-  if (!segs.length) return;
-  const mlab = k => (k % 12 === 11 ? 'fine ' : MESI_BREVI[k % 12].toLowerCase() + ' ') + Math.floor(k / 12);
-  const c = anCard(dash, 'Il fiume del patrimonio', { span: true, readout: 'Tocca un flusso o un blocco per i dettagli.',
-    sub: 'In basso il patrimonio (saldi dei conti), che scorre da un anno all’altro. In alto le entrate di ogni anno, che si dividono tra uscite e risparmio: il risparmio confluisce nel patrimonio. Sotto il fiume quello che i conti guadagnano o perdono fuori dalle spese registrate: rendimenti e interessi, oppure movimenti non registrati.' });
-  const COL = { E: 'var(--c2)', U: 'var(--muted)', P: 'var(--c0)', A: 'var(--c6)', L: 'var(--danger)' };
-  c.hdr.append(anLegend([{ name: 'Entrate', col: COL.E }, { name: 'Uscite', col: COL.U }, { name: 'Risparmio', col: RISP_COL }, { name: 'Patrimonio', col: COL.P }, { name: 'Rendimenti e altro', col: COL.A }, { name: 'Perdite, presi dai risparmi', col: COL.L }]));
-  const n = segs.length, nw = 10, H = 400, topPad = 18, gapMid = 26, botPad = 38;
-  const Ps = [segs[0].P0, ...segs.map(g => g.P1)];
-  const maxE = Math.max(...segs.map(g => Math.max(g.te, g.tu))), maxP = Math.max(1, ...Ps), maxA = Math.max(0, ...segs.map(g => Math.abs(g.alt)));
-  const k = (H - topPad - gapMid - 12 - botPad) / (maxE + maxP + maxA);
-  const yE0 = topPad, yBase = topPad + maxE * k + gapMid + maxP * k, yA = yBase + 12;
-  const { s, W } = svgIn(c.body, H, 330), L = 30, Rm = 30, step = (W - L - Rm - nw) / n, narrow = step < 95;
-  const px = i => L + i * step, ex = i => px(i - 1) + step * 0.34, ux = i => px(i - 1) + step * 0.64;
-  const rib = (d, col, txt) => s.append(flTap(sv('path', { d, class: 'sklink', style: 'fill:' + col }), c.out, txt));
-  const box = (x, y, h, col, txt) => s.append(flTap(sv('rect', { x, y, width: nw, height: Math.max(1, h), rx: 2, style: 'fill:' + col }), c.out, txt));
-  const txt = (x, y, t, anchor, cls) => s.append(sv('text', { x, y, 'text-anchor': anchor || 'middle', class: 'ax-text' + (cls ? ' ' + cls : '') }, t));
-  segs.forEach((g, j) => {
-    const i = j + 1, yr = X.tag(g.y), r = Math.max(0, g.ris), d = Math.max(0, -g.ris), a = Math.max(0, g.alt), l = Math.max(0, -g.alt);
-    const cR = Math.max(0, g.P0 - d - l), yP0 = yBase - g.P0 * k, yP1 = yBase - g.P1 * k, hE = Math.max(g.te, g.tu) * k;
-    /* patrimonio che passa all’anno dopo */
-    rib(ribbonD(px(i - 1) + nw, yP0 + d * k, px(i), yP1 + r * k, cR * k), COL.P, 'Patrimonio che resta nei conti da ' + mlab(g.kS) + ' a ' + mlab(g.kE) + ': ' + eur0.format(cR));
-    /* entrate → uscite, entrate → risparmio → patrimonio */
-    rib(ribbonD(ex(i) + nw, yE0, ux(i), yE0, g.tu * k), COL.U, yr + ': uscite ' + eur0.format(g.tu) + (g.te ? ' (' + pct0.format(g.tu / g.te) + ' delle entrate)' : ''));
-    if (r > 0) rib(ribbonD(ex(i) + nw, yE0 + g.tu * k, px(i), yP1, r * k), RISP_COL, yr + ': risparmio ' + eur0.format(r) + (g.te ? ' (' + pct0.format(r / g.te) + ' delle entrate), entra nel patrimonio' : ''));
-    if (d > 0) rib(ribbonD(px(i - 1) + nw, yP0, ex(i), yE0 + g.te * k, d * k), COL.L, yr + ': uscite oltre le entrate, presi dai risparmi ' + eur0.format(d));
-    /* rendimenti e altro (sotto il fiume) */
-    if (a > 0.5) { rib(ribbonD(ex(i) + nw, yA, px(i), yP1 + (r + cR) * k, a * k), COL.A, yr + ': i conti crescono di ' + eur0.format(a) + ' oltre il risparmio registrato (rendimenti, interessi o entrate non registrate)'); box(ex(i), yA, a * k, COL.A, yr + ': rendimenti e altro +' + eur0.format(a)); if (a >= maxP * 0.03) txt(ex(i) + nw + 4, yA + Math.max(a * k, 1) / 2 + 4, '+' + kfmt(a), 'start'); }
-    if (l > 0.5) { rib(ribbonD(px(i - 1) + nw, yBase - l * k, ex(i), yA, l * k), COL.L, yr + ': i conti calano di ' + eur0.format(l) + ' oltre le spese registrate (perdite o uscite non registrate come spese, ad esempio acquisti in conto patrimonio)'); box(ex(i), yA, l * k, COL.L, yr + ': uscite fuori dalle spese registrate −' + eur0.format(l)); if (l >= maxP * 0.03) txt(ex(i) + nw + 4, yA + Math.max(l * k, 1) / 2 + 4, '−' + kfmt(l), 'start'); }
-    box(ex(i), yE0, hE, COL.E, yr + ': entrate ' + eur0.format(g.te) + (d > 0 ? ' + ' + eur0.format(d) + ' presi dai risparmi' : ''));
-    box(ux(i), yE0, g.tu * k, COL.U, yr + ': uscite ' + eur0.format(g.tu));
-    if (narrow) txt(ex(i) + nw / 2, yE0 - 5, kfmt(g.te)); else { txt(ex(i) + nw / 2, yE0 - 5, '+' + kfmt(g.te)); txt(ux(i) + nw / 2, yE0 - 5, '−' + kfmt(g.tu)); }
-  });
-  Ps.forEach((P, i) => {
-    const kk = i ? segs[i - 1].kE : segs[0].kS, prev = i ? Ps[i - 1] : null;
-    box(px(i), yBase - P * k, P * k, COL.P, 'Patrimonio ' + mlab(kk) + ': ' + eur0.format(P) + (prev != null ? ' (' + sgn0.format(P - prev) + ' sull’anno prima)' : ''));
-    txt(px(i) + nw / 2, yBase - P * k - 4, kfmt(P), 'middle', 'strong');
-    txt(px(i) + nw / 2, H - 6, !narrow ? mlab(kk) : kk % 12 === 11 ? String(Math.floor(kk / 12)) : MESI_BREVI[kk % 12].toLowerCase() + ' ' + String(Math.floor(kk / 12)).slice(2));
-  });
-}
-
-/* C. Un Sankey per anno, tutti sulla stessa scala */
-function flMulti(dash, X) {
-  const c = anCard(dash, 'Un anno accanto all’altro', { span: true, readout: 'Tocca un flusso per i dettagli.',
-    sub: 'Lo stesso Sankey per ogni anno, sulla stessa scala: un anno con più entrate occupa più spazio. * = anno parziale.' });
-  const Hm = 250, pad = 8, gap = 6;
-  const kS = Math.min(...X.all.map(a => { const tot = Math.max(a.te, a.tu); if (!tot) return Infinity; const nl = a.eList.length + (a.ris < 0 ? 1 : 0), nr = a.uList.length + (a.ris > 0 ? 1 : 0); return (Hm - 2 * pad - gap * (Math.max(nl, nr) - 1)) / tot; }));
-  if (!isFinite(kS)) return;
-  const grid = el('div', null, 'smgrid'); c.body.append(grid);
-  X.all.slice().reverse().forEach(a => {
-    if (!a.te && !a.tu) return;
-    const cell = el('div', null, 'smcell'), hd = el('div', null, 'smhead');
-    hd.append(el('strong', X.tag(a.y)), el('span', 'entrate ' + kfmt(a.te) + ' · ' + (a.ris >= 0 ? 'risparmio ' : 'dai risparmi ') + (a.te ? pct0.format(Math.abs(a.ris) / a.te) : kfmt(Math.abs(a.ris)))));
-    const host = el('div'); cell.append(hd, host); grid.append(cell);
-    anSankey(host, a, false, c.out, X.tag(a.y), { k: kS, H: Hm, minW: 260 });
   });
 }
 
