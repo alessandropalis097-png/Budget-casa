@@ -6042,7 +6042,7 @@ function gSaldi(box, rows, y, m) {
   if (!lines.length) lines.push({ conto_id: null, nota: '', importo: '', prev: null });
   const info = el('p', cur.length
     ? 'Per ' + MESI[m - 1].toLowerCase() + ' ' + y + ' ci sono già ' + cur.length + ' saldi: correggi quelli che servono. Un campo lasciato vuoto mantiene il saldo registrato; per togliere un conto usa ✕.'
-    : (prev.length ? 'Un rigo per ogni conto, con l’ultimo saldo registrato (fino a ' + MESI[prevK % 12].toLowerCase() + ' ' + Math.floor(prevK / 12) + '): scrivi i nuovi saldi, oppure tocca «= prima» se non è cambiato.' : 'Nessun saldo precedente: aggiungi le righe.'), 'hint');
+    : (prev.length ? 'Un rigo per ogni conto. A destra la stima di fine mese: ultimo saldo registrato (fino a ' + MESI[prevK % 12].toLowerCase() + ' ' + Math.floor(prevK / 12) + ') più le entrate e meno le uscite registrate sul conto. Scrivi il saldo vero, oppure tocca «= stima» se coincide.' : 'Nessun saldo precedente: aggiungi le righe.'), 'hint');
   const list = el('div', null, 'sgrid2'), sumEl = el('span'), add = el('button', '+ Riga', 'secondary'), save = el('button', cur.length ? 'Sostituisci i saldi' : 'Salva i saldi', 'primary'), msg = el('p', null, 'msg');
   add.type = save.type = 'button';
   const tot = () => { const v = sum(lines.map(l => evalExpr(l.importo) || 0)), p = sum(lines.filter(l => String(l.importo).trim()).map(l => l.prev || 0)); sumEl.textContent = 'Totale ' + eur0.format(v) + (p ? ' (' + sgn0.format(v - p) + ' sul mese prima)' : ''); };
@@ -6055,7 +6055,13 @@ function gSaldi(box, rows, y, m) {
     c.addEventListener('change', () => { l.conto_id = +c.value; }); nt.addEventListener('input', () => { l.nota = nt.value; }); im.addEventListener('input', () => { l.importo = im.value; tot(); });
     x.addEventListener('click', () => { lines.splice(i, 1); draw(); tot(); });
     const note = el('small', null, 'hint sprev');
-    if (l.prev != null) {
+    if (l.est != null) {   // stima di fine mese dai movimenti registrati
+      note.append(document.createTextNode('stima ' + eur0.format(l.est) + ' '));
+      note.title = 'Ultimo saldo ' + eur0.format(l.prev) + ', movimenti registrati sul conto ' + sgn0.format(l.delta);
+      const same = el('button', '= stima', 'link'); same.type = 'button'; same.setAttribute('aria-label', 'Usa la stima per ' + contoNome(l.conto_id));
+      same.addEventListener('click', () => { l.importo = fmtImporto(l.est); im.value = l.importo; tot(); warned = false; });
+      note.append(same);
+    } else if (l.prev != null) {
       note.append(document.createTextNode('prima ' + eur0.format(l.prev) + ' '));
       const same = el('button', '= prima', 'link'); same.type = 'button'; same.setAttribute('aria-label', 'Stesso saldo del mese prima per ' + contoNome(l.conto_id));
       same.addEventListener('click', () => { l.importo = fmtImporto(l.prev); im.value = l.importo; tot(); warned = false; });
@@ -6087,6 +6093,28 @@ function gSaldi(box, rows, y, m) {
     renderGAlt();
   });
   draw(); tot();
+  /* stima del saldo a fine mese: ultimo saldo + entrate − uscite ± trasferimenti registrati sul conto dopo quel saldo
+     (solo per i conti senza sotto-conti: le spese non dicono a quale sotto-conto appartengono) */
+  (async () => {
+    const nPer = new Map(); lines.forEach(l => { if (l.conto_id) nPer.set(l.conto_id, (nPer.get(l.conto_id) || 0) + 1); });
+    const need = lines.filter(l => l.prev != null && l.conto_id && nPer.get(l.conto_id) === 1 && lastK.has(l.conto_id));
+    if (!need.length) return;
+    const months = range(Math.min(...need.map(l => lastK.get(l.conto_id))) + 1, k + 1).slice(-6);
+    if (!months.length) return;
+    const q = (t, cols, kk) => db.from(t).select(cols).eq('anno', Math.floor(kk / 12)).eq('mese', kk % 12 + 1);
+    let res; try { res = await Promise.all(months.flatMap(kk => [q('spese', 'conto_id,importo,anno,mese', kk), q('entrate', 'conto_id,importo,anno,mese', kk), q('trasferimenti', 'conto_da_id,conto_a_id,importo,anno,mese', kk)])); } catch (_) { return; }
+    if (res.some(r => r.error) || !box.isConnected) return;
+    const delta = new Map(), addD = (id, kk, v) => { const lk = lastK.get(id); if (lk == null || kk <= lk || kk > k) return; delta.set(id, (delta.get(id) || 0) + v); };
+    res.forEach((r, i) => {
+      const kind = i % 3, km = months[Math.floor(i / 3)];
+      (r.data || []).forEach(x => {
+        const kk = x.anno * 12 + x.mese - 1, v = Number(x.importo); if (kk !== km || !Number.isFinite(v)) return;
+        if (kind === 0) addD(x.conto_id, kk, -v); else if (kind === 1) addD(x.conto_id, kk, v); else { addD(x.conto_da_id, kk, -v); addD(x.conto_a_id, kk, v); }
+      });
+    });
+    need.forEach(l => { const d = Math.round((delta.get(l.conto_id) || 0) * 100) / 100; l.delta = d; l.est = Math.round((l.prev + d) * 100) / 100; });
+    draw();
+  })();
   const bar = el('div', null, 'mvbar'); bar.append(add, sumEl, save);
   const panel = el('div', null, 'panel mvnew'); panel.append(info, list, bar, msg);
   box.replaceChildren(panel);
