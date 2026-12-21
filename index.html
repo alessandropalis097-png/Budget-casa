@@ -6032,12 +6032,13 @@ function gSaldi(box, rows, y, m) {
      così un mese inserito solo in parte non fa sparire gli altri conti */
   const ks = [...new Set(rows.map(kOf).filter(x => x < k))].sort((a, b) => b - a).slice(0, 3), lastOf = new Map();
   const lastK = new Map(); rows.filter(r => ks.includes(kOf(r))).forEach(r => lastK.set(r.conto_id, Math.max(lastK.get(r.conto_id) ?? -1, kOf(r))));
-  rows.filter(r => ks.includes(kOf(r)) && kOf(r) === lastK.get(r.conto_id)).forEach(r => lastOf.set(r.conto_id + '|' + (r.nota || ''), r));   // per ogni conto, i sotto-conti del suo ultimo mese
-  const prev = [...lastOf.values()], pv = new Map(prev.map(r => [r.conto_id + '|' + (r.nota || ''), Number(r.importo)]));
+  /* per ogni conto il saldo totale del suo ultimo mese (eventuali righe con note diverse si sommano: i sotto-conti non servono) */
+  rows.filter(r => ks.includes(kOf(r)) && kOf(r) === lastK.get(r.conto_id)).forEach(r => { const o = lastOf.get(r.conto_id); if (o) o.importo = Number(o.importo) + Number(r.importo); else lastOf.set(r.conto_id, { ...r, nota: null, importo: Number(r.importo) }); });
+  const prev = [...lastOf.values()], pv = new Map(prev.map(r => [r.conto_id + '|', Number(r.importo)]));
   const ord = (p, q) => contoNome(p.conto_id).localeCompare(contoNome(q.conto_id), 'it') || (p.nota || '').localeCompare(q.nota || '', 'it');
   /* se il mese ha già saldi li mostro (si correggono e si sostituiscono), altrimenti propongo quelli del mese prima */
   const base = cur.length ? cur : prev.filter(r => !isArch(r.conto_id));
-  const lines = base.slice().sort(ord).map(r => ({ conto_id: r.conto_id, nota: r.nota || '', importo: cur.length ? fmtImporto(Number(r.importo)) : '', orig: cur.length ? Number(r.importo) : null, prev: pv.get(r.conto_id + '|' + (r.nota || '')) ?? null }));
+  const lines = base.slice().sort(ord).map(r => ({ conto_id: r.conto_id, nota: r.nota || '', importo: cur.length ? fmtImporto(Number(r.importo)) : '', orig: cur.length ? Number(r.importo) : null, prev: pv.get(r.conto_id + '|') ?? null }));
   let warned = false;
   if (!lines.length) lines.push({ conto_id: null, nota: '', importo: '', prev: null });
   const info = el('p', cur.length
@@ -6094,10 +6095,10 @@ function gSaldi(box, rows, y, m) {
   });
   draw(); tot();
   /* stima del saldo a fine mese: ultimo saldo + entrate − uscite ± trasferimenti registrati sul conto dopo quel saldo
-     (solo per i conti senza sotto-conti: le spese non dicono a quale sotto-conto appartengono) */
+     (per conto: se nel mese ci sono più righe dello stesso conto, la stima è sulla prima) */
   (async () => {
     const nPer = new Map(); lines.forEach(l => { if (l.conto_id) nPer.set(l.conto_id, (nPer.get(l.conto_id) || 0) + 1); });
-    const need = lines.filter(l => l.prev != null && l.conto_id && nPer.get(l.conto_id) === 1 && lastK.has(l.conto_id));
+    const seen = new Set(), need = lines.filter(l => { if (l.prev == null || !l.conto_id || !lastK.has(l.conto_id) || seen.has(l.conto_id)) return false; seen.add(l.conto_id); return true; });
     if (!need.length) return;
     const months = range(Math.min(...need.map(l => lastK.get(l.conto_id))) + 1, k + 1).slice(-6);
     if (!months.length) return;
