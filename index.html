@@ -707,7 +707,13 @@ svg [data-ttb]:focus-visible { outline: 2px solid var(--accent); outline-offset:
   label.check { min-height: 2.75rem; }
   /* su iPhone un campo sotto i 16px fa zoomare la pagina */
   input:not([type=checkbox]):not([type=radio]), select, textarea { font-size: max(1rem, 16px); }
-  .amount input { font-size: 2.75rem; }
+  .amount input:not([type=checkbox]):not([type=radio]) { font-size: 2.75rem; }   /* più specifica della regola anti-zoom: l’importo resta grande */
+  select.cmod, textarea#gPaste, details.paste textarea { font-size: 16px; }
+  select.cmod { min-height: 2.75rem; }
+  .vlinks button, .c-del { min-width: 2.75rem; }
+  .ddrow label { min-height: 2.75rem; }
+  .ddrow input { width: 1.25rem; height: 1.25rem; }
+  .solo { min-height: 2.75rem; min-width: 2.75rem; padding: 0.4rem 0.6rem; }
   .toast { top: auto; bottom: calc(4.75rem + env(safe-area-inset-bottom, 0px)); }
   body.kpon .toast { bottom: calc(18rem + env(safe-area-inset-bottom, 0px)); }
 }
@@ -736,6 +742,7 @@ ul.list li.tapli::after, .mvhead::after { content: ""; position: absolute; right
 .ansech { font-size: 1.15rem; margin: 0 0 0.75rem; }
 .anhead .anav { margin-bottom: 0.25rem; }
 .nobt td { color: var(--muted); font-weight: 500; }
+summary .num.sub, .bm .sub { color: color-mix(in srgb, var(--ink) 78%, var(--muted)); }
 </style>
 </head>
 <body>
@@ -3499,12 +3506,21 @@ function donut(host, list, items, center, sub) {
   });
 }
 /* tabella a calore: rows [{label, vals, col?, cls?}], intensità per riga (rowNorm) o su tutta la tabella */
+/* colore di una variabile CSS come [r,g,b], per calcolare il contrasto */
+function cssRgb(name) {
+  const d = el('span'); d.style.color = 'var(' + name + ')'; d.style.display = 'none'; document.body.append(d);
+  const c = getComputedStyle(d).color; d.remove();
+  const cv = document.createElement('canvas'); cv.width = cv.height = 1; const x = cv.getContext('2d');
+  x.fillStyle = c; x.fillRect(0, 0, 1, 1); const [r, g, b] = x.getImageData(0, 0, 1, 1).data; return [r, g, b];
+}
+const mixRgb = (a, b, t) => a.map((v, i) => Math.round(v * t + b[i] * (1 - t)));
 function heatTable(host, cols, rows, o = {}) {
   const wrap = el('div', null, 'tablewrap'), t = el('table', null, 'heat');
   const head = el('tr'); head.append(el('th', o.first || ''), ...cols.map(c => el('th', c)), ...(o.total ? [el('th', 'Totale')] : []));
   const thead = el('thead'); thead.append(head); t.append(thead);
   const body = el('tbody');
   const gmax = Math.max(1e-9, ...rows.flatMap(r => r.vals.filter(v => v != null)));
+  const HC = { acc: cssRgb('--accent'), srf: cssRgb('--surface') };
   rows.forEach(r => {
     const tr = el('tr', null, r.cls || ''), f = el('td', r.label);
     if (r.col) paint(tr, r.col);
@@ -3514,9 +3530,9 @@ function heatTable(host, cols, rows, o = {}) {
     r.vals.forEach((v, i) => {
       const td = el('td', v == null ? '' : v > 0.004 ? (o.fmt || num0.format)(v) : '–');
       if (v != null && v > 0.004) {
-        const p = Math.round(6 + 70 * Math.min(1, v / max));
-        td.style.background = 'color-mix(in srgb, ' + (base || 'var(--accent)') + ' ' + p + '%, var(--surface))';
-        if (p > 48) td.style.color = base ? inkOn(base) : 'var(--accent-ink)';
+        const p = Math.round(6 + 70 * Math.min(1, v / max)), mix = mixRgb(base ? hexRgb(base) : HC.acc, HC.srf, p / 100);
+        td.style.background = 'rgb(' + mix.join(',') + ')';
+        td.style.color = contrast(mix, [0, 0, 0]) >= contrast(mix, [255, 255, 255]) ? '#000000' : '#ffffff';   // testo scelto sul colore vero della cella
       } else if (v != null) td.className = 'zero';
       if (o.tip) { const tp = o.tip(r, i, v); if (tp) TT.bind(td, tp); }
       tr.append(td);
@@ -3833,7 +3849,7 @@ function scrStagionalita(body, C) {
     ['Anni completi considerati', String(full.length), full.join(', ')]
   ]));
   const dash = el('div', null, 'dash'); body.append(dash);
-  const c1 = anCard(dash, 'Spesa per anno e mese', { span: true, sub: 'Più è scuro, più si è speso. I mesi vuoti non sono ancora registrati.' });
+  const c1 = anCard(dash, 'Spesa per anno e mese', { span: true, sub: 'Più il colore è intenso, più si è speso. I mesi vuoti non sono ancora registrati.' });
   heatTable(c1.body, MESI_BREVI, ys.map(y => ({ label: String(y), vals: range(0, 12).map(m => C.present.has(y * 12 + m) ? gv(spM, y * 12 + m) : null) })), { first: 'Anno', total: true,
     tip: (r, i, v) => MESI[i] + ' ' + r.label + ': ' + (v == null ? 'non registrato' : eur0.format(v)) });
   const c2 = anCard(dash, 'Indice stagionale', { readout: true, note: 'Per ogni mese, spesa rispetto al mese medio dello stesso anno, in media sugli anni completi (100 = mese medio).' });
