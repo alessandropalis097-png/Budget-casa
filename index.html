@@ -1753,7 +1753,7 @@ function niceStep(x) {
 
 /* colori delle macro-categorie, come nel file Excel; le categorie di una macro usano sfumature dello stesso colore */
 const MACRO_COL = { 'ALLOGGIO E TASSE': '#156082', 'TRASPORTI': '#E97132', 'ALIMENTARI': '#196B24', 'CURA DELLA PERSONA': '#A02B93',
-  'ISTRUZIONE': '#92D050', 'SVAGO E TECNOLOGIA': '#0F9ED5', 'VACANZE E VIAGGI': '#FFC000', 'STIPENDIO': '#2A9D8F', 'ALTRO': '#8A6FD1' };
+  'ISTRUZIONE': '#92D050', 'SVAGO E TECNOLOGIA': '#0F9ED5', 'VACANZE E VIAGGI': '#FFC000', 'STIPENDIO': '#2A9D8F', 'ALTRO': '#8A6FD1', 'LILIA': '#D9467A' };
 const GRIGIO = '#7A8A8F';
 const macroCol = nome => { const k = String(nome || '').trim().toUpperCase(); return MACRO_DB.get(k) || MACRO_COL[k] || GRIGIO; };
 const hexRgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
@@ -4148,9 +4148,9 @@ function scrConcentrazione(body, C) {
 
 /* Check-up: regola 50/30/20 e indicatori di salute finanziaria, con necessità/desideri decisi per categoria */
 const NAT = { necessita: 'Necessità', desiderio: 'Desiderio', escluso: 'Esclusa' };
-const NAT_WANT = ['streaming', 'mobili, suppellettili, ferramente', 'abbigliamento e accessori', 'altro cura della persona', 'pranzi e cene fuori/per asporto',
+const NAT_WANT = ['streaming', 'mobili, suppellettili, ferramente', 'mobili', 'suppellettili', 'giochi e libri', 'abbigliamento e accessori', 'altro cura della persona', 'pranzi e cene fuori/per asporto',
   'sport', 'trucchi/profumi', 'microsoft, icloud e adobe'];
-const CASA = ['affitto/mutuo', 'acqua', 'elettricità', 'gas', 'tari', 'tasse e assicurazione', 'wifi e rete dati', 'manutenzione o riparazioni', 'altro alloggio', 'pulizia casa'];
+const CASA = ['affitto/mutuo', 'acqua', 'elettricità', 'gas', 'tari', 'tasse e assicurazione', 'wifi e rete dati', 'manutenzione o riparazioni', 'manutenzione e ferramenta', 'condominio', 'altro alloggio', 'pulizia casa'];
 AN.nat = new Map(); AN.natEdit = new Map(); AN.natOk = false; AN.natOpen = false;
 function natDefault(id) {   // proposta di partenza, finché la categoria non è classificata a mano
   const c = catInfo(id), n = c.nome.toLowerCase(), m = c.macro.toUpperCase();
