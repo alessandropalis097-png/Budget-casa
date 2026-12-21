@@ -743,6 +743,10 @@ ul.list li.tapli::after, .mvhead::after { content: ""; position: absolute; right
 .anhead .anav { margin-bottom: 0.25rem; }
 .nobt td { color: var(--muted); font-weight: 500; }
 summary .num.sub, .bm .sub { color: color-mix(in srgb, var(--ink) 78%, var(--muted)); }
+@media (max-width: 40rem) {
+  .kpis > div:first-child:nth-last-child(odd) { grid-column: 1 / -1; }   /* numero dispari di riquadri: il primo a tutta larghezza, niente riquadri orfani */
+  .legend .chip.static { min-height: 1.75rem; padding: 0 0.55rem; font-size: 0.8125rem; }
+}
 </style>
 </head>
 <body>
@@ -1998,7 +2002,7 @@ async function drawAndRitmo() {
   $('anEsc').checked = $('inclEsc').checked;
   const C = anCtx(); C.inAnd = true;
   const sec = el('section', null, 'ansec'); sec.id = 'an-ritmo'; sec.append(el('h2', 'Ritmo dell’anno', 'ansech'));
-  box.replaceChildren(sec); scrRitmo(sec, C);
+  box.replaceChildren(sec); scrRitmo(sec, C); sec.querySelectorAll('p.hint').forEach(p => hintify(p));
 }
 
 function drawKpis(tot, present, year) {
@@ -3355,9 +3359,9 @@ function anCard(dash, title, o = {}) {
   return { s, hdr, main, body, out };
 }
 /* aiuti lunghi: resta visibile la prima frase, il resto si apre con «Come funziona» */
-function hintify(p, max = 170) {
+function hintify(p, max = 110) {
   const t = p.textContent.trim(); if (t.length <= max || p.closest('details.howto, .tt, .kpis')) return;
-  const m = /^(.{20,170}?[.:;])\s+(.{40,})$/s.exec(t); if (!m) return;
+  const m = /^(.{20,140}?[.:;])\s+(.{30,})$/s.exec(t); if (!m) return;
   const d = el('details', null, 'howto'), sm = el('summary');
   sm.append(el('span', m[1] + ' ', p.className), el('span', 'Come funziona', 'more'));
   d.append(sm, el('p', m[2], p.className));
@@ -3596,6 +3600,7 @@ function drawAnalisi() {
     if (sub && (i || parts.length > 1)) sec.append(el('h2', sub[1], 'ansech'));
     body.append(sec); fn(sec, C);
   });
+  body.querySelectorAll('p.hint').forEach(p => hintify(p));
   if (AN.sec) { const sc = AN.sec; AN.sec = null; requestAnimationFrame(() => anScrollSec(sc)); }
 }
 
@@ -3624,11 +3629,9 @@ function scrRisparmio(body, C) {
   const avg12 = w12.length ? sum(w12.map(k => gv(C.spMc, k))) / w12.length : 0, liq = patTot(kE, [3]);   // autonomia: uscite di cassa
   const per = anPer(last);
   body.append(anKpis([
-    ['Entrate, ' + per, eur0.format(E), hasPrev ? 'anno prima ' + eur0.format(Ep) : ''],
-    ['Uscite, ' + per, eur0.format(U), hasPrev ? 'anno prima ' + eur0.format(Up) : ''],
-    ['Risparmio', sgn0.format(R), (Q ? 'di cui quota capitale ' + eur0.format(Q) + (hasPrev ? ' · ' : '') : '') + (hasPrev ? 'anno prima ' + sgn0.format(Rp) : ''), R >= 0 ? 'pos' : 'neg'],
-    ['Tasso di risparmio', E > 0 ? pct0.format(R / E) : '–', hasPrev && Ep > 0 ? 'anno prima ' + pct0.format(Rp / Ep) : ''],
-    ['Mesi di autonomia', liq != null && avg12 > 0 ? (liq / avg12).toLocaleString('it-IT', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) : '–', 'soldi liquidi / spesa media mensile']
+    ['Risparmio, ' + per, sgn0.format(R), [E > 0 ? pct0.format(R / E) + ' delle entrate' : '', Q ? 'di cui quota capitale ' + eur0.format(Q) : '', hasPrev ? 'anno prima ' + sgn0.format(Rp) + (Ep > 0 ? ' (' + pct0.format(Rp / Ep) + ')' : '') : ''].filter(Boolean).join(' · '), R >= 0 ? 'pos' : 'neg'],
+    ['Entrate', eur0.format(E), hasPrev ? 'anno prima ' + eur0.format(Ep) : ''],
+    ['Uscite', eur0.format(U), hasPrev ? 'anno prima ' + eur0.format(Up) : '']
   ]));
   const dash = el('div', null, 'dash'); body.append(dash);
 
@@ -3710,8 +3713,6 @@ function scrEntrate(body, C) {
   const c3 = anCard(dash, 'Da chi arrivano le entrate, ' + Y, { sub: 'In base al nome della categoria (… Ale, … Clo).' });
   const pp = ['Ale', 'Clo', 'Comune'].map((p, i) => ({ name: p, v: sum(enY.filter(r => person(r) === p).map(r => r.imp)), cls: ['bg0', 'bg1', 'bg7'][i] })).filter(x => x.v > 0);
   donut(c3.body, null, pp, eur0.format(E), String(Y));
-  const c4 = anCard(dash, 'Composizione, ' + Y);
-  donut(c4.body, null, ser.list.map(x => ({ name: x.name, v: sum(enY.filter(r => ser.of(r) === x.key).map(r => r.imp)), cls: x.sw })).filter(x => x.v > 0).sort((a, b) => b.v - a.v), eur0.format(E), String(Y));
 
   const c5 = anCard(dash, 'Entrate per categoria e anno', { span: true });
   const cats = [...new Set(en.map(r => r.cat))].map(id => ({ id, nome: (meta.cats.find(c => c.id === id) || {}).nome || '?', tot: sum(en.filter(r => r.cat === id).map(r => r.imp)) })).sort((a, b) => b.tot - a.tot);
@@ -4171,14 +4172,15 @@ function scrCheckup(body, C) {
   const kE = Math.min(Y * 12 + last - 1, C.realEndK), w12 = range(kE - 11, kE + 1).filter(k => C.present.has(k));
   const avg12 = w12.length ? sum(w12.map(k => gv(C.spMc, k))) / w12.length : 0, liq = patTot(kE, [3]), em = liq != null && avg12 ? liq / avg12 : null;
   const sem = (v, good, warn, up) => v == null ? '' : (up ? v >= good : v <= good) ? 'pos' : (up ? v >= warn : v <= warn) ? 'warn' : 'neg';
+  const ST = { pos: '✓ in linea', warn: '! da tenere d’occhio', neg: '✕ fuori' };
   body.append(anKpis([
     ['Necessità', pct0.format(a.need / E), 'obiettivo ≤ 50% delle entrate', sem(a.need / E, 0.5, 0.6)],
     ['Desideri', pct0.format(a.want / E), 'obiettivo ≤ 30%', sem(a.want / E, 0.3, 0.4)],
     ['Risparmio', pct0.format(a.save / E), 'obiettivo ≥ 20%', sem(a.save / E, 0.2, 0.1, true)],
     ['Abitazione', pct0.format(a.casa / E), 'mutuo, utenze, tasse e manutenzione: riferimento ≤ 35%', sem(a.casa / E, 0.35, 0.45)],
     ['Fondo di emergenza', em == null ? '–' : em.toLocaleString('it-IT', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' mesi', 'obiettivo 3–6 mesi di spese', sem(em, 6, 3, true)]
-  ]));
-  body.append(el('p', 'Periodo: ' + anPer(last) + ' ' + Y + '. Verde = in linea, giallo = da tenere d’occhio, rosso = fuori dal riferimento. Sono regole pratiche molto diffuse, non obiettivi su misura. Necessità e desideri si decidono categoria per categoria, in fondo alla pagina.'
+  ].map(([l, v, sm, c]) => [l, v, (ST[c] ? ST[c] + ' · ' : '') + sm, c])));
+  body.append(el('p', 'Periodo: ' + anPer(last) + ' ' + Y + '. Sono regole pratiche molto diffuse, non obiettivi su misura. Necessità e desideri si decidono categoria per categoria, in fondo alla pagina.'
     + (AN.natEdit.size ? ' Stai vedendo anche ' + AN.natEdit.size + (AN.natEdit.size === 1 ? ' modifica non salvata.' : ' modifiche non salvate.') : ''), 'hint'));
   const dash = el('div', null, 'dash'); body.append(dash);
   const ys = [...C.dataYears].reverse(), all = ys.map(y => yr(y, C.lastOf(y)));
