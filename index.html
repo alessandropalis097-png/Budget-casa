@@ -735,6 +735,7 @@ ul.list li.tapli::after, .mvhead::after { content: ""; position: absolute; right
 #andRitmo:not(:empty) { margin-top: 2.25rem; padding-top: 1.25rem; border-top: 1px solid var(--line); }
 .ansech { font-size: 1.15rem; margin: 0 0 0.75rem; }
 .anhead .anav { margin-bottom: 0.25rem; }
+.nobt td { color: var(--muted); font-weight: 500; }
 </style>
 </head>
 <body>
@@ -2671,6 +2672,24 @@ function catCalc(c) {
   return { id: c.id, nome: c.nome, mesi, sp: sMesi, tot: bud, spent: spentAll, auto, model, warn, forecast, over: forecast - bud };
 }
 
+/* previsione di fine anno delle uscite: un solo calcolo, quello della scheda Budget, rifatto sui dati delle analisi */
+function yearForecast(Y) {
+  if (!AN.spReal || !AN.spReal.length) return null;
+  const keep = { voci: BU.voci, sm: BU.sm, last: BU.last, mod: BU.mod, uid: BU.uid };
+  try {
+    BU.voci = AN.voci.filter(v => v.anno === Y).map(mkVoce);
+    BU.sm = new Map();
+    AN.spReal.filter(r => r.anno === Y && !r.esc && !r.capq && r.k <= AN.realEnd).forEach(r => { if (!BU.sm.has(r.cat)) BU.sm.set(r.cat, Array(12).fill(0)); BU.sm.get(r.cat)[r.mese - 1] += r.imp; });
+    const ks = AN.saldi && AN.saldi.length ? Math.max(...AN.saldi.map(r => r.anno * 12 + r.mese - 1)) : null;
+    const ms = AN.spReal.filter(r => r.anno === Y).map(r => r.mese), maxY = Math.max(...AN.spReal.map(r => r.anno));
+    BU.last = ks == null ? (Y < maxY ? 12 : (ms.length ? Math.max(...ms) : 0)) : Math.max(0, Math.min(12, ks - Y * 12 + 1));
+    BU.mod = AN.mod || new Map();
+    const uscite = new Set(meta.macros.filter(m => m.tipo === 'uscita').map(m => m.id));
+    const cs = meta.cats.filter(c => uscite.has(c.macro_id)).map(catCalc);
+    return { tot: sum(cs.map(c => c.forecast)), bud: sum(cs.map(c => c.tot)), fcB: sum(cs.filter(c => c.tot > 0.004).map(c => c.forecast)), last: BU.last };
+  } finally { Object.assign(BU, keep); }
+}
+
 /* editor: macro-categorie → categorie → voci */
 function renderBudget() {
   const box = $('buEditor'); box.replaceChildren();
@@ -2800,15 +2819,15 @@ function refreshBudget() {
     $('bkBud').textContent = eur0.format(inc); $('bkPrev').textContent = eur0.format(A.tot);
     const m = inc - A.tot; $('bkDelta').textContent = sgn0.format(m); $('bkDeltaP').textContent = inc > 0 ? pct0.format(m / inc) + ' delle entrate' : '';
   } else {
-    $('bkBud').textContent = eur0.format(A.tot); $('bkPrev').textContent = eur0.format(A.fcB);
-    $('bkL2').textContent = 'Previsione sulle voci a budget';
+    $('bkBud').textContent = eur0.format(A.tot); $('bkPrev').textContent = eur0.format(A.forecast);
+    $('bkL2').textContent = 'Previsione di fine anno';
     const d = A.fcB - A.tot;
     $('bkL3').textContent = 'Scostamento sulle voci a budget';
     $('bkDelta').textContent = (d > 0.5 ? '+' : d < -0.5 ? '−' : '') + eur0.format(Math.abs(d)).replace('-', '');
     $('bkDelta').className = d > 0.5 ? 'neg' : d < -0.5 ? 'pos' : '';
     $('bkDeltaP').textContent = A.tot > 0 ? pct.format(A.fcB / A.tot - 1) + ' sul budget' : '';
-    $('bkPrevP').textContent = A.nob > 0.5 ? 'più ' + eur0.format(A.nob) + ' in categorie senza budget (totale ' + eur0.format(A.forecast) + ')' : '';
-    $('buPlanSum').textContent = 'Budget dell’anno ' + eur0.format(A.tot) + ' · previsione sulle voci a budget ' + eur0.format(A.fcB) + '.';
+    $('bkPrevP').textContent = A.nob > 0.5 ? eur0.format(A.fcB) + ' nelle categorie a budget, ' + eur0.format(A.nob) + ' nelle altre' : 'tutte le uscite';
+    $('buPlanSum').textContent = 'Budget dell’anno ' + eur0.format(A.tot) + ' · previsione di fine anno ' + eur0.format(A.forecast) + ' (' + eur0.format(A.fcB) + ' nelle categorie a budget).';
   }
   BU.catsE.forEach(c => {
     const t = document.querySelector('[data-cat-total="' + c.id + '"]'), reg = sum(BU.smE.get(c.id) || []);
@@ -2843,7 +2862,11 @@ function drawBudgetSummary(A) {
     const dc = el('td', nob ? 'senza budget' : d > 0.5 ? '+' + num0.format(d) : (d < -0.5 ? '−' + num0.format(-d) : '–')); if (nob) dc.className = 'nob'; else if (d > 0.5) dc.className = 'neg';
     tr.append(first, mc, el('td', n0(b)), el('td', n0(sp)), el('td', n0(f)), dc); return tr;
   };
-  body.append(row('Totale', '', A.tot, A.spent, A.forecast, 'tot', false, A.fcB));
+  const cB = A.macros.flatMap(m => m.cats).filter(c => c.tot > 0.004), spB = sum(cB.map(c => c.spent));
+  body.append(row('Totale a budget', '', A.tot, spB, A.fcB, 'tot', false));
+  if (A.nob > 0.5) body.append(row('Senza budget', '', 0, A.spent - spB, A.nob, 'tot nobt', false));
+  body.append(row('Tutte le uscite', '', A.tot, A.spent, A.forecast, 'tot', false, A.fcB));
+  [2, 5].forEach(i => { body.lastChild.children[i].textContent = ''; body.lastChild.children[i].className = ''; });
   A.macros.filter(m => m.cats.length).forEach(m => {
     const open = BU.expSum.has(m.id), b = el('button', mt(m.nome), 'mbtn');
     b.type = 'button'; b.setAttribute('aria-expanded', open);
@@ -3078,7 +3101,8 @@ function drawBudgetOver(A) {
     add(totB, b); add(totS, s); add(totSB, sB);
     return { m, cats, b, s, sB };
   }).filter(x => x.cats.length);
-  body.append(rowOf('Totale', totB, totS, 'tot', totSB));
+  body.append(rowOf('Totale a budget', totB, totSB, 'tot'));
+  if (totS.some((x, i) => x - totSB[i] > 0.5)) body.append(rowOf('Senza budget', Array(12).fill(0), totS.map((x, i) => x - totSB[i]), 'tot nobt'));
   ms.forEach(({ m, cats, b, s, sB }) => {
     const open = BU.expOv.has(m.id), btn = el('button', mt(m.nome), 'mbtn'), col = macroCol(m.nome);
     btn.type = 'button'; btn.setAttribute('aria-expanded', open);
@@ -3170,19 +3194,21 @@ async function loadAnalisi(dataOnly) {
   say($('anMsg'), 'Caricamento…');
   try {
     const cols = 'id,anno,mese,categoria_id,importo,conto_id,nota,da_escludere';
-    const [sp, en, tr, sa, vo, co, na, dbt, dev] = await Promise.all([
+    const [sp, en, tr, sa, vo, co, na, dbt, dev, mo] = await Promise.all([
       fetchAll('spese', cols), fetchAll('entrate', cols),
       fetchAll('trasferimenti', 'id,anno,mese,conto_da_id,conto_a_id,importo,nota'), fetchSaldi(),
       db.from('budget_voci').select('anno,categoria_id,nome,importo,modalita,mesi'),
       db.from('conti').select('id,nome,grado_liquidita').order('nome'),
       db.from('categorie').select('id,natura'),
-      db.from('debiti').select('*'), db.from('debiti_eventi').select('*')
+      db.from('debiti').select('*'), db.from('debiti_eventi').select('*'),
+      db.from('budget_modelli').select('categoria_id,modello')
     ]);
     if (co.error) throw co.error;
     AN.spReal = sp.map(anEnrich); AN.enReal = en.map(anEnrich);
     AN.tr = tr.map(r => ({ anno: r.anno, mese: r.mese, k: r.anno * 12 + r.mese - 1, imp: Number(r.importo), da: r.conto_da_id, a: r.conto_a_id }));
     AN.saldi = sa; AN.pat = sa.length ? buildPat(sa) : null;
     AN.voci = vo.error ? [] : vo.data;
+    AN.mod = new Map((mo.error || !mo.data ? [] : mo.data).map(r => [r.categoria_id, r.modello]));
     AN.natOk = !na.error;
     AN.debiti = dbt.error ? [] : dbt.data; AN.debEv = dev.error ? [] : dev.data;
     AN.nat = new Map((na.error ? [] : na.data).filter(r => r.natura).map(r => [r.id, r.natura]));
@@ -3694,24 +3720,26 @@ function scrRitmo(body, C) {
   const spentR = lastR ? cY[lastR - 1] : 0, avg = lastR ? spentR / lastR : 0, proj = withBud ? cY[11] : spentR + avg * (12 - lastR), spent = cY[last - 1];
   const projL = withBud || !lastR ? range(0, 12).map(() => null) : range(0, 12).map(m => m < lastR - 1 ? null : spentR + avg * (m - lastR + 1));
   const prevSame = yrs.length > 1 && lastR ? cs[1][lastR - 1] : null;
-  const fine = lastR >= 12 ? spentR : proj;
+  const FC = lastR >= 1 && lastR < 12 && !withBud ? yearForecast(Y) : null;
+  const fine = lastR >= 12 ? spentR : FC ? FC.tot : proj;
+  if (FC) range(lastR - 1, 12).forEach(m => { projL[m] = spentR + (FC.tot - spentR) * (m - lastR + 1) / (12 - lastR); });
   body.append(anKpis([
     ['Speso, ' + (lastR ? anPer(lastR) : 'finora'), eur0.format(spentR), prevSame != null ? 'anno prima ' + eur0.format(prevSame) + ' (' + deltaPct(spentR, prevSame) + ')' : (lastR ? '' : 'ancora nessuna spesa registrata')],
     ['Media al mese', lastR ? eur0.format(avg) : eur0.format(cY[11] / 12), lastR ? (prevSame != null ? 'anno prima ' + eur0.format(prevSame / lastR) : '') : 'dal budget'],
-    [lastR >= 12 ? 'Totale dell’anno' : withBud ? 'Previsione di fine anno' : 'Al ritmo attuale, fine anno', eur0.format(fine), lastR >= 12 ? 'anno chiuso' : withBud ? (lastR ? 'reale fino a ' + MESI[lastR - 1].toLowerCase() + ', poi budget' : 'tutto dal budget') : 'media dei mesi chiusi × 12, senza le voci in calendario che il Budget conta'],
+    [lastR >= 12 ? 'Totale dell’anno' : 'Previsione di fine anno', eur0.format(fine), lastR >= 12 ? 'anno chiuso' : FC ? 'come nella scheda Budget' : withBud ? (lastR ? 'reale fino a ' + MESI[lastR - 1].toLowerCase() + ', poi budget' : 'tutto dal budget') : 'media dei mesi chiusi × 12, senza le voci in calendario che il Budget conta'],
     ['Budget annuale', hasBud ? eur0.format(sum(bud)) : '–', hasBud && lastR ? 'categorie a budget: speso ' + eur0.format(cB[lastR - 1]) + ' su ' + eur0.format(bCum[lastR - 1]) + ' previsti finora (' + sgn0.format(cB[lastR - 1] - bCum[lastR - 1]) + ')' : hasBud ? 'budget dell’anno' : 'nessuna voce di budget', '']
   ].filter((_, i) => !C.inAnd || i >= 2)));
   const dash = el('div', null, 'dash'); body.append(dash);
-  const c1 = anCard(dash, 'Spesa cumulata da inizio anno', { span: true, readout: true, note: 'Il budget si confronta con la spesa delle sole categorie che hanno una voce di budget, come nella scheda Budget. La proiezione prosegue con la media dei mesi chiusi.' });
+  const c1 = anCard(dash, 'Spesa cumulata da inizio anno', { span: true, readout: true, note: 'Il budget si confronta con la spesa delle sole categorie che hanno una voce di budget, come nella scheda Budget. La linea della previsione arriva al numero della scheda Budget.' });
   const leg = yrs.map((y, i) => ({ name: String(y), sw: 'sw' + i }));
   if (hasBud) leg.push({ name: 'Spesa nelle categorie a budget', sw: 'bg4' }, { name: 'Budget ' + Y, sw: 'bg4', line: true });
-  if (projL.some(v => v != null)) leg.push({ name: 'Proiezione', sw: 'sw0', line: true });
+  if (projL.some(v => v != null)) leg.push({ name: 'Previsione', sw: 'sw0', line: true });
   c1.hdr.append(anLegend(leg));
   const series = yrs.map((y, i) => ({ cls: 'ln' + i, mk: 'mk' + i, vals: cs[i], r: i ? 2.2 : 3 }));
   if (hasBud) series.push({ cls: 'lnC', vals: cB }, { cls: 'lnB', vals: bCum });
   if (projL.some(v => v != null)) series.push({ cls: 'lnP', vals: projL });
   linesChart(c1.body, { H: 250, labels: MESI_BREVI.map(m => m[0]), series, out: c1.out,
-    tip: m => MESI[m] + ': ' + yrs.map((y, i) => y + ' ' + (cs[i][m] == null ? '–' : eur0.format(cs[i][m]))).join(' · ') + (hasBud ? ' · categorie a budget ' + (cB[m] == null ? '–' : eur0.format(cB[m])) + ' · budget ' + eur0.format(bCum[m]) : '') + (projL[m] != null && m >= last ? ' · proiezione ' + eur0.format(projL[m]) : '') });
+    tip: m => MESI[m] + ': ' + yrs.map((y, i) => y + ' ' + (cs[i][m] == null ? '–' : eur0.format(cs[i][m]))).join(' · ') + (hasBud ? ' · categorie a budget ' + (cB[m] == null ? '–' : eur0.format(cB[m])) + ' · budget ' + eur0.format(bCum[m]) : '') + (projL[m] != null && m >= last ? ' · previsione ' + eur0.format(projL[m]) : '') });
 
   const c2 = anCard(dash, 'Per macro-categoria: ' + Y + ' contro ' + (Y - 1), { span: true, sub: 'Spesa cumulata da inizio anno; linea tratteggiata = anno prima, stesso periodo. Percentuale = variazione sullo stesso periodo.' });
   const grid = el('div', null, 'mini'); c2.body.append(grid);
@@ -4300,7 +4328,7 @@ function scrCassa(body, C) {
   body.append(anKpis([
     ['Entrate attese ' + Y, eur0.format(E), (last ? 'registrate fino a ' + MESI[last - 1].toLowerCase() + ', poi ' : '') + (metodo === 'bud' ? 'dal budget' : 'stimate')],
     ['Uscite a budget', eur0.format(B), spPrev ? 'il budget copre il ' + pct0.format(B / spPrev) + ' della spesa ' + (Y - 1) : ''],
-    ['Margine dell’anno', sgn0.format(E - B), E ? pct0.format((E - B) / E) + ' delle entrate' : '', E >= B ? 'pos' : 'neg'],
+    ...(() => { const F = yearForecast(Y), U = F ? F.tot : B; return [['Margine previsto dell’anno', sgn0.format(E - U), (E ? pct0.format((E - U) / E) + ' delle entrate · ' : '') + 'entrate attese − ' + (F ? 'previsione di fine anno ' + eur0.format(U) : 'uscite a budget'), E >= U ? 'pos' : 'neg']]; })(),
     ['Mesi con budget oltre le entrate', String(deficit.length), deficit.map(m => MESI_BREVI[m]).join(', ') || 'nessuno', deficit.length ? 'neg' : 'pos'],
     ['Mese più pesante', MESI[worst], Number.isFinite(ratio[worst]) ? 'budget = ' + pct0.format(ratio[worst]) + ' delle entrate' : 'nessuna entrata attesa'],
     ['Liquidità più bassa', known.length ? eur0.format(minC) : '–', known.length ? 'a fine ' + MESI[minM].toLowerCase() + (real[minM] != null ? ' (reale)' : ' (prevista)') : 'mancano i saldi', minC < 0 ? 'neg' : '']
