@@ -2679,7 +2679,7 @@ function yearForecast(Y) {
   try {
     BU.voci = AN.voci.filter(v => v.anno === Y).map(mkVoce);
     BU.sm = new Map();
-    AN.spReal.filter(r => r.anno === Y && !r.esc && !r.capq && r.k <= AN.realEnd).forEach(r => { if (!BU.sm.has(r.cat)) BU.sm.set(r.cat, Array(12).fill(0)); BU.sm.get(r.cat)[r.mese - 1] += r.imp; });
+    AN.spReal.filter(r => r.anno === Y && !r.esc && !r.capq).forEach(r => { if (!BU.sm.has(r.cat)) BU.sm.set(r.cat, Array(12).fill(0)); BU.sm.get(r.cat)[r.mese - 1] += r.imp; });
     const ks = AN.saldi && AN.saldi.length ? Math.max(...AN.saldi.map(r => r.anno * 12 + r.mese - 1)) : null;
     const ms = AN.spReal.filter(r => r.anno === Y).map(r => r.mese), maxY = Math.max(...AN.spReal.map(r => r.anno));
     BU.last = ks == null ? (Y < maxY ? 12 : (ms.length ? Math.max(...ms) : 0)) : Math.max(0, Math.min(12, ks - Y * 12 + 1));
