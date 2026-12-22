@@ -810,6 +810,36 @@ button.chip[aria-pressed=false] i { background: transparent !important; }
 .sgrid > .num.sub { grid-column: 2; grid-row: 2; text-align: right; font-size: 0.8125rem; }
 tbody tr td.ov-cum.zero { color: var(--muted); }
 #anBody td:first-child { padding-left: 0.5rem; }
+.brief { border: 1px solid var(--line); border-radius: 0.75rem; background: var(--surface); padding: 0.9rem 1rem 0.5rem; margin: 0.25rem 0 1rem; }
+.brief h3 { margin: 0 0 0.5rem; font-size: 1.05rem; }
+.brow { display: grid; grid-template-columns: 1fr auto; column-gap: 0.75rem; padding: 0.55rem 0; border-top: 1px solid var(--line); }
+.brow:first-of-type { border-top: 0; }
+.brow > span { color: var(--muted); } .brow > strong { font-size: 1.15rem; font-variant-numeric: tabular-nums; text-align: right; }
+.brow > strong.pos { color: var(--ok); } .brow > strong.neg { color: var(--danger); }
+.brow > small { grid-column: 1 / -1; margin-top: 0.1rem; }
+details.altri { margin: 0.75rem 0 0.5rem; }
+details.altri > .dash { margin-top: 0.75rem; }
+.sgtot { display: flex; flex-wrap: wrap; gap: 0.25rem 0.75rem; align-items: baseline; justify-content: flex-end; padding: 0.25rem 0 0.75rem; border-bottom: 1px solid var(--line); }
+.sgtot > span { color: var(--muted); margin-right: auto; }
+.andebar { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; margin: 0 0 0.75rem; }
+.andego { margin: 0 0 1rem; }
+@media (pointer: coarse) { .checks .check, #gRows label { min-height: 2.75rem; } }
+.ddp input[type=checkbox], .check input[type=checkbox] { flex-shrink: 0; }
+tbody tr td.ov-cum.zero { color: var(--ink); opacity: 0.7; }
+/* disclosure uniforme: stesso segno (freccia) per tutti i pannelli che si aprono */
+details.anopts > summary, details.altri > summary, details.cfold > summary, details.paste > summary, details.natbox > summary, details.filt > summary, details.cdsec > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; font-weight: 600; color: var(--accent); }
+details.anopts > summary::-webkit-details-marker, details.altri > summary::-webkit-details-marker, details.cfold > summary::-webkit-details-marker, details.paste > summary::-webkit-details-marker, details.natbox > summary::-webkit-details-marker, details.filt > summary::-webkit-details-marker, details.cdsec > summary::-webkit-details-marker { display: none; }
+details.anopts > summary::before, details.altri > summary::before, details.cfold > summary::before, details.paste > summary::before, details.natbox > summary::before, details.filt > summary::before, details.cdsec > summary::before { content: ""; width: 0.45rem; height: 0.45rem; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(-45deg); transition: transform .15s; flex: none; margin-right: 0.15rem; }
+details[open].anopts > summary::before, details[open].altri > summary::before, details[open].cfold > summary::before, details[open].paste > summary::before, details[open].natbox > summary::before, details[open].filt > summary::before, details[open].cdsec > summary::before { transform: rotate(45deg); }
+@media (prefers-reduced-motion: reduce) { details > summary::before { transition: none !important; } }
+/* tabelle sul telefono: colonna stretta, il colore della macro come striscia */
+@media (max-width: 40rem) {
+  th:first-child, td:first-child { min-width: 7.5rem; max-width: 7.5rem; white-space: normal; overflow-wrap: anywhere; text-overflow: clip; font-size: 0.875rem; line-height: 1.2; }
+  #viewBudget th:first-child, #viewBudget td:first-child { min-width: 7.5rem; max-width: 7.5rem; }
+  tr.mrow td:first-child { background: var(--surface); color: var(--ink); box-shadow: inset 5px 0 0 var(--mc); padding-left: 0.75rem; }
+  tr.mrow td:first-child .mbtn { color: var(--ink); }
+}
+.brow > strong.txt { grid-column: 1 / -1; text-align: left; font-size: 1.05rem; margin-top: 0.15rem; }
 </style>
 </head>
 <body>
@@ -953,10 +983,11 @@ tbody tr td.ov-cum.zero { color: var(--muted); }
 
     <div id="viewAndamento" hidden>
       <h2 class="sr-only">Andamento delle spese</h2>
-      <div class="seg switch" role="group" aria-label="Uscite o entrate">
+      <div class="seg switch" role="group" aria-label="Uscite o entrate" hidden>
         <button type="button" id="andU" aria-pressed="true">Uscite</button>
         <button type="button" id="andE" aria-pressed="false">Entrate</button>
       </div>
+      <p class="andebar" id="andEbar" hidden><strong>Andamento delle entrate</strong> <button type="button" class="link" id="andBack">Torna alle spese</button></p>
       <div class="bar">
         <label class="ctl y"><span>Anno</span><select id="annoSel"></select></label>
         <i class="brk"></i>
@@ -986,6 +1017,9 @@ tbody tr td.ov-cum.zero { color: var(--muted); }
           <div><h3>Mese su mese, ultimi 3 anni</h3><div class="legend" id="momLegend"></div></div>
           <div><svg class="fluid" id="cMoM" viewBox="0 0 360 210" role="img" aria-label="Confronto mese su mese degli ultimi tre anni"></svg></div>
         </section>
+      </div>
+      <details class="altri" id="andAltri"><summary>Altri grafici (3)</summary>
+      <div class="dash">
         <section class="card st">
           <div><h3 id="donutTitle">Composizione</h3></div>
           <div><div class="donutwrap"><svg id="cDonut" viewBox="0 0 200 200" role="img" aria-label="Composizione della spesa"></svg><ul class="dlist" id="donutList"></ul></div></div>
@@ -1000,6 +1034,7 @@ tbody tr td.ov-cum.zero { color: var(--muted); }
           <p class="hint">La media conta solo i mesi chiusi, cioè con i saldi. L’anno con asterisco non è completo: la media è sui suoi mesi chiusi, il totale comprende anche quanto è già registrato nei mesi aperti.</p></div>
         </section>
       </div>
+      </details>
 
       <h2>Dettaglio per macro-categoria e categoria</h2>
       <div class="tablewrap"><table id="tbl"></table></div>
@@ -1040,7 +1075,7 @@ tbody tr td.ov-cum.zero { color: var(--muted); }
       <h2>Saldi per conto, ultimi 12 mesi</h2>
       <div class="tablewrap"><table id="patTbl"></table></div>
       <details class="cdsec" id="cdSec"><summary><span>Casa e debiti</span><small id="cdSum"></small></summary><div id="cdBody"></div></details>
-      <p class="hint">Importi in euro: somma dei saldi registrati per ciascun conto a fine mese. “g” indica il grado di liquidità.</p>
+      <p class="hint">Importi in euro: somma dei saldi registrati per ciascun conto a fine mese, con il suo grado di liquidità.</p>
     </div>
 
     <div id="viewBudget" hidden>
@@ -1067,7 +1102,7 @@ tbody tr td.ov-cum.zero { color: var(--muted); }
         <div><span id="bkL3">Scostamento</span><strong id="bkDelta">–</strong><small id="bkDeltaP"></small></div>
       </div>
       <div id="buUscOnly">
-      <h2>Previsione di fine anno</h2>
+      <h2>Previsione per categoria</h2>
       <p class="hint" id="buInfo"></p>
       <div class="tablewrap"><table id="buSum"></table></div>
       <p class="hint">Tocca una macro-categoria per vedere le categorie. Scostamento = previsione meno budget, solo dove un budget c’è: le categorie senza budget sono segnate a parte.</p>
@@ -1387,9 +1422,9 @@ function renderChips() {
 function catSetup() {
   const pool = catPool(), f = FREQ[tipo], L = ultimi(tipo), has = id => pool.some(c => c.id === +id);
   const cur = $('categoria').value && has($('categoria').value) ? $('categoria').value : null;
-  setCat(cur || (has(L.cat) ? L.cat : f && f.cats.find(has)) || (pool[0] && pool[0].id));
+  setCat(cur || '');   // all’apertura nessuna categoria: si sceglie ogni volta (niente spese salvate per sbaglio sulla prima)
   renderChips();
-  loadFreq(tipo).then(() => { if (!$('categoria').value || (!cur && !has(L.cat))) setCat((FREQ[tipo] && FREQ[tipo].cats.find(has)) || $('categoria').value); renderChips(); if (!cur && !L.conto) setConto($('conto'), null); });
+  loadFreq(tipo).then(() => { renderChips(); if (!cur && !L.conto) setConto($('conto'), null); });
 }
 let catAct = -1;
 function closeCatList() { $('catList').hidden = true; $('catQ').setAttribute('aria-expanded', 'false'); $('catQ').removeAttribute('aria-activedescendant'); catAct = -1; }
@@ -1782,6 +1817,9 @@ const num0 = new Intl.NumberFormat('it-IT', { maximumFractionDigits: 0, useGroup
 const eur0 = new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0, useGrouping: 'always' });
 const pct = new Intl.NumberFormat('it-IT', { style: 'percent', maximumFractionDigits: 0, signDisplay: 'always' });
 const pct0 = new Intl.NumberFormat('it-IT', { style: 'percent', maximumFractionDigits: 0 });
+/* segno meno tipografico (−) in tutti i numeri mostrati */
+const withMinus = f => { const g = f.format.bind(f); f.format = v => g(v).replace(/-/g, '−'); return f; };
+[num0, eur0, pct, pct0].forEach(withMinus);
 const NS = 'http://www.w3.org/2000/svg';
 const sv = (name, attrs, text) => {
   const e = document.createElementNS(NS, name);
@@ -1808,10 +1846,12 @@ function setAndSide(side) {
   const E = side === 'entrata';
   $('inclEscT').textContent = E ? 'Includi anche le entrate fuori dai totali' : 'Includi anche le spese fuori dai totali';
   $('kTotL').textContent = E ? 'Totale entrate' : 'Totale spese';
+  $('andEbar').hidden = !E;
   loadAndamento();
 }
 $('andU').addEventListener('click', () => setAndSide('uscita'));
 $('andE').addEventListener('click', () => setAndSide('entrata'));
+$('andBack').addEventListener('click', () => setAndSide('uscita'));
 const expanded = new Set();
 let andAgg = null;
 const sum = arr => arr.reduce((a, b) => a + b, 0);
@@ -1863,7 +1903,7 @@ function drawAnNav() {
 }
 function goAn(id, sec) {
   AN.screen = id; AN.sec = sec || null;
-  if (id === 'and') { setView('and'); if (sec) setTimeout(() => anScrollSec(sec), 900); return; }
+  if (id === 'and') { if (S.side === 'entrata') setAndSide('uscita'); setView('and'); if (sec) setTimeout(() => anScrollSec(sec), 900); return; }
   if ($('viewAnalisi').hidden) { setView('ana'); return; }
   drawAnNav(); renderAnalisi(true); pushRoute('ana'); if (sec) anScrollSec(sec);
 }
@@ -2634,6 +2674,7 @@ function drawSankey(items, total) {
 
 function drawPatTable(M, k) {
   const t = $('patTbl'); t.replaceChildren();
+  requestAnimationFrame(() => { const w = t.closest('.tablewrap'); if (w) w.scrollLeft = w.scrollWidth; });   // si parte dal mese più recente
   const ks = []; for (let i = 11; i >= 0; i--) ks.push(k - i);
   const head = el('tr'); head.append(el('th', 'Conto'), ...ks.map(x => el('th', MESI_BREVI[x % 12] + (x % 12 === 0 || x === ks[0] ? ' ' + String(Math.floor(x / 12)).slice(2) : ''))));
   const thead = el('thead'); thead.append(head); t.append(thead);
@@ -2900,18 +2941,17 @@ function refreshBudget() {
   $('bkBudP').textContent = E ? 'registrate finora ' + eur0.format(incReg) : '';
   $('bkPrevP').textContent = '';
   if (E) {
-    $('bkBud').textContent = eur0.format(inc); $('bkPrev').textContent = eur0.format(A.tot);
+    $('bkBud').textContent = eur0.format(inc); $('bkBud').className = ''; $('bkPrev').textContent = eur0.format(A.tot);
     const m = inc - A.tot; $('bkDelta').textContent = sgn0.format(m); $('bkDeltaP').textContent = inc > 0 ? pct0.format(m / inc) + ' delle entrate' : '';
   } else {
-    $('bkL1').textContent = 'Previsione sulle voci a budget'; $('bkBud').textContent = eur0.format(A.fcB);
-    $('bkBudP').textContent = 'su un budget di ' + eur0.format(A.tot);
-    $('bkPrev').textContent = eur0.format(A.forecast);
-    $('bkL2').textContent = 'Previsione di fine anno';
-    const d = A.fcB - A.tot;
-    $('bkL3').textContent = 'Scostamento';
-    $('bkDelta').textContent = (d > 0.5 ? '+' : d < -0.5 ? '−' : '') + eur0.format(Math.abs(d)).replace('-', '');
-    $('bkDelta').className = d > 0.5 ? 'neg' : d < -0.5 ? 'pos' : '';
-    $('bkDeltaP').textContent = A.tot > 0 ? pct.format(A.fcB / A.tot - 1) + ' sul budget' : '';
+    const d = A.fcB - A.tot;   // in testa la risposta a «siamo in linea?»: lo scostamento sulle categorie a budget
+    $('bkL1').textContent = 'Scostamento dal budget';
+    $('bkBud').textContent = (d > 0.5 ? '+' : d < -0.5 ? '−' : '') + eur0.format(Math.abs(d)).replace(/[-−]/, '');
+    $('bkBud').className = d > 0.5 ? 'neg' : d < -0.5 ? 'pos' : '';
+    $('bkBudP').textContent = (A.tot > 0 ? pct.format(A.fcB / A.tot - 1) + ' · ' : '') + 'previsti ' + eur0.format(A.fcB) + ' su ' + eur0.format(A.tot) + ' di budget';
+    $('bkL2').textContent = 'Previsione di fine anno'; $('bkPrev').textContent = eur0.format(A.forecast);
+    $('bkL3').textContent = 'Budget dell’anno'; $('bkDelta').textContent = eur0.format(A.tot); $('bkDelta').className = '';
+    $('bkDeltaP').textContent = 'solo le categorie con una voce';
     $('bkPrevP').textContent = A.nob > 0.5 ? 'tutte le uscite, di cui ' + eur0.format(A.nob) + ' senza budget' : 'tutte le uscite';
     $('buPlanSum').textContent = 'Budget dell’anno ' + eur0.format(A.tot) + ' · previsione di fine anno ' + eur0.format(A.forecast) + ' (' + eur0.format(A.fcB) + ' nelle categorie a budget).';
   }
@@ -3098,7 +3138,7 @@ function inlineRow(c, col) {
 function scrollToMonth(t) {
   const w = t && t.closest('.tablewrap'); if (!w || w.scrollWidth <= w.clientWidth + 4 || w.dataset.scrolled) return;
   const ths = t.querySelectorAll('thead th'), m = new Date().getMonth(), th = ths[m + 1], first = ths[0];
-  if (th && first) { w.scrollLeft = Math.max(0, th.offsetLeft - first.offsetWidth - 8); w.dataset.scrolled = '1'; }
+  if (th && first) { w.scrollLeft = Math.max(0, th.offsetLeft - first.offsetWidth); w.dataset.scrolled = '1'; }
 }
 function drawBudgetMonths() {
   const t = $('buTbl'); t.replaceChildren();
@@ -3253,7 +3293,7 @@ const AN_SCREENS = [['and', 'Andamento'], ['risp', 'Risparmio'], ['flussi', 'Flu
 /* sezioni dentro le schermate: [id, nome, schermata] (le vecchie schermate, ora raccolte) */
 const AN_SUB = [['check', 'Check-up', 'risp'], ['cassa', 'Entrate e budget', 'entr'], ['ritmo', 'Ritmo dell’anno', 'and'], ['var', 'Variazioni', 'dett'], ['stag', 'Stagionalità', 'dett'], ['conc', 'Concentrazione', 'dett']];
 const kf = v => (v < -0.5 ? '−' : '') + kfmt(Math.abs(v));
-const sgn0 = new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0, useGrouping: 'always', signDisplay: 'exceptZero' });
+const sgn0 = withMinus(new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0, useGrouping: 'always', signDisplay: 'exceptZero' }));
 const pct1 = new Intl.NumberFormat('it-IT', { style: 'percent', maximumFractionDigits: 1 });
 const range = (a, b) => Array.from({ length: Math.max(0, b - a) }, (_, i) => a + i);
 const sumBy = (rows, key) => { const m = new Map(); rows.forEach(r => { const k = key(r); m.set(k, (m.get(k) || 0) + r.imp); }); return m; };
@@ -3438,7 +3478,7 @@ function anCard(dash, title, o = {}) {
 /* aiuti lunghi: resta visibile la prima frase, il resto si apre con «Come funziona» */
 function hintify(p, max = 110) {
   const t = p.textContent.trim(); if (t.length <= max || p.closest('details.howto, .tt, .kpis')) return;
-  const m = /^(.{20,140}?[.:;])\s+(.{30,})$/s.exec(t); if (!m) return;
+  const m = /^(.{20,160}?[.!?])\s+(.{30,})$/s.exec(t); if (!m) return;
   const d = el('details', null, 'howto'), sm = el('summary');
   sm.append(el('span', m[1] + ' ', p.className), el('span', 'Come funziona', 'more'));
   d.append(sm, el('p', m[2], p.className));
@@ -3460,6 +3500,7 @@ function anLegend(items) {
     const c = el('span', null, 'chip static'), i = el('i');
     if (it.col) { i.className = 'mcb'; i.style.setProperty('--mc', it.col); } else i.className = it.sw;
     if (it.line) { i.style.height = '3px'; i.style.borderRadius = '2px'; }
+    if (it.dash) { i.style.height = '3px'; i.style.background = 'repeating-linear-gradient(90deg, ' + it.dash + ' 0 4px, transparent 4px 7px)'; }
     c.append(i, document.createTextNode(mt(it.name))); d.append(c);
   });
   return d;
@@ -3526,9 +3567,9 @@ function barsChart(host, o) {
       const v = o.vlab(i);
       if (v) s.append(sv('text', { x: L + i * bw + bw / 2, y: y(Math.max(0, o.stacked ? p : Math.max(...ser.map(x => x.vals[i] || 0)))) - 4, 'text-anchor': 'middle', class: 'vlab' }, v));
     }
-    const lab = o.labels[i];
-    if (lab.t && (i % every === 0 || lab.force)) s.append(sv('text', { x: L + i * bw + bw / 2, y: H - (lab.s !== undefined || B > 20 ? 16 : 6), 'text-anchor': 'middle', class: 'ax-text' }, lab.t));
-    if (lab.s) s.append(sv('text', { x: L + i * bw + bw / 2, y: H - 3, 'text-anchor': 'middle', class: 'ax-text yr' }, lab.s));
+    const lab = o.labels[i], offJ = Math.max(0, o.labels.findIndex((l, j) => j > 0 && l.s)) % every, onGrid = ((i - offJ) % every + every) % every === 0 || lab.force;
+    if (lab.t && onGrid) s.append(sv('text', { x: L + i * bw + bw / 2, y: H - (lab.s !== undefined || B > 20 ? 16 : 6), 'text-anchor': 'middle', class: 'ax-text' }, lab.t));
+    if (lab.s && onGrid) s.append(sv('text', { x: L + i * bw + bw / 2, y: H - 3, 'text-anchor': 'middle', class: 'ax-text yr' }, lab.s));
   }
   (o.lines || []).forEach(l => {
     const x = i => L + i * bw + bw / 2;
@@ -3677,6 +3718,15 @@ function drawAnalisi() {
     if (sub && (i || parts.length > 1)) sec.append(el('h2', sub[1], 'ansech'));
     body.append(sec); fn(sec, C);
   });
+  /* in vista solo i grafici che rispondono alla domanda della schermata; gli altri sotto «Altri grafici» (nascosti, non tolti) */
+  const KEEP = { risp: 1, check: 0, flussi: 1, inv: 1, entr: 1, cassa: 1, var: 1, stag: 0, conc: 0 };
+  body.querySelectorAll('section.ansec').forEach(sec => {
+    const dash = sec.querySelector(':scope > .dash'), n = KEEP[sec.id.slice(3)] ?? 1; if (!dash) return;
+    const extra = [...dash.children].filter(c => c.matches('section.card')).slice(n); if (!extra.length) return;
+    const d = el('details', null, 'altri'), sm = el('summary', 'Altri grafici (' + extra.length + ')'), inner = el('div', null, 'dash');
+    if (document.documentElement.dataset.test) d.open = true;
+    d.append(sm, inner); inner.append(...extra); dash.after(d);
+  });
   if (AN.screen === 'risp') {   // il giudizio sintetico (Check-up) subito dopo i numeri del risparmio; i grafici del Check-up restano in fondo
     const r = $('an-risp'), c = $('an-check'), rk = r && r.querySelector(':scope > .kpis'), ck = c && c.querySelector(':scope > .kpis');
     if (rk && ck) {
@@ -3713,6 +3763,18 @@ function scrRisparmio(body, C) {
   const Ep = sum(kp.map(k => gv(enM, k))), Up = sum(kp.map(k => gv(spC, k))), Qp = sum(kp.map(cap)), Rp = Ep - Up + Qp;
   const kE = Math.min(Y * 12 + last - 1, C.realEndK), w12 = range(kE - 11, kE + 1).filter(k => C.present.has(k));
   const avg12 = w12.length ? sum(w12.map(k => gv(C.spMc, k))) / w12.length : 0, liq = patTot(kE, [3]);   // autonomia: uscite di cassa
+  /* il mese in breve: le quattro domande di ogni mese (risparmio, budget, patrimonio, dove si è speso di più) */
+  if (C.present.has(kE) && Math.floor(kE / 12) === Y) {
+    const Rm = gv(enM, kE) - gv(spC, kE) + cap(kE), F = yearForecast(Y), p1 = patTot(kE), p0 = patTot(kE - 1);
+    const byC = [...sumBy(C.sp.filter(r => r.k === kE && !r.capq), r => r.catNome).entries()].sort((a, b) => b[1] - a[1]);
+    const card = el('section', null, 'brief'); card.append(el('h3', MESI[kE % 12] + ' ' + Y + ' in breve'));
+    const row = (q, v, cls, sub) => { const d = el('div', null, 'brow'); d.append(el('span', q), el('strong', v, cls || '')); if (sub) d.append(el('small', sub, 'hint')); card.append(d); };
+    row('Abbiamo risparmiato?', sgn0.format(Rm), Rm >= 0 ? 'pos' : 'neg', gv(enM, kE) > 0 ? pct0.format(Rm / gv(enM, kE)) + ' delle entrate del mese' : '');
+    if (F && F.bud > 0.5) { const d = F.fcB - F.bud; row('Siamo in linea col budget?', Math.abs(d) < 0.5 ? 'Sì' : sgn0.format(d), d > 0.5 ? 'neg' : 'pos', d > 0.5 ? 'sforamento previsto a fine anno, sulle categorie a budget' : 'margine previsto a fine anno, sulle categorie a budget'); }
+    if (p1 != null && p0 != null) row('Come va il patrimonio?', sgn0.format(p1 - p0), p1 >= p0 ? 'pos' : 'neg', 'nel mese · totale ' + eur0.format(p1));
+    if (byC.length) row('Dove abbiamo speso di più?', byC[0][0], 'txt', eur0.format(byC[0][1]) + (byC[1] ? ' · poi ' + byC[1][0] + ' ' + eur0.format(byC[1][1]) : ''));
+    body.append(card);
+  }
   const per = anPer(last);
   body.append(anKpis([
     ['Risparmio, ' + per, sgn0.format(R), [E > 0 ? pct0.format(R / E) + ' delle entrate' : '', Q ? 'di cui quota capitale ' + eur0.format(Q) : '', hasPrev ? 'anno prima ' + sgn0.format(Rp) + (Ep > 0 ? ' (' + pct0.format(Rp / Ep) + ')' : '') : ''].filter(Boolean).join(' · '), R >= 0 ? 'pos' : 'neg'],
@@ -3777,6 +3839,11 @@ function scrEntrate(body, C) {
   const enY = en.filter(r => r.anno === Y), E = sum(enY.map(r => r.imp));
   if (!en.length) return noData(body, 'Non ci sono entrate nel database.');
   const person = r => / ale$/i.test(r.catNome) ? 'Ale' : / clo$/i.test(r.catNome) ? 'Clo' : 'Comune';
+  queueMicrotask(() => {   // l’andamento mese per mese delle entrate (per categoria) resta raggiungibile da qui
+    const go = el('button', 'Andamento mese per mese delle entrate →', 'secondary andego'); go.type = 'button';
+    go.addEventListener('click', () => { AN.screen = 'and'; setView('and'); setAndSide('entrata'); });
+    const k = body.querySelector(':scope > .kpis'); if (k) k.after(go); else body.prepend(go);
+  });
   const stip = sum(enY.filter(r => /stipend/i.test(r.macroNome)).map(r => r.imp));
   const nM = Math.max(1, C.lastOf(Y)), prevE = sum(en.filter(r => r.anno === Y - 1 && r.mese <= nM).map(r => r.imp));
   body.append(anKpis([
@@ -3842,8 +3909,8 @@ function scrRitmo(body, C) {
   const dash = el('div', null, 'dash'); body.append(dash);
   const c1 = anCard(dash, 'Spesa cumulata da inizio anno', { span: true, readout: true, note: 'Il budget si confronta con la spesa delle sole categorie che hanno una voce di budget, come nella scheda Budget. La linea della previsione arriva al numero della scheda Budget.' });
   const leg = yrs.map((y, i) => ({ name: String(y), sw: 'sw' + i }));
-  if (hasBud) leg.push({ name: 'Spesa nelle categorie a budget', sw: 'bg4' }, { name: 'Budget ' + Y, sw: 'bg4', line: true });
-  if (projL.some(v => v != null)) leg.push({ name: 'Previsione', sw: 'sw0', line: true });
+  if (hasBud) leg.push({ name: 'Spesa nelle categorie a budget', sw: 'bg4' }, { name: 'Budget ' + Y, dash: 'var(--c4)' });
+  if (projL.some(v => v != null)) leg.push({ name: 'Previsione', dash: 'var(--accent)' });
   c1.hdr.append(anLegend(leg));
   const series = yrs.map((y, i) => ({ cls: 'ln' + i, mk: 'mk' + i, vals: cs[i], r: i ? 2.2 : 3 }));
   if (hasBud) series.push({ cls: 'lnC', vals: cB }, { cls: 'lnB', vals: bCum });
@@ -5975,10 +6042,10 @@ async function bkRestore(mode, del, btn) {
   const back = () => { if (!cur) return; cur.value = cur.value.slice(0, -1); fire(); };
   const equal = () => { if (!cur) return; const r = evalExpr(cur.value); if (r === null) { disp.textContent = 'formula non valida'; return; } cur.value = fmtImporto(Math.round(r * 100) / 100); fire(); };
   let doneBtn = null;
-  const canSave = () => cur && cur.dataset.kpsave && cur.form && parseImporto(cur.value) !== null;
+  const canSave = () => cur && cur.dataset.kpsave && cur.form && parseImporto(cur.value) !== null && (typeof tipo === 'undefined' || tipo === 'trasferimenti' || !!$('categoria').value);
   const done = () => { if (!cur) return; const f = canSave() ? cur.form : null; cur.blur(); if (f) setTimeout(() => f.requestSubmit(), 0); };
   /* cosa verrà salvato: categoria, conto e mese (sono sotto il tastierino) */
-  const kpWhat = () => { if (typeof tipo === 'undefined' || !meta) return ''; const parts = []; if ($('categoria').value && tipo !== 'trasferimenti') parts.push(catInfo(+$('categoria').value).nome); const c = $('conto'); if (c.value) parts.push(c.options[c.selectedIndex].text + (tipo === 'trasferimenti' && $('conto2').value ? ' → ' + $('conto2').options[$('conto2').selectedIndex].text : '')); const d = new Date(); if (+$('mese').value !== d.getMonth() + 1 || +$('anno').value !== d.getFullYear()) parts.push(MESI_BREVI[$('mese').value - 1].toLowerCase() + ' ' + $('anno').value); return parts.join(' · '); };
+  const kpWhat = () => { if (typeof tipo === 'undefined' || !meta) return ''; const parts = []; if (tipo !== 'trasferimenti') parts.push($('categoria').value ? catInfo(+$('categoria').value).nome : 'scegli la categoria'); const c = $('conto'); if (c.value) parts.push(c.options[c.selectedIndex].text + (tipo === 'trasferimenti' && $('conto2').value ? ' → ' + $('conto2').options[$('conto2').selectedIndex].text : '')); const d = new Date(); if (+$('mese').value !== d.getMonth() + 1 || +$('anno').value !== d.getFullYear()) parts.push(MESI_BREVI[$('mese').value - 1].toLowerCase() + ' ' + $('anno').value); return parts.join(' · '); };
   disp.addEventListener('click', () => { if (cur && cur.id === 'importo') { cur.blur(); setTimeout(() => $('fCat').scrollIntoView({ block: 'center', behavior: 'smooth' }), 80); } });
   const KEYS = [['7'], ['8'], ['9'], ['÷', '/', 'op', 'diviso'], ['⌫', back, 'fn', 'cancella'],
                 ['4'], ['5'], ['6'], ['×', '*', 'op', 'per'], ['(', '(', 'op', 'apri parentesi'],
@@ -6296,7 +6363,8 @@ function gSaldi(box, rows, y, m) {
   useEst.addEventListener('click', () => { lines.forEach(l => { if (l.est != null && !String(l.importo).trim()) l.importo = fmtImporto(l.est); }); draw(); tot(); warned = false; });
   add.type = save.type = 'button';
   const tot = () => { const v = sum(lines.map(l => evalExpr(l.importo) || 0)), p = sum(lines.filter(l => String(l.importo).trim()).map(l => l.prev || 0)); sumEl.textContent = 'Totale ' + eur0.format(v) + (p ? ' (' + sgn0.format(v - p) + ' sul mese prima)' : ''); };
-  const draw = () => list.replaceChildren(...lines.map((l, i) => {
+  const draw = () => list.replaceChildren(...lines.flatMap((l, i) => {
+    const grp = l.conto_id ? lines.filter(z => z.conto_id === l.conto_id) : [l], first = grp[0] === l, lastG = grp[grp.length - 1] === l && grp.length > 1;
     const row = el('div', null, 'sline'), c = contoSelect(l.conto_id), nt = el('input'), im = el('input'), x = icoBtn('x', 'c-del');
     nt.type = 'text'; nt.placeholder = 'Nota (facoltativa)'; nt.value = l.nota; nt.setAttribute('aria-label', 'Nota');
     im.type = 'text'; im.inputMode = 'decimal'; im.value = l.importo; im.placeholder = l.orig != null ? 'resta ' + fmtImporto(l.orig) : 'Saldo €'; im.setAttribute('aria-label', 'Saldo di ' + contoNome(l.conto_id));
@@ -6305,7 +6373,9 @@ function gSaldi(box, rows, y, m) {
     c.addEventListener('change', () => { l.conto_id = +c.value; }); nt.addEventListener('input', () => { l.nota = nt.value; }); im.addEventListener('input', () => { l.importo = im.value; tot(); });
     x.addEventListener('click', () => { lines.splice(i, 1); draw(); tot(); });
     const note = el('small', null, 'hint sprev');
-    if (l.est != null) {   // stima di fine mese dai movimenti registrati
+    const gEst = grp.map(z => z.est).find(v => v != null);
+    if (grp.length > 1) { /* stima e totale sul conto, non sulla singola nota: vedi la riga del totale */ }
+    else if (l.est != null) {   // stima di fine mese dai movimenti registrati
       note.append(document.createTextNode('stima ' + eur0.format(l.est) + ' '));
       note.title = 'Ultimo saldo ' + eur0.format(l.prev) + ', movimenti registrati sul conto ' + sgn0.format(l.delta);
       const same = el('button', '= stima', 'link'); same.type = 'button'; same.setAttribute('aria-label', 'Usa la stima per ' + contoNome(l.conto_id));
@@ -6322,7 +6392,12 @@ function gSaldi(box, rows, y, m) {
     let name;
     if (l.fixed && l.conto_id) { name = el('div', null, 'sname'); name.append(el('strong', contoNome(l.conto_id))); if (l.nota) name.append(el('small', l.nota, 'hint')); }
     else { name = el('div', null, 'sname'); name.append(c, nt); }
-    row.append(name, im, x, note); return row;
+    row.append(name, im, x, note);
+    if (!lastG) return [row];
+    const gt = el('div', null, 'sgtot'), vT = sum(grp.map(z => evalExpr(z.importo) ?? (z.orig ?? 0)));
+    gt.append(el('span', 'Totale ' + contoNome(l.conto_id)), el('strong', eur0.format(vT)));
+    if (gEst != null) gt.append(el('small', 'stima ' + eur0.format(gEst), 'hint'));
+    return [row, gt];
   }));
   add.addEventListener('click', () => { lines.push({ conto_id: null, nota: '', importo: '', prev: null, fixed: false }); draw(); });
   save.addEventListener('click', async () => {
@@ -6552,6 +6627,7 @@ function initGrid() {
   setGTipo('spese');
   if (restored) say($('gMsg'), 'Ho ripristinato la bozza che non avevi ancora salvato.', 'ok');
 }
+if (document.documentElement.dataset.test) document.querySelectorAll('details.altri').forEach(d => { d.open = true; });
 </script>
 </body>
 </html>
