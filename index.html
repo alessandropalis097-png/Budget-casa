@@ -1053,11 +1053,11 @@ details[open].more > summary::before { transform: rotate(45deg); }
         <button type="button" id="andU" aria-pressed="true">Uscite</button>
         <button type="button" id="andE" aria-pressed="false">Entrate</button>
       </div>
-      <p class="andebar" id="andEbar" hidden><strong>Andamento delle entrate</strong> <button type="button" class="link" id="andBack">Torna alle spese</button></p>
+      <p class="andebar" id="andEbar" hidden><button type="button" class="link" id="andBack">‹ Entrate</button> <strong>Andamento delle entrate</strong></p>
       <div class="bar">
         <label class="ctl y"><span>Anno</span><select id="annoSel"></select></label>
       </div>
-      <details class="anopts" id="andOpts"><summary>Filtri <span class="optn" id="andOptN"></span></summary>
+      <details class="anopts" id="andOpts"><summary>Opzioni <span class="optn" id="andOptN"></span></summary>
       <div class="bar">
         <div class="ctl w"><span>Macro-categorie</span><details class="dd" id="ddMacro"><summary id="ddMacroLbl">Tutte</summary><div class="ddp" id="ddMacroP"></div></details></div>
         <div class="ctl w"><span>Categorie</span><details class="dd" id="ddCat"><summary id="ddCatLbl">Tutte</summary><div class="ddp" id="ddCatP"></div></details></div>
@@ -1154,13 +1154,14 @@ details[open].more > summary::before { transform: rotate(45deg); }
     <div id="viewBudget" hidden>
       <h2 class="sr-only">Budget</h2>
       <div class="buhead">
-      <div class="seg switch" role="group" aria-label="Budget delle uscite o delle entrate">
-        <button type="button" id="buSideU" aria-pressed="true">Uscite</button>
-        <button type="button" id="buSideE" aria-pressed="false">Entrate</button>
-      </div>
+
       <div class="seg switch bumode" role="group" aria-label="Controllo o pianificazione">
         <button type="button" id="buModeC" aria-pressed="true">Controllo</button>
         <button type="button" id="buModeP" aria-pressed="false">Pianifica</button>
+      </div>
+      <div class="seg switch" role="group" aria-label="Budget delle uscite o delle entrate">
+        <button type="button" id="buSideU" aria-pressed="true">Uscite</button>
+        <button type="button" id="buSideE" aria-pressed="false">Entrate</button>
       </div>
       <div class="bar">
         <label class="ctl y"><span>Anno</span><select id="buAnno"></select></label>
@@ -1920,11 +1921,12 @@ function setAndSide(side) {
   $('inclEscT').textContent = E ? 'Includi anche le entrate fuori dai totali' : 'Includi anche le spese fuori dai totali';
   $('kTotL').textContent = E ? 'Totale entrate' : 'Totale spese';
   $('andEbar').hidden = !E;
+  AN.screen = E ? 'entr' : 'and'; if (!$('viewAndamento').hidden) drawAnNav();   // da qui si torna alla schermata Entrate
   loadAndamento();
 }
 $('andU').addEventListener('click', () => setAndSide('uscita'));
 $('andE').addEventListener('click', () => setAndSide('entrata'));
-$('andBack').addEventListener('click', () => setAndSide('uscita'));
+$('andBack').addEventListener('click', () => { setAndSide('uscita'); goAn('entr'); });
 ['tabIns', 'tabMov', 'tabBud', 'tabPat', 'tabAna'].forEach((id, i) => { $(id).dataset.k = i + 1; });
 const expanded = new Set();
 let andAgg = null;
@@ -2059,10 +2061,14 @@ async function fetchAllSpese() {
   }
   return out;
 }
+let andReq = 0;
 async function loadAndamento() {
   say($('andMsg'), 'Caricamento…');
+  const req = ++andReq, side = S.side;   // se nel frattempo parte un altro caricamento (es. uscite → entrate), questo si scarta
   try {
-    S.all = S.side === 'entrata' ? await fetchAllEntrateAgg() : await fetchAllSpese();
+    const all = side === 'entrata' ? await fetchAllEntrateAgg() : await fetchAllSpese();
+    if (req !== andReq || side !== S.side) return;
+    S.all = all;
     const sl = await db.from('saldi').select('anno,mese').order('anno', { ascending: false }).order('mese', { ascending: false }).limit(1);
     S.closedK = !sl.error && sl.data && sl.data.length ? Math.max(...sl.data.map(r => r.anno * 12 + r.mese - 1)) : null;   // ultimo mese chiuso (con i saldi)
     if (!S.all.length) { say($('andMsg'), S.side === 'entrata' ? 'Non ci sono ancora entrate nel database.' : 'Non ci sono ancora spese nel database.'); return; }
@@ -3061,25 +3067,26 @@ function drawBudgetSummary(A) {
   const thead = el('thead'); thead.append(head); t.append(thead);
   const body = el('tbody');
   const n0 = v => v > 0.004 ? num0.format(v) : '–';
-  const row = (label, model, b, sp, f, cls, warn, fB) => {
+  const row = (label, model, b, sp, f, cls, warn, fB, spBud) => {
     const tr = el('tr', null, cls), nob = b <= 0.004 && f > 0.5, d = (fB != null ? fB : f) - b, first = el('td');
     if (typeof label === 'string') first.textContent = label; else first.append(label);
     const mc = el('td', model ? MODELLI[model] + (warn ? ' · aggiungi voci' : '') : '', 'mod'); if (warn) mc.title = 'Spesa irregolare e nessuna voce di budget: la stima è poco affidabile';
     const dc = el('td', nob ? 'senza budget' : d > 0.5 ? '+' + num0.format(d) : (d < -0.5 ? '−' + num0.format(-d) : '–')); if (nob) dc.className = 'nob'; else if (d > 0.5) dc.className = 'neg';
     const fc = el('td', n0(f)); if (fB != null && b > 0.004 && Math.abs(fB - f) > 0.5) { fc.append(el('small', 'a budget ' + n0(fB), 'fbsub')); }
-    tr.append(first, dc, el('td', n0(b)), el('td', n0(sp)), fc, mc); return tr;
+    const sc = el('td', n0(sp)); if (spBud != null && b > 0.004 && Math.abs(spBud - sp) > 0.5) sc.append(el('small', 'a budget ' + n0(spBud), 'fbsub'));
+    tr.append(first, dc, el('td', n0(b)), sc, fc, mc); return tr;
   };
   const cB = A.macros.flatMap(m => m.cats).filter(c => c.tot > 0.004), spB = sum(cB.map(c => c.spent));
   body.append(row('Totale a budget', '', A.tot, spB, A.fcB, 'tot', false));
   if (A.nob > 0.5) body.append(row('Senza budget', '', 0, A.spent - spB, A.nob, 'tot nobt', false));
   body.append(row('Tutte le uscite', '', A.tot, A.spent, A.forecast, 'tot', false, A.fcB));
-  [1, 2, 5].forEach(i => { body.lastChild.children[i].textContent = i === 1 ? '—' : ''; body.lastChild.children[i].className = ''; });
+  [1, 2, 5].forEach(i => { body.lastChild.children[i].textContent = i === 1 ? '–' : ''; body.lastChild.children[i].className = ''; });
   A.macros.filter(m => m.cats.length).forEach(m => {
     const open = BU.expSum.has(m.id), b = el('button', mt(m.nome), 'mbtn');
     b.type = 'button'; b.setAttribute('aria-expanded', open);
     b.addEventListener('click', () => { open ? BU.expSum.delete(m.id) : BU.expSum.add(m.id); drawBudgetSummary(A); });
     const col = macroCol(m.nome);
-    body.append(paint(row(b, '', m.tot, m.spent, m.forecast, 'macro mrow', false, m.fcB), col));
+    body.append(paint(row(b, '', m.tot, m.spent, m.forecast, 'macro mrow', false, m.fcB, sum(m.cats.filter(c => c.tot > 0.004).map(c => c.spent))), col));
     if (open) m.cats.forEach(c => body.append(paint(row(c.nome, c.model, c.tot, c.spent, c.forecast, 'cat mcat', c.warn), col)));
   });
   t.append(body);
@@ -3852,9 +3859,9 @@ function scrRisparmio(body, C) {
     const byC = [...sumBy(C.sp.filter(r => r.k === kE && !r.capq), r => r.catNome).entries()].sort((a, b) => b[1] - a[1]);
     const card = el('section', null, 'brief'); card.append(el('h3', MESI[kE % 12] + ' ' + Y + ' in breve'));
     const row = (q, v, cls, sub) => { const d = el('div', null, 'brow'); d.append(el('span', q), el('strong', v, cls || '')); if (sub) d.append(el('small', sub, 'hint')); card.append(d); };
-    row('Abbiamo risparmiato?', (Rm >= 0 ? 'Sì, ' : 'No, ') + eur0.format(Math.abs(Rm)).replace(/[-−]/, ''), Rm >= 0 ? 'pos' : 'neg', gv(enM, kE) > 0 ? (Rm >= 0 ? 'messi da parte: ' : 'presi dai risparmi: ') + pct0.format(Math.abs(Rm) / gv(enM, kE)) + ' delle entrate del mese' : '');
+    row('Abbiamo risparmiato?', (Rm >= 0 ? 'Sì, ' : 'No, ') + eur0.format(Math.abs(Rm)).replace(/[-−]/, ''), Rm >= 0 ? 'pos' : 'neg', (gv(enM, kE) > 0 ? (Rm >= 0 ? 'messi da parte: ' : 'presi dai risparmi: ') + pct0.format(Math.abs(Rm) / gv(enM, kE)) + ' delle entrate del mese' : '') + ' · da inizio anno ' + sgn0.format(R));
     if (F && F.bud > 0.5) { const d = F.fcB - F.bud; row('Siamo in linea col budget?', d > 0.5 ? 'No, ' + eur0.format(d) + ' oltre' : 'Sì' + (d < -0.5 ? ', ' + eur0.format(-d) + ' sotto' : ''), d > 0.5 ? 'neg' : 'pos', 'previsione a fine anno, solo le categorie con un budget'); }
-    if (p1 != null && p0 != null) row('Come va il patrimonio?', (p1 >= p0 ? 'Cresce, ' : 'Cala, ') + sgn0.format(p1 - p0), p1 >= p0 ? 'pos' : 'neg', 'nel mese · totale ' + eur0.format(p1) + ' (gradi scelti in Patrimonio)');
+    if (p1 != null && p0 != null) { const p12 = patTot(kE - 12, gOn), d = p1 - p0, st = Math.abs(d) < Math.max(50, Math.abs(p0) * 0.01); row('Come va il patrimonio?', (st ? 'Stabile, ' : d > 0 ? 'Cresce, ' : 'Cala, ') + sgn0.format(d), st ? '' : d > 0 ? 'pos' : 'neg', 'nel mese' + (p12 != null ? ' · in 12 mesi ' + sgn0.format(p1 - p12) : '') + ' · totale ' + eur0.format(p1) + ' (gradi scelti in Patrimonio)'); }
     if (byC.length) row('Dove abbiamo speso di più?', byC[0][0], 'txt', eur0.format(byC[0][1]) + (byC[1] ? ' · poi ' + byC[1][0] + ' ' + eur0.format(byC[1][1]) : ''));
     body.append(card);
   }
@@ -3924,7 +3931,7 @@ function scrEntrate(body, C) {
   const person = r => / ale$/i.test(r.catNome) ? 'Ale' : / clo$/i.test(r.catNome) ? 'Clo' : 'Comune';
   queueMicrotask(() => {   // l’andamento mese per mese delle entrate (per categoria) resta raggiungibile da qui
     const go = el('button', 'Andamento mese per mese delle entrate →', 'link andego'); go.type = 'button';
-    go.addEventListener('click', () => { AN.screen = 'and'; setView('and'); setAndSide('entrata'); });
+    go.addEventListener('click', () => { AN.screen = 'and'; setAndSide('entrata'); setView('and'); AN.screen = 'entr'; drawAnNav(); });
     const k = body.querySelector(':scope > .kpis'); if (k) k.after(go); else body.prepend(go);
   });
   const stip = sum(enY.filter(r => /stipend/i.test(r.macroNome)).map(r => r.imp));
@@ -6530,9 +6537,9 @@ function gSaldi(box, rows, y, m) {
         conf.replaceChildren(el('strong', 'Prima di salvare'));
         const ul = el('ul'); items.forEach(t => ul.append(el('li', t))); conf.append(ul);
         const ok = el('button', cur.length ? 'Sostituisci i saldi' : 'Salva i saldi', 'primary'), no = el('button', 'Annulla', 'secondary'); ok.type = no.type = 'button';
-        ok.addEventListener('click', () => { save.dataset.go = '1'; conf.hidden = true; save.click(); delete save.dataset.go; });
-        no.addEventListener('click', () => { conf.hidden = true; save.focus(); });
-        const bb = el('div', null, 'mvbar'); bb.append(ok, no); conf.append(bb); conf.hidden = false; conf.scrollIntoView({ block: 'nearest' }); ok.focus({ preventScroll: true });
+        ok.addEventListener('click', () => { save.dataset.go = '1'; conf.hidden = true; bar.hidden = false; save.click(); delete save.dataset.go; });
+        no.addEventListener('click', () => { conf.hidden = true; bar.hidden = false; save.focus(); });
+        const bb = el('div', null, 'mvbar'); bb.append(ok, no); conf.append(bb); conf.hidden = false; bar.hidden = true;   // un solo pulsante Salva alla volta conf.scrollIntoView({ block: 'nearest' }); ok.focus({ preventScroll: true });
         return;
       }
     }
