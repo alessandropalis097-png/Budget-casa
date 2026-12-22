@@ -758,6 +758,59 @@ summary .num.sub, .bm .sub { color: color-mix(in srgb, var(--ink) 78%, var(--mut
 .ctxline { margin: -0.25rem 0 1rem; padding: 0.6rem 0.9rem; border-left: 3px solid var(--accent); background: color-mix(in srgb, var(--accent) 7%, var(--surface)); border-radius: 0 0.5rem 0.5rem 0; color: var(--ink); }
 .cktop { margin: 0 0 1.5rem; } .ansubh { font-size: 1rem; margin: 0.5rem 0 0.25rem; }
 .cfold > summary { cursor: pointer; color: var(--accent); font-weight: 600; min-height: 2.75rem; display: flex; align-items: center; }
+/* lotto correzioni minori */
+.amount.bad, #importoHint.bad { box-shadow: none !important; }
+#importoHint.bad { border-color: transparent !important; }
+.qchips button { display: flex; align-items: center; justify-content: center; text-align: center; }
+.qchips button .qcl { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.2; }
+.row.rowm { grid-template-columns: minmax(0, 1fr) 6.5rem; }
+@media (min-width: 40rem) { .row.rowm { max-width: 26rem; } .bar .ctl.y select { max-width: 8rem; } }
+.anopts { margin: 0.25rem 0 0.75rem; } .anopts > summary { cursor: pointer; font-weight: 600; color: var(--accent); min-height: 2.75rem; display: inline-flex; align-items: center; gap: 0.5rem; }
+.anopts .optn:not(:empty) { font-size: 0.8125rem; font-weight: 600; background: var(--accent); color: var(--accent-ink); border-radius: 999px; padding: 0.05rem 0.5rem; }
+.anopts .checks { margin-top: 0; }
+@media (max-width: 40rem) {
+  #anNav { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); overflow: visible; }
+  #anNav .tabchip { padding: 0.3rem 0.35rem; white-space: normal; text-align: center; line-height: 1.15; font-size: 0.875rem; justify-content: center; }
+  #mvTipi { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
+  #mvTipi button .lg { display: none; } #mvTipi button .sm { display: inline; }
+  #setNav { flex-wrap: wrap; overflow: visible; }
+}
+#mvTipi .sm { display: none; }
+@media (min-width: 48rem) {
+  .buhead { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.75rem; margin-bottom: 0.75rem; }
+  .buhead > .seg { width: 16rem; margin: 0; flex: none; }
+  .buhead > .bar { margin: 0; flex: 1 1 14rem; }
+}
+.ax-text, .vlab, .sankey text, .sankey text.sub { font-size: 12px; }
+.kpdisp.flash { animation: kpflash 0.9s ease-out; }
+@keyframes kpflash { 0% { background: color-mix(in srgb, var(--accent) 22%, transparent); } 100% { background: transparent; } }
+@media (prefers-reduced-motion: reduce) { .kpdisp.flash { animation: none; } }
+body.kpon .toast { top: calc(0.75rem + env(safe-area-inset-top)); bottom: auto; }
+.gacts { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+/* F25: le legende che si toccano mostrano lo stato come una casella */
+button.chip[aria-pressed] i { outline: 1.5px solid currentColor; outline-offset: 1px; }
+button.chip[aria-pressed=false] i { background: transparent !important; }
+/* F27: in scuro i colori delle macro come banda laterale, non come fondo pieno */
+@media (prefers-color-scheme: dark) {
+  tr.mrow td:first-child { background: color-mix(in srgb, var(--mc) 22%, var(--surface)); color: var(--ink); box-shadow: inset 4px 0 0 var(--mc); }
+}
+/* F28: Inserisci da computer su due colonne */
+@media (min-width: 64rem) {
+  #viewInserisci { max-width: 66rem; display: grid; grid-template-columns: minmax(0, 30rem) minmax(0, 1fr); column-gap: 2.5rem; align-items: start; }
+  #viewInserisci > .panel { grid-column: 1; grid-row: 1 / span 3; }
+  #viewInserisci > #listTitle { grid-column: 2; grid-row: 1; margin-top: 0; }
+  #viewInserisci > #list { grid-column: 2; grid-row: 2; }
+}
+/* F12: la regola 50/30/20 in toni neutri (spesa) e verde acqua (risparmio), lontani dai colori delle macro */
+.fN0 { fill: color-mix(in srgb, var(--ink) 70%, var(--surface)); } .bgN0 { background: color-mix(in srgb, var(--ink) 70%, var(--surface)); }
+.fN1 { fill: color-mix(in srgb, var(--ink) 38%, var(--surface)); } .bgN1 { background: color-mix(in srgb, var(--ink) 38%, var(--surface)); }
+.fN7 { fill: color-mix(in srgb, var(--ink) 16%, var(--surface)); } .bgN7 { background: color-mix(in srgb, var(--ink) 16%, var(--surface)); }
+/* F19: in Pianifica la previsione sta sotto l’importo, allineata a destra */
+.sgrid { grid-template-columns: 1fr auto; row-gap: 0.1rem; }
+.sgrid > span:first-child { grid-row: 1 / span 2; }
+.sgrid > .num.sub { grid-column: 2; grid-row: 2; text-align: right; font-size: 0.8125rem; }
+tbody tr td.ov-cum.zero { color: var(--muted); }
+#anBody td:first-child { padding-left: 0.5rem; }
 </style>
 </head>
 <body>
@@ -834,7 +887,7 @@ summary .num.sub, .bm .sub { color: color-mix(in srgb, var(--ink) 78%, var(--mut
 
         <details class="more" id="fMore">
           <summary><span>Mese, nota e altro</span><span class="moresum" id="moreSum"></span></summary>
-          <div class="row">
+          <div class="row rowm">
             <div>
               <label for="mese">Mese</label>
               <select id="mese"></select>
@@ -868,7 +921,7 @@ summary .num.sub, .bm .sub { color: color-mix(in srgb, var(--ink) 78%, var(--mut
           <button type="button" id="gTipoTrasf" aria-pressed="false"><span class="lg">Trasferimenti</span><span class="sm" aria-hidden="true">Trasf.</span></button>
           <button type="button" id="gTipoSaldi" aria-pressed="false">Saldi</button>
         </div>
-        <div class="row">
+        <div class="row rowm">
           <div><label for="gMese">Mese</label><select id="gMese"></select></div>
           <div><label for="gAnno">Anno</label><select id="gAnno"></select></div>
         </div>
@@ -881,7 +934,7 @@ summary .num.sub, .bm .sub { color: color-mix(in srgb, var(--ink) 78%, var(--mut
       <div class="ghead" aria-hidden="true"><span>Categoria</span><span>Importo €</span><span>Conto</span><span>Nota</span><span></span></div>
       <div id="gRows"></div>
       <datalist id="dlCat"></datalist>
-      <button type="button" class="secondary" id="gAdd">Aggiungi riga</button>
+      <div class="gacts"><button type="button" class="secondary" id="gAdd">Aggiungi riga</button> <button type="button" class="secondary" id="gRic">Aggiungi le ricorrenti</button></div>
 
       <details class="paste">
         <summary>Incolla righe da Excel</summary>
@@ -974,7 +1027,7 @@ summary .num.sub, .bm .sub { color: color-mix(in srgb, var(--ink) 78%, var(--mut
           <h3>Andamento del patrimonio</h3>
           <div class="legend" id="patLegend"></div>
           <svg id="cPat" viewBox="0 0 360 220" role="img" aria-label="Patrimonio per mese, suddiviso per grado di liquidità"></svg>
-          <p class="hint">Grado di liquidità: 3 = subito disponibile, 0 = vincolato. Togli un grado dai pulsanti in alto per escluderlo da tutta l’analisi. Se per un conto manca il saldo di un mese, uso l’ultimo saldo noto.</p>
+          <p class="hint">Gradi di liquidità: Liquidi = subito disponibili, A breve, Investimenti, Vincolati = non disponibili. Togli un grado dai pulsanti in alto per escluderlo da tutta l’analisi. Se per un conto manca il saldo di un mese, uso l’ultimo saldo noto.</p>
         </section>
         <section class="card st">
           <div><h3 id="patDonutTitle">Composizione per conto</h3></div>
@@ -993,6 +1046,7 @@ summary .num.sub, .bm .sub { color: color-mix(in srgb, var(--ink) 78%, var(--mut
 
     <div id="viewBudget" hidden>
       <h2 class="sr-only">Budget</h2>
+      <div class="buhead">
       <div class="seg switch" role="group" aria-label="Budget delle uscite o delle entrate">
         <button type="button" id="buSideU" aria-pressed="true">Uscite</button>
         <button type="button" id="buSideE" aria-pressed="false">Entrate</button>
@@ -1004,6 +1058,7 @@ summary .num.sub, .bm .sub { color: color-mix(in srgb, var(--ink) 78%, var(--mut
       <div class="bar">
         <label class="ctl y"><span>Anno</span><select id="buAnno"></select></label>
         <div class="end"><button type="button" class="secondary" id="buCopy" hidden>Copia le voci dall’anno prima</button></div>
+      </div>
       </div>
       <p class="msg" id="buMsg" role="status" aria-live="polite"></p>
       <div id="buCtl">
@@ -1121,11 +1176,13 @@ summary .num.sub, .bm .sub { color: color-mix(in srgb, var(--ink) 78%, var(--mut
       <div class="bar">
         <label class="ctl y"><span>Anno</span><select id="anAnno"></select></label>
       </div>
+      <details class="anopts" id="anOpts"><summary>Opzioni <span class="optn" id="anOptN"></span></summary>
       <div class="checks">
-        <label class="check"><input id="anEsc" type="checkbox"> Includi anche quelli fuori dai totali</label>
+        <label class="check"><input id="anEsc" type="checkbox"> Includi anche i movimenti fuori dai totali</label>
         <label class="check"><input id="anBud" type="checkbox"> Per i mesi senza dati usa il budget</label>
         <label class="check" id="anCapL" hidden><input id="anCap" type="checkbox"> Quota capitale delle rate come risparmio</label>
       </div>
+      </details>
       <p class="msg" id="anMsg" role="status" aria-live="polite"></p>
       <div id="anBody"></div>
     </div>
@@ -1257,6 +1314,7 @@ async function loadMeta() {
   restoreSingola();
 }
 function applyTipo() {
+  $('importoHint').classList.remove('bad'); document.querySelector('#form .amount').classList.remove('bad'); if (!isFormula($('importo').value)) $('importoHint').textContent = '';
   const isSpesa = tipo === 'spese', mov = tipo === 'spese' || tipo === 'entrate', tr = tipo === 'trasferimenti';
   [['tipoSpese', 'spese'], ['tipoEntrate', 'entrate'], ['tipoTrasf', 'trasferimenti']].forEach(([id, t]) => $(id).setAttribute('aria-pressed', tipo === t));
   $('salva').textContent = { spese: 'Salva uscita', entrate: 'Salva entrata', trasferimenti: 'Salva trasferimento', saldi: 'Salva saldo' }[tipo];
@@ -1319,7 +1377,7 @@ function renderChips() {
   const pool = catPool(), ids = new Set(pool.map(c => c.id)), f = FREQ[tipo];
   const top = f ? f.cats.filter(id => ids.has(id)).slice(0, 6) : [];
   $('catChips').replaceChildren(...top.map(id => {
-    const c = pool.find(x => x.id === id), b = el('button', c.nome); b.type = 'button'; b.dataset.id = id; b.title = macroTitle(c.macro);
+    const c = pool.find(x => x.id === id), b = el('button'); b.append(el('span', c.nome, 'qcl')); b.type = 'button'; b.dataset.id = id; b.title = macroTitle(c.macro);
     b.addEventListener('pointerdown', e => e.preventDefault());   // il tastierino resta aperto: importo → chip → Salva
     b.addEventListener('mousedown', e => e.preventDefault());
     b.addEventListener('click', () => { setCat(id); closeCatList(); singolaDraft(); if (document.activeElement === $('importo')) $('importo').dispatchEvent(new Event('input', { bubbles: true })); });
@@ -1616,7 +1674,9 @@ $('form').addEventListener('submit', async e => {
 });
 
 /* trasferimento o saldo dalla scheda Singola */
-function resetImporto() { $('importo').value = ''; delete $('importo').dataset.raw; $('importo').classList.remove('fx'); $('importo').title = ''; $('importoHint').textContent = ''; }
+function flashWhat() { const w = document.querySelector('.kpdisp'); if (!w) return; w.classList.remove('flash'); void w.offsetWidth; w.classList.add('flash'); }
+function resetImporto() {
+  flashWhat(); $('importo').value = ''; delete $('importo').dataset.raw; $('importo').classList.remove('fx'); $('importo').title = ''; $('importoHint').textContent = ''; }
 async function saveTrSaldo() {
   const raw = $('importo').dataset.raw !== undefined ? $('importo').dataset.raw : $('importo').value;
   const anno = parseInt($('anno').value, 10), mese = parseInt($('mese').value, 10), conto = parseInt($('conto').value, 10), nota = $('nota').value.trim() || null;
@@ -1791,7 +1851,10 @@ function routeFromHash() {
   return m[1];
 }
 addEventListener('popstate', () => { const v = routeFromHash(); if (v && !$('app').hidden) setView(v, true); });
+function anOptCount() { const n = ['anEsc', 'anBud', 'anCap'].filter(id => $(id).checked && !$(id).closest('[hidden]')).length; $('anOptN').textContent = n ? n + (n === 1 ? ' attiva' : ' attive') : ''; }
+['anEsc', 'anBud', 'anCap'].forEach(id => $(id).addEventListener('change', anOptCount));
 function drawAnNav() {
+  anOptCount();
   $('anGroups').hidden = true;
   $('anNav').replaceChildren(...AN_SCREENS.map(([id, nm]) => {
     const b = el('button', nm, 'tabchip'); b.type = 'button'; b.setAttribute('aria-pressed', AN.screen === id);
@@ -3496,7 +3559,7 @@ function hbars(host, items, o = {}) {
   const max = Math.max(1e-9, ...items.map(i => Math.abs(i.v))), sc = v => Math.abs(v) / max * (W - LW - R);
   items.forEach((it, i) => {
     const yy = 4 + i * rh;
-    s.append(sv('text', { x: LW - 6, y: yy + rh / 2 + 3.5, 'text-anchor': 'end', class: 'ax-text', style: 'font-size:11px;fill:var(--ink)' }, short(it.name, Math.max(11, Math.floor(LW / (it.name === it.name.toUpperCase() ? 7.6 : 6.3))))));
+    s.append(sv('text', { x: LW - 6, y: yy + rh / 2 + 3.5, 'text-anchor': 'end', class: 'ax-text', style: 'font-size:12px;fill:var(--ink)' }, short(it.name, Math.max(11, Math.floor(LW / (it.name === it.name.toUpperCase() ? 7.6 : 6.3))))));
     s.append(sv('rect', { x: LW, y: yy + 4, width: Math.max(1, sc(it.v)), height: rh - 8, rx: 2, ...fillOf(it), 'data-k': 'r' + i }));
     s.append(sv('text', { x: LW + sc(it.v) + 5, y: yy + rh / 2 + 3.5, class: 'vlab' }, it.txt || num0.format(it.v)));
     if (it.tip) { const h = sv('rect', { x: 0, y: yy, width: W, height: rh, class: 'hit' }); TT.bind(h, it.tip, { out: o.out, hl: on => TT.hlK(s, ['r' + i], on) }); s.append(h); }
@@ -3822,7 +3885,7 @@ function waterfall(host, steps, out) {
   }
   bars.forEach((b, i) => {
     const yy = 2 + i * rh, a = b.a == null ? lo : b.a, x1 = Math.min(x(a), x(b.b)), w = Math.max(1.5, Math.abs(x(b.b) - x(a)));
-    s.append(sv('text', { x: LW - 6, y: yy + rh / 2 + 3.5, 'text-anchor': 'end', class: 'ax-text', style: 'font-size:11px;fill:var(--ink)' + (b.tot ? ';font-weight:650' : '') }, short(b.name, Math.max(11, Math.floor(LW / (b.name === b.name.toUpperCase() ? 7.6 : 6.3))))));
+    s.append(sv('text', { x: LW - 6, y: yy + rh / 2 + 3.5, 'text-anchor': 'end', class: 'ax-text', style: 'font-size:12px;fill:var(--ink)' + (b.tot ? ';font-weight:650' : '') }, short(mt(b.name), Math.max(11, Math.floor(LW / (b.name === b.name.toUpperCase() ? 7.6 : 6.3))))));
     s.append(sv('rect', { x: x1, y: yy + 4, width: w, height: rh - 8, rx: 2, class: b.tot ? 'fAcc' : b.v > 0 ? 'fBad' : 'fOk', 'data-k': 'w' + i }));
     s.append(sv('text', { x: x1 + w + 5, y: yy + rh / 2 + 3.5, class: 'vlab' }, b.tot ? num0.format(b.v) : sgnN(b.v)));
     if (i < bars.length - 1 && !bars[i + 1].tot) s.append(sv('line', { x1: x(b.b), x2: x(b.b), y1: yy + rh - 4, y2: yy + rh + 4, class: 'ref' }));
@@ -3837,8 +3900,8 @@ function scrVariazioni(body, C) {
   if (!last || !P.length) return noData(body, 'Per il confronto servono spese nello stesso periodo dell’anno prima (' + (Y - 1) + ').');
   const tP = sum(P.map(r => r.imp)), tN = sum(N.map(r => r.imp)), per = anPer(last);
   body.append(anKpis([
-    [(Y - 1) + ', ' + per, eur0.format(tP)], [Y + ', ' + per, eur0.format(tN)],
-    ['Differenza', sgn0.format(tN - tP), deltaPct(tN, tP), tN > tP ? 'neg' : 'pos'],
+    ['Differenza, ' + per, sgn0.format(tN - tP), deltaPct(tN, tP) + ' rispetto al ' + (Y - 1), tN > tP ? 'neg' : 'pos'],
+    [String(Y), eur0.format(tN)], [String(Y - 1), eur0.format(tP)],
     ['Al mese', sgn0.format((tN - tP) / last), 'in media']
   ]));
   const dash = el('div', null, 'dash'); body.append(dash);
@@ -4216,10 +4279,10 @@ function scrCheckup(body, C) {
   const dash = el('div', null, 'dash'); body.append(dash);
   const ys = [...C.dataYears].reverse(), all = ys.map(y => yr(y, C.lastOf(y)));
   const c1 = anCard(dash, 'Regola 50/30/20 per anno', { span: true, readout: true, sub: 'Quota delle entrate andata in necessità, desideri e risparmio. Linee tratteggiate a 50% e 80%: le necessità dovrebbero stare sotto la prima, necessità + desideri sotto la seconda.' });
-  c1.hdr.append(anLegend([{ name: 'Necessità', sw: 'bg0' }, { name: 'Desideri', sw: 'bg1' }, { name: 'Escluse', sw: 'bg7' }, { name: 'Risparmio', sw: 'bg2' }]));
+  c1.hdr.append(anLegend([{ name: 'Necessità', sw: 'bgN0' }, { name: 'Desideri', sw: 'bgN1' }, { name: 'Escluse', sw: 'bgN7' }, { name: 'Risparmio', sw: 'bg2' }]));
   const P = (x, k) => x.E > 0 ? x[k] / x.E : 0;
   barsChart(c1.body, { labels: all.map(x => ({ t: x.y + (x.l < 12 ? '*' : ''), force: true })), stacked: true, labelW: 10, fmt: v => pct0.format(v), refs: [0.5, 0.8], out: c1.out,
-    series: [{ cls: 'f0', vals: all.map(x => P(x, 'need')) }, { cls: 'f1', vals: all.map(x => P(x, 'want')) }, { cls: 'f7', vals: all.map(x => P(x, 'other')) }, { cls: 'f2', vals: all.map(x => P(x, 'save')) }],
+    series: [{ cls: 'fN0', vals: all.map(x => P(x, 'need')) }, { cls: 'fN1', vals: all.map(x => P(x, 'want')) }, { cls: 'fN7', vals: all.map(x => P(x, 'other')) }, { cls: 'f2', vals: all.map(x => P(x, 'save')) }],
     tip: i => { const x = all[i]; return x.y + ': necessità ' + pct0.format(P(x, 'need')) + ', desideri ' + pct0.format(P(x, 'want')) + ', risparmio ' + pct0.format(P(x, 'save')) + ' (entrate ' + eur0.format(x.E) + ')'; } });
   const byCat = [...sumBy(a.sp, r => r.cat).entries()].map(([id, v]) => ({ id, v, ...catInfo(id) }));
   const topOf = nat => byCat.filter(x => natOf(x.id) === nat).sort((p, q) => q.v - p.v).slice(0, 10)
@@ -4692,7 +4755,7 @@ $('mvReset').addEventListener('click', () => { ['mvAnno', 'mvMese', 'mvMacro', '
 
 function mvTabs() {
   $('mvTipi').replaceChildren(...MV_TIPI.map(([t, n]) => {
-    const b = el('button', n); b.type = 'button'; b.setAttribute('aria-pressed', MV.tipo === t);
+    const b = el('button'); if (t === 'trasferimenti') { b.append(el('span', n, 'lg'), el('span', 'Trasf.', 'sm')); b.lastChild.setAttribute('aria-hidden', 'true'); } else b.textContent = n; b.type = 'button'; b.setAttribute('aria-pressed', MV.tipo === t);
     b.addEventListener('click', () => { if (MV.tipo === t) return; MV.tipo = t; MV.open = null; MV.adding = false; MV.grid = false; MV.shown = 100; $('mvMacro').value = ''; loadMovimenti(); });
     return b;
   }));
@@ -4752,7 +4815,7 @@ function mvFiltered() {
 }
 function renderMv() {
   const rows = mvFiltered(), tot = sum(rows.map(r => r.importo)), ul = $('mvList');
-  const nf = ['mvAnno', 'mvMese', 'mvMacro', 'mvCat', 'mvConto'].filter(id => $(id).value && !$(id).closest('[hidden]')).length + ($('mvEsc').checked ? 1 : 0);
+  const nf = ['mvAnno', 'mvMese', 'mvMacro', 'mvCat', 'mvConto'].filter(id => $(id).value && !$(id).closest('[hidden]') && !(id === 'mvAnno' && $(id).value === String(new Date().getFullYear()))).length + ($('mvEsc').checked ? 1 : 0);
   $('mvFiltN').textContent = nf ? nf + (nf === 1 ? ' attivo' : ' attivi') : '';
   const nome = { spese: ['uscita', 'uscite'], entrate: ['entrata', 'entrate'], trasferimenti: ['trasferimento', 'trasferimenti'], saldi: ['saldo', 'saldi'] }[MV.tipo];
   $('mvSum').textContent = rows.length ? num0.format(rows.length) + ' ' + nome[rows.length === 1 ? 0 : 1] + ' · totale ' + euro.format(tot) : 'Nessun movimento con questi filtri';
@@ -5449,7 +5512,7 @@ let BK_DUE = false;
 function bkReminder() {
   const d = lastBackup(), lim = bkPiano().freq === 'settimanale' ? 9 : 35, due = !d || (Date.now() - d) / 864e5 > lim;
   $('setOpen').classList.toggle('due', due); $('bkDue').hidden = !due || !['pat', 'cat'].includes(curView); BK_DUE = due;
-  $('setOpen').setAttribute('aria-label', due ? 'Impostazioni, backup da fare' : 'Impostazioni');
+  $('setOpen').setAttribute('aria-label', due ? 'Impostazioni, backup da fare' : 'Impostazioni'); $('setOpen').title = due ? 'Impostazioni · backup da fare' : 'Impostazioni';
   $('bkDue').title = d ? 'Ultimo backup il ' + d.toLocaleDateString('it-IT') : 'Nessun backup registrato';
 }
 /* quando fa il backup GitHub: stessa regola di backup.mjs (ogni mattina controlla se è il giorno) */
@@ -5616,7 +5679,7 @@ function renderAvvio() {
   box.append(el('h2', 'Opzioni di partenza'), el('p', 'Come si presentano le schede quando apri l’app. Durante l’uso puoi sempre cambiarle; qui decidi il punto di partenza. ' + cfgWhere(), 'hint'));
   const p1 = el('section', null, 'panel'), cks = {};
   p1.append(el('h3', 'Analisi'));
-  [['anEsc', 'Includi anche quelli fuori dai totali'], ['anBud', 'Per i mesi senza dati usa il budget'], ['anCap', 'Quota capitale delle rate come risparmio']].forEach(([k, t]) => {
+  [['anEsc', 'Includi anche i movimenti fuori dai totali'], ['anBud', 'Per i mesi senza dati usa il budget'], ['anCap', 'Quota capitale delle rate come risparmio']].forEach(([k, t]) => {
     const l = el('label', null, 'check'), cb = el('input'); cb.type = 'checkbox'; cb.checked = !!A[k]; cks[k] = cb; l.append(cb, document.createTextNode(' ' + t)); p1.append(l);
   });
   const p2 = el('section', null, 'panel'), chips = el('div', null, 'setchips'), off = new Set((A.patOff || []).map(Number));
@@ -6112,6 +6175,22 @@ $('gRows').addEventListener('paste', e => {
   importText(text);
 });
 $('gAdd').addEventListener('click', () => addRow(true));
+/* movimenti ricorrenti: stessa categoria, stesso importo e stesso conto in almeno 2 dei 3 mesi prima; propone quelli non ancora registrati in questo mese */
+$('gRic').addEventListener('click', async () => {
+  const t0 = G.tipo, a = parseInt($('gAnno').value, 10), m = parseInt($('gMese').value, 10), k = a * 12 + m - 1;
+  const ks = [k - 3, k - 2, k - 1, k], ys = [...new Set(ks.map(x => Math.floor(x / 12)))];
+  const { data, error } = await db.from(t0).select('anno,mese,categoria_id,importo,conto_id,nota').in('anno', ys);
+  if (error) return toast('Non riesco a leggere i mesi prima: ' + errText(error), { err: true });
+  const kOf = r => r.anno * 12 + r.mese - 1, key = r => r.categoria_id + '|' + Number(r.importo).toFixed(2) + '|' + (r.conto_id || '');
+  const seen = new Map(), here = new Set(), inGrid = new Set(G.rows.filter(r => !rowIsEmpty(r)).map(r => resolveCat(r.cat) + '|' + (evalExpr(r.importo) || 0).toFixed(2) + '|' + (r.contoId || '')));
+  (data || []).forEach(r => { const kk = kOf(r); if (kk === k) here.add(key(r)); else if (kk >= k - 3 && kk < k) { const s0 = seen.get(key(r)) || { r, ms: new Set() }; s0.ms.add(kk); seen.set(key(r), s0); } });
+  const ric = [...seen.entries()].filter(([kk, v]) => v.ms.size >= 2 && !here.has(kk) && !inGrid.has(kk)).map(([, v]) => v.r);
+  if (!ric.length) return toast('Nessun movimento ricorrente da aggiungere per ' + MESI[m - 1].toLowerCase() + '.');
+  const keep = G.rows.filter(r => !rowIsEmpty(r));
+  setRows(keep.concat(ric.map(r => ({ cat: labelOf(r.categoria_id), importo: fmtImporto(Number(r.importo)), contoId: r.conto_id || G.contoDefault, nota: r.nota || '', esc: false }))));
+  renderGrid(false); markAll(); draft();
+  toast(ric.length === 1 ? 'Aggiunto 1 movimento ricorrente: controlla e salva.' : 'Aggiunti ' + ric.length + ' movimenti ricorrenti: controlla e salva.');
+});
 $('gPasteBtn').addEventListener('click', () => { importText($('gPaste').value); $('gPaste').value = ''; });
 
 /* incolla da Excel */
@@ -6219,7 +6298,8 @@ function gSaldi(box, rows, y, m) {
   /* per ogni conto il saldo totale del suo ultimo mese (eventuali righe con note diverse si sommano: i sotto-conti non servono) */
   rows.filter(r => ks.includes(kOf(r)) && kOf(r) === lastK.get(r.conto_id)).forEach(r => { const o = lastOf.get(r.conto_id); if (o) o.importo = Number(o.importo) + Number(r.importo); else lastOf.set(r.conto_id, { ...r, nota: null, importo: Number(r.importo) }); });
   const prev = [...lastOf.values()], pv = new Map(prev.map(r => [r.conto_id + '|', Number(r.importo)]));
-  const ord = (p, q) => contoNome(p.conto_id).localeCompare(contoNome(q.conto_id), 'it') || (p.nota || '').localeCompare(q.nota || '', 'it');
+  const gr = id => { const c = meta.conti.find(x => x.id === id); return c ? Number(c.grado_liquidita ?? 0) : 0; };
+  const ord = (p, q) => (gr(q.conto_id) - gr(p.conto_id)) || contoNome(p.conto_id).localeCompare(contoNome(q.conto_id), 'it') || (p.nota || '').localeCompare(q.nota || '', 'it');
   /* se il mese ha già saldi li mostro (si correggono e si sostituiscono), altrimenti propongo quelli del mese prima */
   const base = cur.length ? cur : prev.filter(r => !isArch(r.conto_id));
   const lines = base.slice().sort(ord).map(r => ({ conto_id: r.conto_id, nota: r.nota || '', importo: cur.length ? fmtImporto(Number(r.importo)) : '', orig: cur.length ? Number(r.importo) : null, prev: pv.get(r.conto_id + '|') ?? null, fixed: true }));
@@ -6237,7 +6317,7 @@ function gSaldi(box, rows, y, m) {
     const row = el('div', null, 'sline'), c = contoSelect(l.conto_id), nt = el('input'), im = el('input'), x = icoBtn('x', 'c-del');
     nt.type = 'text'; nt.placeholder = 'Nota (facoltativa)'; nt.value = l.nota; nt.setAttribute('aria-label', 'Nota');
     im.type = 'text'; im.inputMode = 'decimal'; im.value = l.importo; im.placeholder = l.orig != null ? 'resta ' + fmtImporto(l.orig) : 'Saldo €'; im.setAttribute('aria-label', 'Saldo di ' + contoNome(l.conto_id));
-    c.setAttribute('aria-label', 'Conto'); x.type = 'button'; x.setAttribute('aria-label', 'Togli la riga');
+    c.setAttribute('aria-label', 'Conto'); x.type = 'button'; x.setAttribute('aria-label', 'Togli il conto da questo mese'); x.title = 'Togli il conto da questo mese';
     if (l.conto_id == null) c.value = '';
     c.addEventListener('change', () => { l.conto_id = +c.value; }); nt.addEventListener('input', () => { l.nota = nt.value; }); im.addEventListener('input', () => { l.importo = im.value; tot(); });
     x.addEventListener('click', () => { lines.splice(i, 1); draw(); tot(); });
