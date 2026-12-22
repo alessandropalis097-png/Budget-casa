@@ -880,6 +880,8 @@ tr.mrow td:first-child .mbtn { color: var(--ink); }
 @media (max-width: 40rem) { #patGrades .chip { padding: 0 0.55rem; font-size: 0.875rem; gap: 0.3rem; } }
 .fbsub { display: block; font-size: 0.75rem; color: var(--muted); font-weight: 500; }
 details.altri:not([open]) { margin-bottom: 0; }
+.sconf { border: 1px solid color-mix(in srgb, var(--warn-ink) 45%, var(--line)); background: color-mix(in srgb, var(--warn-ink) 9%, var(--surface)); border-radius: 0.75rem; padding: 0.75rem 1rem; margin: 0.75rem 0; }
+.sconf ul { margin: 0.4rem 0 0.6rem; padding-left: 1.1rem; } .sconf li { margin: 0.2rem 0; }
 </style>
 </head>
 <body>
@@ -1107,11 +1109,15 @@ details.altri:not([open]) { margin-bottom: 0; }
           <div><h3 id="patDonutTitle">Composizione per conto</h3></div>
           <div><div class="donutwrap"><svg id="cPatDonut" viewBox="0 0 200 200" role="img" aria-label="Composizione del patrimonio per conto"></svg><ul class="dlist" id="patList"></ul></div></div>
         </section>
-        <section class="card st">
+      </div>
+      <details class="altri" id="patAltri"><summary>Altri grafici (1)</summary>
+      <div class="dash">
+        <section class="card st span2">
           <div><h3>Dal patrimonio ai conti</h3></div>
           <div id="sankeyBox"><svg class="sankey" id="cSankey" role="img" aria-label="Flusso dal patrimonio ai gradi di liquidità e ai conti"></svg></div>
         </section>
       </div>
+      </details>
       <h2>Saldi per conto, ultimi 12 mesi</h2>
       <div class="tablewrap"><table id="patTbl"></table></div>
       <details class="cdsec" id="cdSec"><summary><span>Casa e debiti</span><small id="cdSum"></small></summary><div id="cdBody"></div></details>
@@ -2589,9 +2595,9 @@ function renderPat() {
   const dy = M.months.includes(k - 12) ? tot - patTotal(M, k - 12) : null;
   const sgn = new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0, useGrouping: 'always', signDisplay: 'always' });
   $('pTot').textContent = eur0.format(tot);
-  $('pVarM').textContent = dm === null ? '–' : sgn.format(dm); $('pVarM').className = dm != null && dm < -0.5 ? 'neg' : '';
+  $('pVarM').textContent = dm === null ? '–' : sgn.format(dm); $('pVarM').className = dm != null && dm < -0.5 ? 'neg' : dm != null && dm > 0.5 ? 'pos' : '';
   $('pVarMp').textContent = dm === null ? '' : new Intl.NumberFormat('it-IT', { style: 'percent', maximumFractionDigits: Math.abs(dm / (tot - dm)) < 0.01 ? 1 : 0, signDisplay: 'always' }).format(dm / (tot - dm)).replace('-', '−');
-  $('pVarY').textContent = dy === null ? '–' : sgn.format(dy); $('pVarY').className = dy != null && dy < -0.5 ? 'neg' : '';
+  $('pVarY').textContent = dy === null ? '–' : sgn.format(dy); $('pVarY').className = dy != null && dy < -0.5 ? 'neg' : dy != null && dy > 0.5 ? 'pos' : '';
   $('pVarYp').textContent = dy === null ? '' : pct.format(dy / (tot - dy));
   $('pLiq').textContent = tot > 0 ? pct0.format(sum(act(M).filter(c => c.g === 3).map(c => c.vals.get(k) || 0)) / tot) : '–';
   drawPatGrades(M);
@@ -2649,19 +2655,20 @@ function drawPatDonut(items, total, k) {
   if (!total) { list.append(el('li', 'Nessun saldo nel mese.')); return; }
   const r = 70, C = 2 * Math.PI * r, gap = items.length > 1 ? 1.5 : 0;
   let off = 0;
-  const byValue = [...items].sort((a, b) => b.v - a.v);
+  const byValue = [...items].sort((a, b) => b.g - a.g || b.v - a.v), nth = new Map();
   byValue.forEach((x, i) => {
-    x.col = [2, 1, 3, 5, 4, 6, 7, 0][Math.min(i, 7)];   // niente blu in testa: il blu è dei gradi di liquidità
+    const j = nth.get(x.g) || 0; nth.set(x.g, j + 1);   // stesso colore del grado di liquidità, più chiaro per ogni conto in più
+    x.css = j ? 'color-mix(in srgb, var(--c' + GCOL[x.g] + ') ' + [100, 72, 52, 38, 28][Math.min(j, 4)] + '%, var(--surface))' : 'var(--c' + GCOL[x.g] + ')';
     const len = C * x.v / total;
     svg.append(sv('circle', { cx: 100, cy: 100, r, fill: 'none', 'stroke-width': 28, 'stroke-dasharray': Math.max(0.1, len - gap) + ' ' + (C - len + gap),
-      'stroke-dashoffset': -off, transform: 'rotate(-90 100 100)', class: 'k' + x.col }));
+      'stroke-dashoffset': -off, transform: 'rotate(-90 100 100)', style: 'stroke:' + x.css }));
     off += len;
   });
-  ttArcs(svg, [...svg.querySelectorAll('circle')], byValue.map(x => ({ name: x.nome, v: x.v, col: 'var(--c' + x.col + ')' })), total);
+  ttArcs(svg, [...svg.querySelectorAll('circle')], byValue.map(x => ({ name: x.nome + ' · ' + gName(x.g).toLowerCase(), v: x.v, col: x.css })), total);
   svg.append(sv('text', { x: 100, y: 99, 'text-anchor': 'middle', class: 'dtot' }, eur0.format(total)));
   svg.append(sv('text', { x: 100, y: 117, 'text-anchor': 'middle', class: 'ax-text' }, 'patrimonio'));
   byValue.forEach(x => {
-    const li = el('li'), sw = el('i'); sw.style.background = 'var(--c' + x.col + ')';
+    const li = el('li'), sw = el('i'); sw.style.background = x.css;
     li.append(sw, el('span', x.nome), el('span', eur0.format(x.v)), el('span', pct0.format(x.v / total), 'pc'));
     list.append(li);
   });
@@ -6477,14 +6484,26 @@ function gSaldi(box, rows, y, m) {
     });
     if (bad.length) { say(msg, 'Controlla ' + (bad.length === 1 ? 'la riga ' : 'le righe ') + bad.join(', ') + ': serve conto e saldo valido.', 'err'); return; }
     if (!out.length && !cur.length) { say(msg, 'Nessun saldo da salvare.', 'err'); return; }
-    if (vuoti.length && !warned) { warned = true; say(msg, (vuoti.length === 1 ? 'Un conto senza saldo: ' : vuoti.length + ' conti senza saldo: ') + vuoti.join(', ') + '. Non verranno salvati. Tocca di nuovo per salvare lo stesso.', 'err'); save.textContent = 'Salva lo stesso'; return; }
     const tolti = cur.length - out.length;
-    if (cur.length && !save.dataset.ok) {   // sostituzione: prima dico cosa cambia, poi al secondo tocco salvo
-      const key = r => r.conto_id + '|' + (r.nota || ''), old = new Map(cur.map(r => [key(r), Number(r.importo)]));
-      const cambiati = out.filter(r => !old.has(key(r)) || Math.abs(old.get(key(r)) - r.importo) > 0.004).length;
-      save.dataset.ok = '1'; save.textContent = 'Conferma: ' + cambiati + (cambiati === 1 ? ' saldo cambia' : ' saldi cambiano') + (tolti > 0 ? ', ' + tolti + ' tolt' + (tolti === 1 ? 'o' : 'i') : '');
-      setTimeout(() => { if (save.isConnected) { delete save.dataset.ok; save.textContent = 'Sostituisci i saldi'; } }, 6000);
-      return;
+    /* una sola conferma, in un pannello che dice tutto quello che succede (niente etichette che cambiano da sole) */
+    if (!save.dataset.go) {
+      const items = [];
+      if (early) items.push(MESI[m - 1] + ' non è ancora finito: lo chiudi in anticipo.');
+      if (vuoti.length) items.push((vuoti.length === 1 ? 'Un conto senza saldo non verrà salvato: ' : vuoti.length + ' conti senza saldo non verranno salvati: ') + vuoti.join(', ') + '.');
+      if (cur.length) {
+        const key = r => r.conto_id + '|' + (r.nota || ''), old = new Map(cur.map(r => [key(r), Number(r.importo)]));
+        const cambiati = out.filter(r => !old.has(key(r)) || Math.abs(old.get(key(r)) - r.importo) > 0.004).length;
+        items.push((cambiati === 1 ? '1 saldo cambia' : cambiati + ' saldi cambiano') + (tolti > 0 ? ', ' + tolti + (tolti === 1 ? ' viene tolto' : ' vengono tolti') : '') + ' rispetto a quelli registrati.');
+      }
+      if (items.length) {
+        conf.replaceChildren(el('strong', 'Prima di salvare'));
+        const ul = el('ul'); items.forEach(t => ul.append(el('li', t))); conf.append(ul);
+        const ok = el('button', cur.length ? 'Sostituisci i saldi' : 'Salva i saldi', 'primary'), no = el('button', 'Annulla', 'secondary'); ok.type = no.type = 'button';
+        ok.addEventListener('click', () => { save.dataset.go = '1'; conf.hidden = true; save.click(); delete save.dataset.go; });
+        no.addEventListener('click', () => { conf.hidden = true; save.focus(); });
+        const bb = el('div', null, 'mvbar'); bb.append(ok, no); conf.append(bb); conf.hidden = false; conf.scrollIntoView({ block: 'nearest' }); ok.focus({ preventScroll: true });
+        return;
+      }
     }
     save.disabled = true; say(msg, 'Salvataggio…');
     // prima i nuovi, poi tolgo i vecchi: se qualcosa va storto non si perde nulla
@@ -6492,13 +6511,17 @@ function gSaldi(box, rows, y, m) {
     if (out.length) { const r = await db.from('saldi').insert(out).select('id'); if (r.error) { save.disabled = false; say(msg, 'Non è stato salvato nulla: ' + errText(r.error), 'err'); return; } newIds = (r.data || []).map(x => x.id); }
     for (const r of cur) { const d = await db.from('saldi').delete().eq('id', r.id); if (d.error) { save.disabled = false; say(msg, 'Nuovi saldi salvati, ma non riesco a togliere quelli vecchi: ' + d.error.message + '. Controlla in Movimenti.', 'err'); return; } }
     say($('gMsg'), (cur.length ? 'Saldi di ' : 'Salvati i saldi di ') + MESI[m - 1].toLowerCase() + ' ' + y + (cur.length ? ' aggiornati' : '') + ': ' + out.length + (out.length === 1 ? ' conto' : ' conti') + (cur.length && tolti > 0 ? ', ' + tolti + ' tolt' + (tolti === 1 ? 'o' : 'i') : '') + ', totale ' + eur0.format(sum(out.map(x => x.importo))) + '.', 'ok');
-    const pTot = sum(lines.filter(l => l.prev != null).map(l => l.prev));
+    const pTot = sum([...new Map(lines.filter(l => l.prev != null && l.conto_id).map(l => [l.conto_id, l.prev])).values()]);
     monthClosed(y, m, sum(out.map(x => x.importo)), prev.length ? pTot : null);
     if (cur.length && newIds.length === out.length) toast('Saldi di ' + MESI[m - 1].toLowerCase() + ' sostituiti.', { action: 'Annulla', onAction: async () => {   // rimette i saldi di prima
       const old = cur.map(r => { const o = { ...r }; delete o.id; return o; });
       const a = await db.from('saldi').insert(old); if (a.error) { toast('Non sono riuscito ad annullare: ' + errText(a.error), { err: true }); return; }
       for (const id of newIds) await db.from('saldi').delete().eq('id', id);
       toast('Ripristinati i saldi di prima.'); $('gClose').replaceChildren(); refreshCloseBanner(); renderGAlt();
+    } });
+    if (!cur.length && newIds.length) toast('Saldi di ' + MESI[m - 1].toLowerCase() + ' salvati.', { action: 'Annulla', onAction: async () => {
+      for (const id of newIds) await db.from('saldi').delete().eq('id', id);
+      toast('Saldi tolti: il mese è di nuovo aperto.'); $('gClose').replaceChildren(); refreshCloseBanner(); renderGAlt();
     } });
     refreshCloseBanner();
     renderGAlt();
@@ -6528,8 +6551,9 @@ function gSaldi(box, rows, y, m) {
     draw();
   })();
   const bar = el('div', null, 'mvbar'); bar.append(add, save);
+  const conf = el('div', null, 'sconf'); conf.hidden = true; conf.setAttribute('role', 'alertdialog'); conf.setAttribute('aria-label', 'Conferma dei saldi');
   const top = el('div', null, 'stop'); top.append(sumEl, useEst);
-  const panel = el('div', null, 'panel mvnew'); panel.append(info, top, list, bar, msg);
+  const panel = el('div', null, 'panel mvnew'); panel.append(info, top, list, conf, bar, msg);
   const toClose = monthToClose(), early = k > toClose;
   if (early) {   // mese non ancora finito: avviso e conferma, perché un mese chiuso in anticipo falsa medie e previsioni
     const w = el('div', null, 'earlywarn'), go = el('button', 'Vai a ' + MESI[toClose % 12].toLowerCase() + ' ' + Math.floor(toClose / 12), 'secondary'); go.type = 'button';
@@ -6540,11 +6564,6 @@ function gSaldi(box, rows, y, m) {
     else w.append(el('p', MESI[m - 1] + ' ' + y + ' non è ancora finito: i saldi di oggi non sono quelli di fine mese, e il mese risulterebbe chiuso in anticipo.'), go);
     panel.prepend(w);
   }
-  save.addEventListener('click', e => {
-    if (!early || save.dataset.early) return;
-    e.stopImmediatePropagation(); save.dataset.early = '1'; save.textContent = 'Chiudi ' + MESI[m - 1].toLowerCase() + ' in anticipo';
-    setTimeout(() => { if (save.isConnected && save.dataset.early) { delete save.dataset.early; save.textContent = cur.length ? 'Sostituisci i saldi' : 'Salva i saldi'; } }, 6000);
-  }, { capture: true });
   box.replaceChildren(panel);
 }
 function gTrasf(box, rows, y, m) {
@@ -6716,6 +6735,7 @@ function initGrid() {
   if (restored) say($('gMsg'), 'Ho ripristinato la bozza che non avevi ancora salvato.', 'ok');
 }
 if (document.documentElement.dataset.test) document.querySelectorAll('details.altri').forEach(d => { d.open = true; });
+$('patAltri').addEventListener('toggle', () => { if ($('patAltri').open && typeof renderPat === 'function' && P.model && !$('viewPatrimonio').hidden) renderPat(); });   // il diagramma si disegna sulla larghezza vera
 /* tabelle e grafici che scorrono: aggancio alle colonne intere e sfumatura dove ci sono altri mesi */
 function wrapEdges(w) {
   const t = w.querySelector('th:first-child, td:first-child');
