@@ -850,6 +850,15 @@ td.ov-cum { box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--danger) 70%, tra
 .kpis > div:first-child strong { font-size: clamp(1.5rem, 7.5vw, 2rem); }
 .kpis > div:not(:first-child) strong { font-size: clamp(1.1rem, 5vw, 1.3rem); }
 @media (min-width: 64rem) { #mainNav button[data-k]::after { content: attr(data-k); margin-left: 0.4rem; font-size: 0.7rem; line-height: 1; padding: 0.15rem 0.3rem; border: 1px solid currentColor; border-radius: 0.25rem; opacity: 0.55; font-weight: 600; } }
+#gSalva { white-space: nowrap; }
+.link.andego { display: inline-flex; margin: 0 0 1rem; font-weight: 600; }
+@media (max-width: 40rem) {
+  .tablewrap { scroll-snap-type: x proximity; scroll-padding-left: 7.5rem; }
+  .tablewrap th:not(:first-child), .tablewrap td:not(:first-child) { scroll-snap-align: start; }
+  th:first-child, td:first-child { z-index: 2; box-shadow: 6px 0 6px -6px rgba(0, 0, 0, 0.35); }
+  tr.mrow td:first-child { box-shadow: inset 5px 0 0 var(--mc), 6px 0 6px -6px rgba(0, 0, 0, 0.35); }
+}
+.answer { font-size: 1.05rem; line-height: 1.45; margin: 0.25rem 0 0.75rem; color: var(--ink); }
 </style>
 </head>
 <body>
@@ -1046,11 +1055,11 @@ td.ov-cum { box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--danger) 70%, tra
       </div>
       </details>
 
+      <div id="andRitmo"></div>
       <h2>Dettaglio per macro-categoria e categoria</h2>
       <div class="tablewrap"><table id="tbl"></table></div>
       <p class="ovlegend" id="oddLegend" hidden><span><i class="o">120</i> diverso dal solito: oltre il 40% in più o in meno rispetto al valore tipico e allo stesso mese dell’anno prima</span><span><i class="x">–</i> manca un’entrata che di solito c’è</span><span>Solo per le entrate ricorrenti (stipendi, buoni, premi); tieni il dito o il mouse sulla cella per il dettaglio.</span></p>
       <p class="hint">Importi in euro, per l’anno scelto. Tocca una macro-categoria per vedere le categorie.</p>
-      <div id="andRitmo"></div>
     </div>
 
     <div id="viewPatrimonio" hidden>
@@ -2956,8 +2965,8 @@ function refreshBudget() {
     const m = inc - A.tot; $('bkDelta').textContent = sgn0.format(m); $('bkDeltaP').textContent = inc > 0 ? pct0.format(m / inc) + ' delle entrate' : '';
   } else {
     const d = A.fcB - A.tot;   // in testa la risposta a «siamo in linea?»: lo scostamento sulle categorie a budget
-    $('bkL1').textContent = 'Scostamento dal budget';
-    $('bkBud').textContent = (d > 0.5 ? '+' : d < -0.5 ? '−' : '') + eur0.format(Math.abs(d)).replace(/[-−]/, '');
+    $('bkL1').textContent = d > 0.5 ? 'Oltre il budget, a fine anno' : d < -0.5 ? 'Sotto il budget, a fine anno' : 'In linea col budget';
+    $('bkBud').textContent = eur0.format(Math.abs(d)).replace(/[-−]/, '');
     $('bkBud').className = d > 0.5 ? 'neg' : d < -0.5 ? 'pos' : '';
     $('bkBudP').textContent = (A.tot > 0 ? pct.format(A.fcB / A.tot - 1) + ' · ' : '') + 'previsti ' + eur0.format(A.fcB) + ' su ' + eur0.format(A.tot) + ' di budget';
     $('bkL2').textContent = 'Previsione di fine anno'; $('bkPrev').textContent = eur0.format(A.forecast);
@@ -3744,7 +3753,9 @@ function drawAnalisi() {
       const top = el('div', null, 'cktop'); top.id = 'an-check-top'; top.append(el('h3', 'Check-up', 'ansubh'));
       let n = ck; const mv = []; while (n && !n.classList.contains('dash')) { mv.push(n); n = n.nextElementSibling; }
       top.append(...mv); (r.querySelector(':scope > .ctxline') || rk).after(top);
-      const h = c.querySelector(':scope > .ansech'); if (h) h.textContent = 'Check-up nel tempo';
+      const h = c.querySelector(':scope > .ansech'), al = c.querySelector(':scope > details.altri > summary');
+      if (h && al && ![...c.children].some(x => x !== h && !x.matches('details.altri, .dash:empty') && x.offsetParent !== null && !x.matches('.dash'))) { al.textContent = 'Check-up nel tempo · ' + al.textContent.replace(/\D+/g, '') + ' grafici'; h.remove(); }
+      else if (h) h.textContent = 'Check-up nel tempo';
     }
   }
   body.querySelectorAll('p.hint').forEach(p => hintify(p));
@@ -3776,13 +3787,13 @@ function scrRisparmio(body, C) {
   const avg12 = w12.length ? sum(w12.map(k => gv(C.spMc, k))) / w12.length : 0, liq = patTot(kE, [3]);   // autonomia: uscite di cassa
   /* il mese in breve: le quattro domande di ogni mese (risparmio, budget, patrimonio, dove si è speso di più) */
   if (C.present.has(kE) && Math.floor(kE / 12) === Y) {
-    const Rm = gv(enM, kE) - gv(spC, kE) + cap(kE), F = yearForecast(Y), p1 = patTot(kE), p0 = patTot(kE - 1);
+    const gOn = [0, 1, 2, 3].filter(g => !P.off.has(g)), Rm = gv(enM, kE) - gv(spC, kE) + cap(kE), F = yearForecast(Y), p1 = patTot(kE, gOn), p0 = patTot(kE - 1, gOn);
     const byC = [...sumBy(C.sp.filter(r => r.k === kE && !r.capq), r => r.catNome).entries()].sort((a, b) => b[1] - a[1]);
     const card = el('section', null, 'brief'); card.append(el('h3', MESI[kE % 12] + ' ' + Y + ' in breve'));
     const row = (q, v, cls, sub) => { const d = el('div', null, 'brow'); d.append(el('span', q), el('strong', v, cls || '')); if (sub) d.append(el('small', sub, 'hint')); card.append(d); };
-    row('Abbiamo risparmiato?', sgn0.format(Rm), Rm >= 0 ? 'pos' : 'neg', gv(enM, kE) > 0 ? pct0.format(Rm / gv(enM, kE)) + ' delle entrate del mese' : '');
-    if (F && F.bud > 0.5) { const d = F.fcB - F.bud; row('Siamo in linea col budget?', Math.abs(d) < 0.5 ? 'Sì' : sgn0.format(d), d > 0.5 ? 'neg' : 'pos', d > 0.5 ? 'sforamento previsto a fine anno, sulle categorie a budget' : 'margine previsto a fine anno, sulle categorie a budget'); }
-    if (p1 != null && p0 != null) row('Come va il patrimonio?', sgn0.format(p1 - p0), p1 >= p0 ? 'pos' : 'neg', 'nel mese · totale ' + eur0.format(p1));
+    row('Abbiamo risparmiato?', (Rm >= 0 ? 'Sì, ' : 'No, ') + eur0.format(Math.abs(Rm)).replace(/[-−]/, ''), Rm >= 0 ? 'pos' : 'neg', gv(enM, kE) > 0 ? (Rm >= 0 ? 'messi da parte: ' : 'presi dai risparmi: ') + pct0.format(Math.abs(Rm) / gv(enM, kE)) + ' delle entrate del mese' : '');
+    if (F && F.bud > 0.5) { const d = F.fcB - F.bud; row('Siamo in linea col budget?', d > 0.5 ? 'No, ' + eur0.format(d) + ' oltre' : 'Sì' + (d < -0.5 ? ', ' + eur0.format(-d) + ' sotto' : ''), d > 0.5 ? 'neg' : 'pos', 'previsione a fine anno, solo le categorie con un budget'); }
+    if (p1 != null && p0 != null) row('Come va il patrimonio?', (p1 >= p0 ? 'Cresce, ' : 'Cala, ') + sgn0.format(p1 - p0), p1 >= p0 ? 'pos' : 'neg', 'nel mese · totale ' + eur0.format(p1) + ' (gradi scelti in Patrimonio)');
     if (byC.length) row('Dove abbiamo speso di più?', byC[0][0], 'txt', eur0.format(byC[0][1]) + (byC[1] ? ' · poi ' + byC[1][0] + ' ' + eur0.format(byC[1][1]) : ''));
     body.append(card);
   }
@@ -3851,7 +3862,7 @@ function scrEntrate(body, C) {
   if (!en.length) return noData(body, 'Non ci sono entrate nel database.');
   const person = r => / ale$/i.test(r.catNome) ? 'Ale' : / clo$/i.test(r.catNome) ? 'Clo' : 'Comune';
   queueMicrotask(() => {   // l’andamento mese per mese delle entrate (per categoria) resta raggiungibile da qui
-    const go = el('button', 'Andamento mese per mese delle entrate →', 'secondary andego'); go.type = 'button';
+    const go = el('button', 'Andamento mese per mese delle entrate →', 'link andego'); go.type = 'button';
     go.addEventListener('click', () => { AN.screen = 'and'; setView('and'); setAndSide('entrata'); });
     const k = body.querySelector(':scope > .kpis'); if (k) k.after(go); else body.prepend(go);
   });
@@ -3985,6 +3996,11 @@ function scrVariazioni(body, C) {
   const mP = sumBy(P, r => r.macro), mN = sumBy(N, r => r.macro);
   const ms = meta.macros.filter(m => m.tipo === 'uscita').map(m => ({ name: m.nome, v: gv(mN, m.id) - gv(mP, m.id), a: gv(mP, m.id), b: gv(mN, m.id) }))
     .filter(x => Math.abs(x.v) > 0.5).sort((a, b) => b.v - a.v);
+  {   // la risposta in una frase, prima dei numeri
+    const up = tN > tP, big = up ? ms[0] : ms[ms.length - 1];
+    const t = 'Da gennaio a ' + MESI[last - 1].toLowerCase() + ' avete speso ' + eur0.format(Math.abs(tN - tP)) + (up ? ' in più' : ' in meno') + ' del ' + (Y - 1) + ' (' + deltaPct(tN, tP) + ')' + (big && Math.sign(big.v) === (up ? 1 : -1) ? ', soprattutto per ' + mt(big.name) + ' (' + sgn0.format(big.v) + ').' : '.');
+    body.querySelector(':scope > .kpis').before(el('p', t, 'answer'));
+  }
   const c1 = anCard(dash, 'Da ' + (Y - 1) + ' a ' + Y + ' per macro-categoria (' + per + ')', { span: true, readout: true, sub: 'In rosso gli aumenti, in verde i risparmi. L’asse non parte da zero per far vedere le differenze.' });
   waterfall(c1.body, [{ name: String(Y - 1), v: tP, tot: true }, ...ms.map(x => ({ ...x, tip: x.name + ': ' + eur0.format(x.a) + ' → ' + eur0.format(x.b) + ' (' + sgn0.format(x.v) + (x.a > 0.5 ? ', ' + pct.format(x.b / x.a - 1) : '') + ')' })), { name: String(Y), v: tN, tot: true }], c1.out);
 
@@ -6373,7 +6389,7 @@ function gSaldi(box, rows, y, m) {
   const useEst = el('button', 'Usa le stime dove è vuoto', 'secondary'); useEst.type = 'button'; useEst.disabled = true;
   useEst.addEventListener('click', () => { lines.forEach(l => { if (l.est != null && !String(l.importo).trim()) l.importo = fmtImporto(l.est); }); draw(); tot(); warned = false; });
   add.type = save.type = 'button';
-  const tot = () => { const v = sum(lines.map(l => evalExpr(l.importo) || 0)), p = sum(lines.filter(l => String(l.importo).trim()).map(l => l.prev || 0)); sumEl.textContent = 'Totale ' + eur0.format(v) + (p ? ' (' + sgn0.format(v - p) + ' sul mese prima)' : ''); };
+  const tot = () => { const v = sum(lines.map(l => evalExpr(l.importo) || 0)), p = sum([...new Map(lines.filter(l => String(l.importo).trim() && l.conto_id).map(l => [l.conto_id, l.prev || 0])).values()]); sumEl.textContent = 'Totale ' + eur0.format(v) + (p ? ' (' + sgn0.format(v - p) + ' sul mese prima)' : ''); };
   const draw = () => list.replaceChildren(...lines.flatMap((l, i) => {
     const grp = l.conto_id ? lines.filter(z => z.conto_id === l.conto_id) : [l], first = grp[0] === l, lastG = grp[grp.length - 1] === l && grp.length > 1;
     const row = el('div', null, 'sline'), c = contoSelect(l.conto_id), nt = el('input'), im = el('input'), x = icoBtn('x', 'c-del');
@@ -6600,7 +6616,7 @@ $('gSalva').addEventListener('click', async () => {
       if (!resolveCat(r.cat)) w.push(r.cat.trim() ? 'categoria «' + r.cat.trim() + '» non trovata' : 'manca la categoria');
       const v = evalExpr(String(r.importo)); if (v === null || !(v > 0)) w.push(String(r.importo).trim() ? 'importo «' + String(r.importo).trim() + '» non valido' : 'manca l’importo');
       if (!r.contoId) w.push('manca il conto');
-      why.push('riga ' + (i + 1) + ': ' + (w.join(', ') || 'da controllare'));
+      why.push('Riga ' + (i + 1) + ': ' + (w.join(', ') || 'da controllare'));
     });
     say($('gMsg'), 'Non ho salvato niente. ' + why.slice(0, 4).join('; ') + (why.length > 4 ? '; e altre ' + (why.length - 4) : '') + '. Correggi i campi in rosso e salva di nuovo.', 'err'); return;
   }
