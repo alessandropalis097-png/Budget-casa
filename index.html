@@ -786,7 +786,6 @@ summary .num.sub, .bm .sub { color: color-mix(in srgb, var(--ink) 78%, var(--mut
 @keyframes kpflash { 0% { background: color-mix(in srgb, var(--accent) 22%, transparent); } 100% { background: transparent; } }
 @media (prefers-reduced-motion: reduce) { .kpdisp.flash { animation: none; } }
 body.kpon .toast { top: calc(0.75rem + env(safe-area-inset-top)); bottom: auto; }
-.gacts { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 /* F25: le legende che si toccano mostrano lo stato come una casella */
 button.chip[aria-pressed] i { outline: 1.5px solid currentColor; outline-offset: 1px; }
 button.chip[aria-pressed=false] i { background: transparent !important; }
@@ -934,7 +933,7 @@ tbody tr td.ov-cum.zero { color: var(--muted); }
       <div class="ghead" aria-hidden="true"><span>Categoria</span><span>Importo €</span><span>Conto</span><span>Nota</span><span></span></div>
       <div id="gRows"></div>
       <datalist id="dlCat"></datalist>
-      <div class="gacts"><button type="button" class="secondary" id="gAdd">Aggiungi riga</button> <button type="button" class="secondary" id="gRic">Aggiungi le ricorrenti</button></div>
+      <button type="button" class="secondary" id="gAdd">Aggiungi riga</button>
 
       <details class="paste">
         <summary>Incolla righe da Excel</summary>
@@ -2310,7 +2309,7 @@ function drawMoM(tot, present, year) {
     svg.append(sv('path', { d: d.trim(), class: 'ln ln' + i }));
     vals[i].forEach((v, m) => { if (v !== null) { const op = S.closedK != null && ys[i] * 12 + m > S.closedK; svg.append(sv('circle', { cx: x(m), cy: y(v), r: i === 0 ? 3.2 : 2.4, class: 'mk' + i + (op ? ' mkopen' : '') })); } });   // cerchio vuoto = mese aperto
   }
-  const SWC = ['var(--accent)', 'var(--c1)', 'var(--muted)'];
+  const SWC = ['var(--ink)', 'var(--muted)', 'var(--yr2)'];   // gli stessi colori delle linee
   ttCols(svg, 12, L, iw / 12, H, m => {
     const rows = shown.map(i => ({ n: String(ys[i]), v: vals[i][m] == null ? 'non registrato' : eur0.format(vals[i][m]), c: SWC[i], cur: i === shown[0] }));
     const a = vals[shown[0]] && vals[shown[0]][m], b = shown.length > 1 ? vals[shown[1]][m] : null;
@@ -6175,22 +6174,6 @@ $('gRows').addEventListener('paste', e => {
   importText(text);
 });
 $('gAdd').addEventListener('click', () => addRow(true));
-/* movimenti ricorrenti: stessa categoria, stesso importo e stesso conto in almeno 2 dei 3 mesi prima; propone quelli non ancora registrati in questo mese */
-$('gRic').addEventListener('click', async () => {
-  const t0 = G.tipo, a = parseInt($('gAnno').value, 10), m = parseInt($('gMese').value, 10), k = a * 12 + m - 1;
-  const ks = [k - 3, k - 2, k - 1, k], ys = [...new Set(ks.map(x => Math.floor(x / 12)))];
-  const { data, error } = await db.from(t0).select('anno,mese,categoria_id,importo,conto_id,nota').in('anno', ys);
-  if (error) return toast('Non riesco a leggere i mesi prima: ' + errText(error), { err: true });
-  const kOf = r => r.anno * 12 + r.mese - 1, key = r => r.categoria_id + '|' + Number(r.importo).toFixed(2) + '|' + (r.conto_id || '');
-  const seen = new Map(), here = new Set(), inGrid = new Set(G.rows.filter(r => !rowIsEmpty(r)).map(r => resolveCat(r.cat) + '|' + (evalExpr(r.importo) || 0).toFixed(2) + '|' + (r.contoId || '')));
-  (data || []).forEach(r => { const kk = kOf(r); if (kk === k) here.add(key(r)); else if (kk >= k - 3 && kk < k) { const s0 = seen.get(key(r)) || { r, ms: new Set() }; s0.ms.add(kk); seen.set(key(r), s0); } });
-  const ric = [...seen.entries()].filter(([kk, v]) => v.ms.size >= 2 && !here.has(kk) && !inGrid.has(kk)).map(([, v]) => v.r);
-  if (!ric.length) return toast('Nessun movimento ricorrente da aggiungere per ' + MESI[m - 1].toLowerCase() + '.');
-  const keep = G.rows.filter(r => !rowIsEmpty(r));
-  setRows(keep.concat(ric.map(r => ({ cat: labelOf(r.categoria_id), importo: fmtImporto(Number(r.importo)), contoId: r.conto_id || G.contoDefault, nota: r.nota || '', esc: false }))));
-  renderGrid(false); markAll(); draft();
-  toast(ric.length === 1 ? 'Aggiunto 1 movimento ricorrente: controlla e salva.' : 'Aggiunti ' + ric.length + ' movimenti ricorrenti: controlla e salva.');
-});
 $('gPasteBtn').addEventListener('click', () => { importText($('gPaste').value); $('gPaste').value = ''; });
 
 /* incolla da Excel */
