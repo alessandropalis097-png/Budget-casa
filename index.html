@@ -883,6 +883,29 @@ details.altri:not([open]) { margin-bottom: 0; }
 .sconf { border: 1px solid color-mix(in srgb, var(--warn-ink) 45%, var(--line)); background: color-mix(in srgb, var(--warn-ink) 9%, var(--surface)); border-radius: 0.75rem; padding: 0.75rem 1rem; margin: 0.75rem 0; }
 .sconf ul { margin: 0.4rem 0 0.6rem; padding-left: 1.1rem; } .sconf li { margin: 0.2rem 0; }
 .sdiff { color: var(--warn-ink); font-weight: 600; }
+/* coerenza: la navigazione secondaria (schermate di Analisi, sezioni delle Impostazioni) come schede sottolineate, come Uno alla volta/Tutto il mese e Controllo/Pianifica */
+#anNav, #setNav { border-bottom: 1px solid var(--line); gap: 0 !important; padding-bottom: 0; }
+#anNav .tabchip, #setNav .tabchip { background: none !important; border: 0 !important; border-radius: 0; color: var(--muted); font-weight: 500; box-shadow: none; min-height: 2.75rem; }
+#anNav .tabchip[aria-pressed=true], #setNav .tabchip[aria-pressed=true] { color: var(--accent); font-weight: 650; box-shadow: inset 0 -3px 0 var(--accent); }
+/* coerenza: tutti i pannelli che si aprono hanno la stessa riga (freccia a sinistra, etichetta, riepilogo a destra) */
+details.filt > summary { border: 0; background: none; border-radius: 0; padding: 0; color: var(--accent); font-weight: 600; }
+details.cdsec { background: none; border: 0; border-top: 1px solid var(--line); border-radius: 0; padding: 0; }
+details.cdsec > summary { justify-content: flex-start; padding: 0; } details.cdsec > summary small { margin-left: auto; }
+details.more > summary { justify-content: flex-start; color: var(--accent); font-weight: 600; } details.more > summary .moresum { margin-left: auto; }
+details.more > summary::before { content: ""; width: 0.45rem; height: 0.45rem; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(-45deg); transition: transform .15s; flex: none; margin-right: 0.15rem; }
+details[open].more > summary::before { transform: rotate(45deg); }
+/* Saldi sul telefono: due righe per conto (nome e campo, poi la stima), più fitte */
+@media (max-width: 40rem) {
+  .sline { grid-template-columns: minmax(0, 1fr) 7.5rem auto; row-gap: 0.1rem; padding: 0.35rem 0; }
+  .sline .sprev { grid-column: 1 / -1; margin: 0; line-height: 1.2; }
+  .sline .sname { gap: 0.1rem; } .sline .sname strong { line-height: 1.2; }
+}
+@media (max-width: 40rem) {
+  .sprev { flex-wrap: wrap; }
+  .legend { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 0.25rem; }   /* legende su una riga che scorre: il grafico resta in vista */
+  .legend > .chip { flex: none; }
+  #patGrades { flex-wrap: wrap; overflow: visible; }
+}
 </style>
 </head>
 <body>
@@ -4589,7 +4612,7 @@ function scrCassa(body, C) {
   const dash = el('div', null, 'dash'); body.append(dash);
   const tipM = m => MESI[m] + ': entrate ' + (m < last ? 'registrate ' : 'attese ') + eur0.format(exp[m]) + ', budget ' + eur0.format(bud[m]) + ' (' + sgn0.format(exp[m] - bud[m]) + ')' + (cum[m] != null ? ', liquidità a fine mese ' + eur0.format(cum[m]) + (real[m] != null ? ' (saldo reale)' : ' (prevista)') : '')
     + (vm[m].length ? ' — ' + vm[m].sort((p, q) => q.v - p.v).slice(0, 3).map(x => x.name + ' ' + eur0.format(x.v)).join(', ') : '');
-  const c1 = anCard(dash, 'Entrate attese e uscite a budget, ' + Y, { span: true, readout: true, sub: 'Barre: entrate e uscite a budget del mese (sfondo rosso = budget oltre le entrate). Linea continua: saldo reale dei conti liquidi (grado 3) a fine mese, come nel Patrimonio. Linea tratteggiata: previsione dall’ultimo saldo, con entrate attese, uscite a budget e accantonamenti, contando solo ciò che passa dai conti liquidi.' });
+  const c1 = anCard(dash, 'Entrate attese e uscite delle categorie a budget, ' + Y, { span: true, readout: true, sub: 'Le spese senza budget non sono comprese qui: il margine previsto qui sopra invece le conta tutte. Barre: entrate e uscite a budget del mese (sfondo rosso = budget oltre le entrate). Linea continua: saldo reale dei conti liquidi (grado 3) a fine mese, come nel Patrimonio. Linea tratteggiata: previsione dall’ultimo saldo, con entrate attese, uscite a budget e accantonamenti, contando solo ciò che passa dai conti liquidi.' });
   c1.hdr.append(anLegend([{ name: 'Entrate (registrate o attese)', sw: 'bg2' }, { name: 'Uscite a budget', sw: 'bg4' }, { name: 'Liquidità reale', sw: 'bgI', line: true }, { name: 'Liquidità prevista', sw: 'bg7', line: true }]));
   const bars = barsChart(c1.body, { H: 250, labels: MESI_BREVI.map(t => ({ t, force: true })), labelW: 18, out: c1.out, tip: tipM,
     series: [{ cls: 'f2', vals: exp }, { cls: 'f4', vals: bud }], lines: [{ cls: 'lnI', mk: 'mkI', vals: real }, { cls: 'lnIP', mk: 'mkI', vals: proj }] });
@@ -5006,7 +5029,7 @@ function contoSelect(v) {
 function mvForm(r) {
   const t = MV.tipo, f = el('form', null, 'mvform'); f.noValidate = true;
   const fld = (label, node, cls) => { const w = el('label', null, 'fld' + (cls ? ' ' + cls : '')); w.append(el('span', label), node); return w; };
-  const anno = el('input'); anno.type = 'number'; anno.inputMode = 'numeric'; anno.value = r.anno;
+  const anno = el('select'), cy = new Date().getFullYear(); [...new Set([...range(Math.min(r.anno, cy - 4), cy + 2), r.anno])].sort().forEach(y => { const o = el('option', String(y)); o.value = y; anno.append(o); }); anno.value = r.anno;   // come in Inserisci: un menu, non un campo libero
   const mese = el('select'); MESI.forEach((n, i) => { const o = el('option', n); o.value = i + 1; mese.append(o); }); mese.value = r.mese;
   const imp = el('input'); imp.type = 'text'; imp.inputMode = 'decimal'; imp.autocomplete = 'off'; imp.value = r.importo != null ? fmtImporto(Number(r.importo)) : '';
   const nota = el('input'); nota.type = 'text'; nota.autocomplete = 'off'; nota.value = r.nota || '';
@@ -6468,7 +6491,7 @@ function gSaldi(box, rows, y, m) {
     }
     im.addEventListener('input', () => { warned = false; });
     const est0 = grp.length > 1 ? null : l.est, dif = el('span', null, 'sdiff');
-    const chk = () => { const v = evalExpr(String(im.value)); const far = est0 != null && v != null && Math.abs(v - est0) > Math.max(100, Math.abs(est0) * 0.1); dif.textContent = far ? ' · ' + sgn0.format(v - est0) + ' rispetto alla stima: controlla' : ''; };
+    const chk = () => { const v = evalExpr(String(im.value)); const far = est0 != null && v != null && Math.abs(v - est0) > Math.max(100, Math.abs(est0) * 0.1); dif.textContent = far ? sgn0.format(v - est0) + ' sulla stima' : ''; };
     im.addEventListener('input', chk); note.append(dif); chk();
     /* conti già noti: il nome per intero (niente menu troncati); solo le righe aggiunte hanno il menu dei conti */
     let name;
