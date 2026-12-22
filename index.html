@@ -109,7 +109,7 @@ details.more[open] > summary { color: var(--ink); }
   .seg button, .tabchip, .chip, .mchip, .vlinks button, .ctord button, .c-del, button.secondary, button.link, #bkDue, #outbox { min-height: 2.75rem; }
   td > button.mbtn { min-height: 2.75rem; width: 100%; text-align: left; }
   .del, .edit { min-height: 2.75rem; padding: 0.5rem 0.25rem; }
-  .check { min-height: 2.75rem; }
+  .check, label.check { min-height: 2.75rem; }
 }
 @media (min-width: 40rem) { .seg:has(> button:nth-child(4)) { grid-template-columns: repeat(4, 1fr); } }
 .seg { display: grid; grid-template-columns: 1fr 1fr; background: var(--field); border: 1px solid var(--line); border-radius: 0.6rem; padding: 0.2rem; }
@@ -747,6 +747,14 @@ summary .num.sub, .bm .sub { color: color-mix(in srgb, var(--ink) 78%, var(--mut
   .kpis > div:first-child:nth-last-child(odd) { grid-column: 1 / -1; }   /* numero dispari di riquadri: il primo a tutta larghezza, niente riquadri orfani */
   .legend .chip.static { min-height: 1.75rem; padding: 0 0.55rem; font-size: 0.8125rem; }
 }
+@media (pointer: coarse) { .check { min-height: 2.75rem; } }
+@media (max-width: 40rem) {
+  #viewBudget th:first-child, #viewBudget td:first-child { min-width: 9rem; max-width: 9rem; white-space: normal; text-overflow: clip; }
+  #viewBudget td:first-child, #viewBudget td:first-child .mbtn { line-height: 1.2; overflow-wrap: anywhere; }
+  #viewBudget td:first-child .mbtn { white-space: normal; }
+}
+.earlywarn { border: 1px solid color-mix(in srgb, var(--warn-ink) 45%, var(--line)); background: color-mix(in srgb, var(--warn-ink) 10%, var(--surface)); border-radius: 0.75rem; padding: 0.75rem 1rem; margin: 0 0 1rem; }
+.earlywarn p { margin: 0 0 0.6rem; color: var(--ink); }
 </style>
 </head>
 <body>
@@ -2830,14 +2838,16 @@ function refreshBudget() {
     $('bkBud').textContent = eur0.format(inc); $('bkPrev').textContent = eur0.format(A.tot);
     const m = inc - A.tot; $('bkDelta').textContent = sgn0.format(m); $('bkDeltaP').textContent = inc > 0 ? pct0.format(m / inc) + ' delle entrate' : '';
   } else {
-    $('bkBud').textContent = eur0.format(A.tot); $('bkPrev').textContent = eur0.format(A.forecast);
+    $('bkL1').textContent = 'Previsione sulle voci a budget'; $('bkBud').textContent = eur0.format(A.fcB);
+    $('bkBudP').textContent = 'su un budget di ' + eur0.format(A.tot);
+    $('bkPrev').textContent = eur0.format(A.forecast);
     $('bkL2').textContent = 'Previsione di fine anno';
     const d = A.fcB - A.tot;
-    $('bkL3').textContent = 'Scostamento sulle voci a budget';
+    $('bkL3').textContent = 'Scostamento';
     $('bkDelta').textContent = (d > 0.5 ? '+' : d < -0.5 ? '−' : '') + eur0.format(Math.abs(d)).replace('-', '');
     $('bkDelta').className = d > 0.5 ? 'neg' : d < -0.5 ? 'pos' : '';
     $('bkDeltaP').textContent = A.tot > 0 ? pct.format(A.fcB / A.tot - 1) + ' sul budget' : '';
-    $('bkPrevP').textContent = A.nob > 0.5 ? eur0.format(A.fcB) + ' nelle categorie a budget, ' + eur0.format(A.nob) + ' nelle altre' : 'tutte le uscite';
+    $('bkPrevP').textContent = A.nob > 0.5 ? 'tutte le uscite, di cui ' + eur0.format(A.nob) + ' senza budget' : 'tutte le uscite';
     $('buPlanSum').textContent = 'Budget dell’anno ' + eur0.format(A.tot) + ' · previsione di fine anno ' + eur0.format(A.forecast) + ' (' + eur0.format(A.fcB) + ' nelle categorie a budget).';
   }
   BU.catsE.forEach(c => {
@@ -3044,7 +3054,7 @@ function drawBudgetMonths() {
   let tap = { id: null, t: 0 };
   macros.forEach(m => {
     const cs = cats.filter(c => c.macro_id === m.id); if (!cs.length) return;
-    const open = exp.has(m.id) || (BU.inl && cs.some(c => c.id === BU.inl)), b = el('button', mt(m.nome), 'mbtn'), col = macroCol(m.nome);
+    const open = !!(exp.has(m.id) || (BU.inl && cs.some(c => c.id === BU.inl))), b = el('button', mt(m.nome), 'mbtn'), col = macroCol(m.nome);
     b.type = 'button'; b.setAttribute('aria-expanded', open);
     b.addEventListener('click', () => { open ? exp.delete(m.id) : exp.add(m.id); if (open && BU.inl && cs.some(c => c.id === BU.inl)) BU.inl = null; drawBudgetMonths(); });
     body.append(paint(rowOf(b, cs.map(c => cm.get(c.id)).reduce(add, Array(12).fill(0)), 'macro mrow'), col));
@@ -6196,7 +6206,7 @@ function gSaldi(box, rows, y, m) {
   if (!lines.length) lines.push({ conto_id: null, nota: '', importo: '', prev: null });
   const info = el('p', cur.length
     ? 'Per ' + MESI[m - 1].toLowerCase() + ' ' + y + ' ci sono già ' + cur.length + ' saldi: correggi quelli che servono. Un campo lasciato vuoto mantiene il saldo registrato; per togliere un conto usa ✕.'
-    : (prev.length ? 'Un rigo per ogni conto. A destra la stima di fine mese: ultimo saldo registrato (fino a ' + MESI[prevK % 12].toLowerCase() + ' ' + Math.floor(prevK / 12) + ') più le entrate e meno le uscite registrate sul conto. Scrivi il saldo vero, oppure tocca «= stima» se coincide.' : 'Nessun saldo precedente: aggiungi le righe.'), 'hint');
+    : (prev.length ? 'Un rigo per ogni conto, con la stima di fine mese: ultimo saldo registrato (fino a ' + MESI[prevK % 12].toLowerCase() + ' ' + Math.floor(prevK / 12) + ') più le entrate e meno le uscite registrate sul conto. Scrivi il saldo vero, oppure tocca «= stima» se coincide.' : 'Nessun saldo precedente: aggiungi le righe.'), 'hint');
   const list = el('div', null, 'sgrid2'), sumEl = el('strong', null, 'stot'), add = el('button', '+ Conto', 'secondary'), save = el('button', cur.length ? 'Sostituisci i saldi' : 'Salva i saldi', 'primary'), msg = el('p', null, 'msg');
   const useEst = el('button', 'Usa le stime dove è vuoto', 'secondary'); useEst.type = 'button'; useEst.disabled = true;
   useEst.addEventListener('click', () => { lines.forEach(l => { if (l.est != null && !String(l.importo).trim()) l.importo = fmtImporto(l.est); }); draw(); tot(); warned = false; });
@@ -6294,6 +6304,18 @@ function gSaldi(box, rows, y, m) {
   const bar = el('div', null, 'mvbar'); bar.append(add, save);
   const top = el('div', null, 'stop'); top.append(sumEl, useEst);
   const panel = el('div', null, 'panel mvnew'); panel.append(info, top, list, bar, msg);
+  const toClose = monthToClose(), early = k > toClose;
+  if (early) {   // mese non ancora finito: avviso e conferma, perché un mese chiuso in anticipo falsa medie e previsioni
+    const w = el('div', null, 'earlywarn'), go = el('button', 'Vai a ' + MESI[toClose % 12].toLowerCase() + ' ' + Math.floor(toClose / 12), 'secondary'); go.type = 'button';
+    go.addEventListener('click', () => goSaldi(Math.floor(toClose / 12), toClose % 12 + 1));
+    w.append(el('p', MESI[m - 1] + ' ' + y + ' non è ancora finito: i saldi di oggi non sono quelli di fine mese, e il mese risulterebbe chiuso in anticipo.'), go);
+    panel.prepend(w);
+  }
+  save.addEventListener('click', e => {
+    if (!early || save.dataset.early) return;
+    e.stopImmediatePropagation(); save.dataset.early = '1'; save.textContent = 'Conferma: chiudi ' + MESI[m - 1].toLowerCase() + ' in anticipo';
+    setTimeout(() => { if (save.isConnected && save.dataset.early) { delete save.dataset.early; save.textContent = cur.length ? 'Sostituisci i saldi' : 'Salva i saldi'; } }, 6000);
+  }, { capture: true });
   box.replaceChildren(panel);
 }
 function gTrasf(box, rows, y, m) {
