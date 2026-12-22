@@ -859,6 +859,12 @@ td.ov-cum { box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--danger) 70%, tra
   tr.mrow td:first-child { box-shadow: inset 5px 0 0 var(--mc), 6px 0 6px -6px rgba(0, 0, 0, 0.35); }
 }
 .answer { font-size: 1.05rem; line-height: 1.45; margin: 0.25rem 0 0.75rem; color: var(--ink); }
+.toast.on:not(:has(button)) { pointer-events: none; }
+/* F24: striscia di colore della macro anche da computer */
+tr.mrow td:first-child { background: var(--surface); color: var(--ink); box-shadow: inset 5px 0 0 var(--mc); padding-left: 0.85rem; }
+tr.mrow td:first-child .mbtn { color: var(--ink); }
+.chip[aria-pressed=false] { text-decoration: none; }
+@media (pointer: coarse) { .sprev .link { min-height: 2.75rem; padding: 0 0.4rem; } }
 </style>
 </head>
 <body>
@@ -2969,7 +2975,7 @@ function refreshBudget() {
     $('bkBud').textContent = eur0.format(Math.abs(d)).replace(/[-−]/, '');
     $('bkBud').className = d > 0.5 ? 'neg' : d < -0.5 ? 'pos' : '';
     $('bkBudP').textContent = (A.tot > 0 ? pct.format(A.fcB / A.tot - 1) + ' · ' : '') + 'previsti ' + eur0.format(A.fcB) + ' su ' + eur0.format(A.tot) + ' di budget';
-    $('bkL2').textContent = 'Previsione di fine anno'; $('bkPrev').textContent = eur0.format(A.forecast);
+    $('bkL2').textContent = 'Tutte le uscite a fine anno'; $('bkPrev').textContent = eur0.format(A.forecast);
     $('bkL3').textContent = 'Budget dell’anno'; $('bkDelta').textContent = eur0.format(A.tot); $('bkDelta').className = '';
     $('bkDeltaP').textContent = 'solo le categorie con una voce';
     $('bkPrevP').textContent = A.nob > 0.5 ? 'tutte le uscite, di cui ' + eur0.format(A.nob) + ' senza budget' : 'tutte le uscite';
@@ -2997,7 +3003,7 @@ function refreshBudget() {
 }
 function drawBudgetSummary(A) {
   const t = $('buSum'); t.replaceChildren();
-  const head = el('tr'); head.append(el('th', 'Categoria'), el('th', 'Modello'), el('th', 'Budget'), el('th', 'Speso'), el('th', 'Previsione'), el('th', 'Scostam.'));
+  const head = el('tr'); head.append(el('th', 'Categoria'), el('th', 'Oltre / sotto'), el('th', 'Budget'), el('th', 'Speso'), el('th', 'Previsione'), el('th', 'Come è stimata'));
   const thead = el('thead'); thead.append(head); t.append(thead);
   const body = el('tbody');
   const n0 = v => v > 0.004 ? num0.format(v) : '–';
@@ -3006,7 +3012,7 @@ function drawBudgetSummary(A) {
     if (typeof label === 'string') first.textContent = label; else first.append(label);
     const mc = el('td', model ? MODELLI[model] + (warn ? ' · aggiungi voci' : '') : '', 'mod'); if (warn) mc.title = 'Spesa irregolare e nessuna voce di budget: la stima è poco affidabile';
     const dc = el('td', nob ? 'senza budget' : d > 0.5 ? '+' + num0.format(d) : (d < -0.5 ? '−' + num0.format(-d) : '–')); if (nob) dc.className = 'nob'; else if (d > 0.5) dc.className = 'neg';
-    tr.append(first, mc, el('td', n0(b)), el('td', n0(sp)), el('td', n0(f)), dc); return tr;
+    tr.append(first, dc, el('td', n0(b)), el('td', n0(sp)), el('td', n0(f)), mc); return tr;
   };
   const cB = A.macros.flatMap(m => m.cats).filter(c => c.tot > 0.004), spB = sum(cB.map(c => c.spent));
   body.append(row('Totale a budget', '', A.tot, spB, A.fcB, 'tot', false));
@@ -3989,7 +3995,6 @@ function scrVariazioni(body, C) {
   const tP = sum(P.map(r => r.imp)), tN = sum(N.map(r => r.imp)), per = anPer(last);
   body.append(anKpis([
     ['Differenza, ' + per, sgn0.format(tN - tP), deltaPct(tN, tP) + ' rispetto al ' + (Y - 1), tN > tP ? 'neg' : 'pos'],
-    [String(Y), eur0.format(tN)], [String(Y - 1), eur0.format(tP)],
     ['Al mese', sgn0.format((tN - tP) / last), 'in media']
   ]));
   const dash = el('div', null, 'dash'); body.append(dash);
@@ -4367,6 +4372,11 @@ function scrCheckup(body, C) {
     ['Abitazione', pct0.format(a.casa / E), 'mutuo, utenze, tasse e manutenzione: riferimento ≤ 35%', sem(a.casa / E, 0.35, 0.45)],
     ['Fondo di emergenza', em == null ? '–' : em.toLocaleString('it-IT', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' mesi', 'obiettivo 3–6 mesi di spese', sem(em, 6, 3, true)]
   ].map(([l, v, sm, c]) => [l, v, (ST[c] ? ST[c] + ' · ' : '') + sm, c])));
+  {   // da dove vengono necessità e desideri: le due macro-categorie che pesano di più
+    const top = k => [...sumBy(a.sp.filter(r => bk(r) === k), r => r.macroNome).entries()].sort((x, y) => y[1] - x[1]).slice(0, 2).map(([n, v]) => mt(n) + ' ' + pct0.format(v / E));
+    const tn = top(0), tw = top(1);
+    if (tn.length || tw.length) body.append(el('p', (tn.length ? 'Necessità: soprattutto ' + tn.join(' e ') + '. ' : '') + (tw.length ? 'Desideri: soprattutto ' + tw.join(' e ') + '. ' : '') + 'Il dettaglio è in Dettaglio spese.', 'ctxline'));
+  }
   body.append(el('p', 'Periodo: ' + anPer(last) + ' ' + Y + '. Sono regole pratiche molto diffuse, non obiettivi su misura. Necessità e desideri si decidono categoria per categoria, in fondo alla pagina.'
     + (AN.natEdit.size ? ' Stai vedendo anche ' + AN.natEdit.size + (AN.natEdit.size === 1 ? ' modifica non salvata.' : ' modifiche non salvate.') : ''), 'hint'));
   const dash = el('div', null, 'dash'); body.append(dash);
@@ -4532,7 +4542,7 @@ function scrCassa(body, C) {
   body.append(ctl, opts);
   body.append(anKpis([
     ['Entrate attese ' + Y, eur0.format(E), (last ? 'registrate fino a ' + MESI[last - 1].toLowerCase() + ', poi ' : '') + (metodo === 'bud' ? 'dal budget' : 'stimate')],
-    ['Uscite a budget', eur0.format(B), spPrev ? 'il budget copre il ' + pct0.format(B / spPrev) + ' della spesa ' + (Y - 1) : ''],
+    ['Uscite a budget', eur0.format(B), spPrev ? 'il budget ' + Y + ' vale il ' + pct0.format(B / spPrev) + ' di quanto speso nel ' + (Y - 1) : ''],
     ...(() => { const F = yearForecast(Y), U = F ? F.tot : B; return [['Margine previsto dell’anno', sgn0.format(E - U), (E ? pct0.format((E - U) / E) + ' delle entrate · ' : '') + 'entrate attese − ' + (F ? 'previsione di fine anno ' + eur0.format(U) : 'uscite a budget'), E >= U ? 'pos' : 'neg']]; })(),
     ['Mesi con budget oltre le entrate', String(deficit.length), deficit.map(m => MESI_BREVI[m]).join(', ') || 'nessuno', deficit.length ? 'neg' : 'pos'],
     ['Mese più pesante', MESI[worst], Number.isFinite(ratio[worst]) ? 'budget = ' + pct0.format(ratio[worst]) + ' delle entrate' : 'nessuna entrata attesa'],
@@ -6197,6 +6207,7 @@ function markRow(i) {
   q('cat').classList.toggle('bad', !empty && !resolveCat(r.cat));
   q('importo').classList.toggle('bad', !empty && parseImporto(r.importo) === null);
   q('contoId').classList.toggle('bad', !empty && !r.contoId);
+  ['cat', 'importo', 'contoId'].forEach(n => { const f = q(n); if (f) { if (f.classList.contains('bad')) f.setAttribute('aria-invalid', 'true'); else f.removeAttribute('aria-invalid'); } });
   const cid = resolveCat(r.cat), v = parseImporto(r.importo);
   const dup = !empty && cid && v !== null && (G.month || []).some(x => x.categoria_id === cid && Math.abs(Number(x.importo) - v) < 0.005);
   row.classList.toggle('dup', !!dup);
@@ -6317,6 +6328,7 @@ function setGTipo(t) {
   [['gTipoSpese', 'spese'], ['gTipoEntrate', 'entrate'], ['gTipoTrasf', 'trasferimenti'], ['gTipoSaldi', 'saldi']].forEach(([id, x]) => $(id).setAttribute('aria-pressed', t === x));
   const alt = t === 'trasferimenti' || t === 'saldi';
   $('gMain').hidden = alt; $('gAlt').hidden = !alt; say($('gMsg'), '');
+  if (t === 'saldi') { const kk = parseInt($('gAnno').value, 10) * 12 + parseInt($('gMese').value, 10) - 1, tc = monthToClose(); if (kk > tc) { $('gAnno').value = Math.floor(tc / 12); $('gMese').value = tc % 12 + 1; } }
   if (alt) { $('gInfo').textContent = ''; renderGAlt(); return; }
   if (!G.drafts[t].length) G.drafts[t] = freshRows(gN());
   G.rows = G.drafts[t];
@@ -6389,7 +6401,7 @@ function gSaldi(box, rows, y, m) {
   const useEst = el('button', 'Usa le stime dove è vuoto', 'secondary'); useEst.type = 'button'; useEst.disabled = true;
   useEst.addEventListener('click', () => { lines.forEach(l => { if (l.est != null && !String(l.importo).trim()) l.importo = fmtImporto(l.est); }); draw(); tot(); warned = false; });
   add.type = save.type = 'button';
-  const tot = () => { const v = sum(lines.map(l => evalExpr(l.importo) || 0)), p = sum([...new Map(lines.filter(l => String(l.importo).trim() && l.conto_id).map(l => [l.conto_id, l.prev || 0])).values()]); sumEl.textContent = 'Totale ' + eur0.format(v) + (p ? ' (' + sgn0.format(v - p) + ' sul mese prima)' : ''); };
+  const tot = () => { const v = sum(lines.map(l => evalExpr(l.importo) || 0)), p = sum([...new Map(lines.filter(l => String(l.importo).trim() && l.conto_id).map(l => [l.conto_id, l.prev || 0])).values()]); sumEl.textContent = 'Totale ' + eur0.format(v) + (p ? ' (' + sgn0.format(v - p) + ' sul mese prima)' : ''); const vin = sum(lines.filter(l => l.conto_id && P.off.has(gr(l.conto_id))).map(l => evalExpr(l.importo) || 0)); if (vin > 0.5) sumEl.append(el('small', ' · in Patrimonio ' + eur0.format(v - vin) + ', senza i vincolati', 'hint')); };
   const draw = () => list.replaceChildren(...lines.flatMap((l, i) => {
     const grp = l.conto_id ? lines.filter(z => z.conto_id === l.conto_id) : [l], first = grp[0] === l, lastG = grp[grp.length - 1] === l && grp.length > 1;
     const row = el('div', null, 'sline'), c = contoSelect(l.conto_id), nt = el('input'), im = el('input'), x = icoBtn('x', 'c-del');
@@ -6417,7 +6429,7 @@ function gSaldi(box, rows, y, m) {
     im.addEventListener('input', () => { warned = false; });
     /* conti già noti: il nome per intero (niente menu troncati); solo le righe aggiunte hanno il menu dei conti */
     let name;
-    if (l.fixed && l.conto_id) { name = el('div', null, 'sname'); name.append(el('strong', contoNome(l.conto_id))); if (l.nota) name.append(el('small', l.nota, 'hint')); }
+    if (l.fixed && l.conto_id) { name = el('div', null, 'sname'); name.append(el('strong', contoNome(l.conto_id))); if (l.nota) name.append(el('small', l.nota, 'hint')); else if (grp.length > 1) name.append(el('small', 'riga senza nota', 'hint')); }
     else { name = el('div', null, 'sname'); name.append(c, nt); }
     row.append(name, im, x, note);
     if (!lastG) return [row];
@@ -6499,7 +6511,7 @@ function gSaldi(box, rows, y, m) {
   }
   save.addEventListener('click', e => {
     if (!early || save.dataset.early) return;
-    e.stopImmediatePropagation(); save.dataset.early = '1'; save.textContent = 'Conferma: chiudi ' + MESI[m - 1].toLowerCase() + ' in anticipo';
+    e.stopImmediatePropagation(); save.dataset.early = '1'; save.textContent = 'Chiudi ' + MESI[m - 1].toLowerCase() + ' in anticipo';
     setTimeout(() => { if (save.isConnected && save.dataset.early) { delete save.dataset.early; save.textContent = cur.length ? 'Sostituisci i saldi' : 'Salva i saldi'; } }, 6000);
   }, { capture: true });
   box.replaceChildren(panel);
@@ -6613,11 +6625,17 @@ $('gSalva').addEventListener('click', async () => {
     G.rows.forEach((r, i) => {
       if (rowIsEmpty(r) || !rowBad(r)) return;
       const w = [];
-      if (!resolveCat(r.cat)) w.push(r.cat.trim() ? 'categoria «' + r.cat.trim() + '» non trovata' : 'manca la categoria');
+      if (!resolveCat(r.cat)) {
+        const t = r.cat.trim().toLowerCase(), words = t.split(/[^a-zà-ù]+/).filter(x => x.length >= 3);
+        const sug = t && G.idx.list.find(c => { const n = c.nome.toLowerCase(); return n.startsWith(t.slice(0, 4)) || words.some(x => n.includes(x.slice(0, 5))); });
+        w.push(t ? 'categoria «' + r.cat.trim() + '» non trovata' + (sug ? ' (forse «' + sug.label + '»?)' : '') : 'manca la categoria');
+      }
       const v = evalExpr(String(r.importo)); if (v === null || !(v > 0)) w.push(String(r.importo).trim() ? 'importo «' + String(r.importo).trim() + '» non valido' : 'manca l’importo');
       if (!r.contoId) w.push('manca il conto');
       why.push('Riga ' + (i + 1) + ': ' + (w.join(', ') || 'da controllare'));
     });
+    const fb = G.rows.findIndex(r => !rowIsEmpty(r) && rowBad(r)), fr = fb >= 0 && $('gRows').children[fb];
+    if (fr) { fr.scrollIntoView({ block: 'center' }); const f = fr.querySelector('.bad'); if (f) f.focus({ preventScroll: true }); }
     say($('gMsg'), 'Non ho salvato niente. ' + why.slice(0, 4).join('; ') + (why.length > 4 ? '; e altre ' + (why.length - 4) : '') + '. Correggi i campi in rosso e salva di nuovo.', 'err'); return;
   }
   const payload = rows.map(r => ({
