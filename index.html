@@ -865,6 +865,17 @@ tr.mrow td:first-child { background: var(--surface); color: var(--ink); box-shad
 tr.mrow td:first-child .mbtn { color: var(--ink); }
 .chip[aria-pressed=false] { text-decoration: none; }
 @media (pointer: coarse) { .sprev .link { min-height: 2.75rem; padding: 0 0.4rem; } }
+.sklegend { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; margin-top: 0.5rem; }
+.sklegend h4 { margin: 0 0 0.35rem; font-size: 0.875rem; color: var(--muted); font-weight: 600; }
+.sklegend ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.3rem; }
+.sklegend li { display: grid; grid-template-columns: 0.7rem 1fr; column-gap: 0.4rem; font-size: 0.875rem; line-height: 1.25; }
+.sklegend li i { width: 0.7rem; height: 0.7rem; border-radius: 2px; margin-top: 0.2rem; }
+.sklegend li strong { grid-column: 2; font-weight: 600; font-variant-numeric: tabular-nums; }
+.tablewrap.more-r, .scroll.more-r { -webkit-mask-image: linear-gradient(to left, transparent 0, #000 1.75rem); mask-image: linear-gradient(to left, transparent 0, #000 1.75rem); }
+.tablewrap:not(.more-l) th:first-child, .tablewrap:not(.more-l) td:first-child { box-shadow: none; }
+.tablewrap:not(.more-l) tr.mrow td:first-child { box-shadow: inset 5px 0 0 var(--mc); }
+.tablewrap.more-l th:first-child { box-shadow: 8px 0 8px -6px rgba(0, 0, 0, 0.35); }
+.tablewrap.more-l thead th:first-child::after { content: "‹ altre colonne"; display: block; font-size: 0.7rem; font-weight: 500; color: var(--muted); }
 </style>
 </head>
 <body>
@@ -2700,8 +2711,10 @@ function drawSankey(items, total) {
 
 function drawPatTable(M, k) {
   const t = $('patTbl'); t.replaceChildren();
-  requestAnimationFrame(() => { const w = t.closest('.tablewrap'); if (w) w.scrollLeft = w.scrollWidth; });   // si parte dal mese più recente
+  const phone = matchMedia('(max-width: 40rem)').matches;   // sul telefono il mese più recente è la prima colonna; da computer si parte dal più recente a destra
+  if (!phone) requestAnimationFrame(() => { const w = t.closest('.tablewrap'); if (w) w.scrollLeft = w.scrollWidth; });
   const ks = []; for (let i = 11; i >= 0; i--) ks.push(k - i);
+  if (phone) ks.reverse();
   const head = el('tr'); head.append(el('th', 'Conto'), ...ks.map(x => el('th', MESI_BREVI[x % 12] + (x % 12 === 0 || x === ks[0] ? ' ' + String(Math.floor(x / 12)).slice(2) : ''))));
   const thead = el('thead'); thead.append(head); t.append(thead);
   const body = el('tbody');
@@ -4170,9 +4183,11 @@ function anSankey(host, D, withCats, out, Y, o = {}) {
   if (D.ris > 0) right.push({ name: 'Risparmio', v: D.ris, col: RISP_COL });
   const total = Math.max(sum(left.map(x => x.v)), sum(right.map(x => x.v)));
   if (!total) return;
+  const compact = !o.k && host.clientWidth > 0 && host.clientWidth < 520;   // telefono: niente etichette tagliate nel disegno, elenco completo sotto
+  if (compact) withCats = false;
   const nCats = withCats ? right.reduce((a, r) => a + (r.cats ? Math.min(4, r.cats.size) : 0), 0) : 0;
   const H = o.H || Math.max(300, 22 * Math.max(left.length, right.length + 1, nCats + 2) + 40), { s, W } = svgIn(host, H, o.minW || 340);
-  const cols = withCats ? 4 : 3, nw = 12, labW = Math.min(160, W / (cols + 1.2)), x0 = labW, x3 = W - labW - nw;
+  const cols = withCats ? 4 : 3, nw = 12, labW = compact ? 6 : Math.min(160, W / (cols + 1.2)), x0 = labW, x3 = W - labW - nw;
   const maxCh = Math.max(6, Math.floor(labW / 6.2));   // caratteri che stanno nello spazio delle etichette
   const lab = n => { const v = ' ' + kfmt(n.v); return short(mt(String(n.name)), Math.max(4, maxCh - v.length)) + v; };
   const xs = withCats ? [x0, x0 + (x3 - x0) * 0.34, x0 + (x3 - x0) * 0.68, x3] : [x0, (x0 + x3) / 2, x3];
@@ -4204,7 +4219,7 @@ function anSankey(host, D, withCats, out, Y, o = {}) {
     const r = sv('rect', { x: n.x, y: n.y, width: nw, height: n.h, rx: 2, style: 'fill:' + n.col, 'data-k': tk(n) });
     TT.bind(r, n === mid ? { t: String(n.name), head: eur0.format(D.te), rows: [{ n: 'Uscite', v: eur0.format(D.tu) }, { n: D.ris >= 0 ? 'Risparmio' : 'Presi dai risparmi', v: (D.ris >= 0 ? '+' : '−') + eur0.format(Math.abs(D.ris)), tot: true }] } : fl(n.name, n), { out, hl: on => TT.hlK(s, [tk(n), 'v-' + tk(n)], on) });
     s.append(r);
-    if (n.h >= 9 || (!withCats && !o.k)) s.append(sv('text', { x: lx, y: n.y + n.h / 2 + 4, 'text-anchor': anchor, class: 'ax-text sklab' }, n === mid ? n.name : lab(n)));
+    if (n === mid || (!compact && (n.h >= 9 || (!withCats && !o.k)))) s.append(sv('text', { x: lx, y: n.y + n.h / 2 + 4, 'text-anchor': anchor, class: 'ax-text sklab' }, n === mid ? n.name : lab(n)));
   };
   left.forEach(n => node(n, 'end', n.x - 6));
   node(mid, 'middle', mid.x + nw / 2);
@@ -4212,6 +4227,10 @@ function anSankey(host, D, withCats, out, Y, o = {}) {
   if (o.k && s.lastChild.tagName === 'text') s.lastChild.remove();   // nei piccoli multipli l’anno è già nell’intestazione
   right.forEach(n => node(n, withCats ? 'end' : 'start', withCats ? n.x - 6 : n.x + nw + 6));
   catNodes.forEach(n => node(n, 'start', n.x + nw + 6));
+  if (compact) {
+    const lg = el('div', null, 'sklegend'), col = (t, list) => { const d = el('div'); d.append(el('h4', t)); const ul = el('ul'); list.forEach(n => { const li = el('li'), i = el('i'); i.style.background = n.col; li.append(i, el('span', mt(String(n.name))), el('strong', eur0.format(n.v))); ul.append(li); }); d.append(ul); return d; };
+    lg.append(col('Da dove arrivano', left), col('Dove vanno', right)); host.append(lg);
+  }
 }
 
 /* percorso a nastro tra due segmenti verticali (xa,ya,h) → (xb,yb,h) */
@@ -6686,6 +6705,29 @@ function initGrid() {
   if (restored) say($('gMsg'), 'Ho ripristinato la bozza che non avevi ancora salvato.', 'ok');
 }
 if (document.documentElement.dataset.test) document.querySelectorAll('details.altri').forEach(d => { d.open = true; });
+/* tabelle e grafici che scorrono: aggancio alle colonne intere e sfumatura dove ci sono altri mesi */
+function wrapEdges(w) {
+  const t = w.querySelector('th:first-child, td:first-child');
+  if (t) w.style.scrollPaddingLeft = t.getBoundingClientRect().width + 'px';
+  const upd = () => { const max = w.scrollWidth - w.clientWidth; w.classList.toggle('more-l', w.scrollLeft > 4); w.classList.toggle('more-r', max - w.scrollLeft > 4); };
+  /* la prima colonna visibile dopo quella fissa è sempre intera: niente cifre tagliate che sembrano vere */
+  const snap = () => {
+    const ths = [...w.querySelectorAll('tr:first-child > th, tr:first-child > td')]; if (ths.length < 3 || w.scrollLeft < 2) return;
+    const wl = w.getBoundingClientRect().left, edge = ths[0].getBoundingClientRect().right - wl, max = w.scrollWidth - w.clientWidth;
+    const xs = ths.slice(1).map(th => th.getBoundingClientRect().left - wl), i = xs.findIndex(x => x >= edge - 1);
+    if (i < 0) return;
+    let to = w.scrollLeft + xs[i] - edge;
+    if (to > max + 0.5 && i > 0) to = w.scrollLeft + xs[i - 1] - edge;
+    if (Math.abs(to - w.scrollLeft) > 1) w.scrollLeft = Math.max(0, to);
+  };
+  if (!w.dataset.edges) {
+    w.dataset.edges = '1'; let tmr = null;
+    w.addEventListener('scroll', () => { upd(); clearTimeout(tmr); tmr = setTimeout(snap, 160); }, { passive: true });
+  }
+  snap(); upd();
+}
+new MutationObserver(() => requestAnimationFrame(() => document.querySelectorAll('.tablewrap, .scroll').forEach(wrapEdges))).observe(document.getElementById('app'), { childList: true, subtree: true });
+window.addEventListener('resize', () => document.querySelectorAll('.tablewrap, .scroll').forEach(wrapEdges));
 </script>
 </body>
 </html>
