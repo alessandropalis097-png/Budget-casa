@@ -840,6 +840,16 @@ details[open].anopts > summary::before, details[open].altri > summary::before, d
   tr.mrow td:first-child .mbtn { color: var(--ink); }
 }
 .brow > strong.txt { grid-column: 1 / -1; text-align: left; font-size: 1.05rem; margin-top: 0.15rem; }
+/* modalità (come inserire, controllo/pianifica) come schede sottolineate: si distinguono dai filtri */
+.subnav, .seg.bumode { background: none; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; padding: 0; gap: 0; }
+.subnav button, .seg.bumode button { background: none !important; border-radius: 0; color: var(--muted); font-weight: 500; box-shadow: none; }
+.subnav button[aria-pressed=true], .seg.bumode button[aria-pressed=true] { color: var(--accent); font-weight: 650; box-shadow: inset 0 -3px 0 var(--accent); }
+/* sforamento cumulato: oltre al fondo, una riga sotto (non solo colore) */
+td.ov-cum { box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--danger) 70%, transparent); }
+.kpis strong { font-size: clamp(1.1rem, 5vw, 1.5rem); }
+.kpis > div:first-child strong { font-size: clamp(1.5rem, 7.5vw, 2rem); }
+.kpis > div:not(:first-child) strong { font-size: clamp(1.1rem, 5vw, 1.3rem); }
+@media (min-width: 64rem) { #mainNav button[data-k]::after { content: attr(data-k); margin-left: 0.4rem; font-size: 0.7rem; line-height: 1; padding: 0.15rem 0.3rem; border: 1px solid currentColor; border-radius: 0.25rem; opacity: 0.55; font-weight: 600; } }
 </style>
 </head>
 <body>
@@ -1852,6 +1862,7 @@ function setAndSide(side) {
 $('andU').addEventListener('click', () => setAndSide('uscita'));
 $('andE').addEventListener('click', () => setAndSide('entrata'));
 $('andBack').addEventListener('click', () => setAndSide('uscita'));
+['tabIns', 'tabMov', 'tabBud', 'tabPat', 'tabAna'].forEach((id, i) => { $(id).dataset.k = i + 1; });
 const expanded = new Set();
 let andAgg = null;
 const sum = arr => arr.reduce((a, b) => a + b, 0);
@@ -2608,7 +2619,7 @@ function drawPatDonut(items, total, k) {
   let off = 0;
   const byValue = [...items].sort((a, b) => b.v - a.v);
   byValue.forEach((x, i) => {
-    x.col = Math.min(i, 7);
+    x.col = [2, 1, 3, 5, 4, 6, 7, 0][Math.min(i, 7)];   // niente blu in testa: il blu è dei gradi di liquidità
     const len = C * x.v / total;
     svg.append(sv('circle', { cx: 100, cy: 100, r, fill: 'none', 'stroke-width': 28, 'stroke-dasharray': Math.max(0.1, len - gap) + ' ' + (C - len + gap),
       'stroke-dashoffset': -off, transform: 'rotate(-90 100 100)', class: 'k' + x.col }));
@@ -5631,7 +5642,7 @@ function bkNextTxt() {
 }
 
 const SET = { sec: 'cat' };
-const SET_SECS = [['cat', 'Categorie', 'setCat'], ['conti', 'Conti', 'setConti'], ['regole', 'Regole', 'setRegole'], ['avvio', 'Opzioni di partenza', 'setAvvio'], ['backup', 'Backup', 'setBackup'], ['account', 'Account', 'setAccount']];
+const SET_SECS = [['cat', 'Categorie', 'setCat'], ['conti', 'Conti', 'setConti'], ['regole', 'Regole dei calcoli', 'setRegole'], ['avvio', 'All’apertura', 'setAvvio'], ['backup', 'Backup', 'setBackup'], ['account', 'Account', 'setAccount']];
 function renderSetNav() {
   const nav = $('setNav'); nav.replaceChildren();
   SET_SECS.forEach(([k, t, id]) => {
@@ -5742,7 +5753,7 @@ function renderRegole() {
 /* opzioni di partenza */
 function renderAvvio() {
   const box = $('setAvvio'), A = CFG.avvio; box.replaceChildren();
-  box.append(el('h2', 'Opzioni di partenza'), el('p', 'Come si presentano le schede quando apri l’app. Durante l’uso puoi sempre cambiarle; qui decidi il punto di partenza. ' + cfgWhere(), 'hint'));
+  box.append(el('h2', 'All’apertura dell’app'), el('p', 'Come si presentano le schede quando apri l’app. Durante l’uso puoi sempre cambiarle; qui decidi il punto di partenza. ' + cfgWhere(), 'hint'));
   const p1 = el('section', null, 'panel'), cks = {};
   p1.append(el('h3', 'Analisi'));
   [['anEsc', 'Includi anche i movimenti fuori dai totali'], ['anBud', 'Per i mesi senza dati usa il budget'], ['anCap', 'Quota capitale delle rate come risparmio']].forEach(([k, t]) => {
@@ -6581,7 +6592,18 @@ $('gSalva').addEventListener('click', async () => {
   const rows = G.rows.filter(r => !rowIsEmpty(r));
   markAll();
   const bad = rows.filter(rowBad).length;
-  if (bad) { say($('gMsg'), (bad === 1 ? 'C’è 1 riga da correggere' : 'Ci sono ' + bad + ' righe da correggere') + ': controlla categoria, importo e conto nei campi in rosso.', 'err'); return; }
+  if (bad) {
+    const why = [];
+    G.rows.forEach((r, i) => {
+      if (rowIsEmpty(r) || !rowBad(r)) return;
+      const w = [];
+      if (!resolveCat(r.cat)) w.push(r.cat.trim() ? 'categoria «' + r.cat.trim() + '» non trovata' : 'manca la categoria');
+      const v = evalExpr(String(r.importo)); if (v === null || !(v > 0)) w.push(String(r.importo).trim() ? 'importo «' + String(r.importo).trim() + '» non valido' : 'manca l’importo');
+      if (!r.contoId) w.push('manca il conto');
+      why.push('riga ' + (i + 1) + ': ' + (w.join(', ') || 'da controllare'));
+    });
+    say($('gMsg'), 'Non ho salvato niente. ' + why.slice(0, 4).join('; ') + (why.length > 4 ? '; e altre ' + (why.length - 4) : '') + '. Correggi i campi in rosso e salva di nuovo.', 'err'); return;
+  }
   const payload = rows.map(r => ({
     anno, mese,
     categoria_id: resolveCat(r.cat),
