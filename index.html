@@ -61,8 +61,8 @@ body {
   padding: env(safe-area-inset-top, 0px) 0 env(safe-area-inset-bottom, 0px);
 }
 main { max-width: 30rem; margin: 0 auto; padding: 1.25rem 1rem 3rem; }
-h1 { font-size: 1.25rem; font-weight: 650; margin: 0; letter-spacing: -0.01em; }
-h2 { font-size: 1rem; font-weight: 650; margin: 2rem 0 0.5rem; }
+h1 { font-size: 1.375rem; font-weight: 650; margin: 0; letter-spacing: -0.01em; }
+h2 { font-size: 1.125rem; font-weight: 650; margin: 2rem 0 0.5rem; }
 header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem; }
 button, input, select { font: inherit; color: inherit; }
 button { cursor: pointer; }
@@ -286,7 +286,7 @@ details.dd summary::after { content: ""; display: inline-block; width: 0.4rem; h
 .sw0{background:var(--ink)} .sw1{background:var(--muted)} .sw2{background:var(--yr2)}   /* anni: anno scelto in inchiostro, i precedenti in grigio */
 .dash { display: grid; gap: 1rem; grid-template-columns: 1fr; margin-top: 0.75rem; }
 .card { background: var(--surface); border: 1px solid var(--line); border-radius: 0.75rem; padding: 0.9rem 0.9rem 0.75rem; min-width: 0; }
-.card h3 { margin: 0 0 0.4rem; font-size: 0.9375rem; font-weight: 650; }
+.card h3 { margin: 0 0 0.4rem; font-size: 1rem; font-weight: 650; }
 .card svg.fluid { display: block; width: 100%; height: auto; max-height: 15rem; }
 .sc { display: flex; }
 .sc .scroll { flex: 1; overflow-x: auto; min-width: 0; }
@@ -1137,7 +1137,7 @@ td.ov-cum { box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--danger) 70%, tra
       <div class="tablewrap"><table id="buTbl"></table></div>
       <p class="hint">Importi in euro. Tocca una macro-categoria per vedere le categorie; con la matita scrivi il budget di una categoria mese per mese (le voci sotto si aggiornano da sole).</p>
       <h2 id="buVociTitle">Voci del budget</h2>
-      <p class="hint">Per ogni categoria c’è già una riga pronta: basta l’importo per dare il budget alla categoria (il nome è facoltativo, se resta vuoto vale quello della categoria). Se vuoi più dettaglio, dopo la prima riga compare “+ Aggiungi voce”. Scegli i mesi in cui valgono e se l’importo è “ogni mese” (si ripete in ognuno dei mesi scelti) oppure “totale” (viene diviso in parti uguali tra i mesi scelti). L’importo accetta formule. Le voci su 12 mesi contano come ordinarie ogni mese, quelle su 1–3 mesi come spot, le altre come ordinarie su più mesi: da qui il modello di previsione viene scelto in automatico per ogni categoria, e puoi cambiarlo a mano.</p>
+      <p class="hint">Scrivi l’importo sulla riga della categoria: è il suo budget. Il nome della voce è facoltativo. Se vuoi più dettaglio, dopo la prima riga compare “+ Aggiungi voce”. Scegli i mesi in cui valgono e se l’importo è “ogni mese” (si ripete in ognuno dei mesi scelti) oppure “totale” (viene diviso in parti uguali tra i mesi scelti). L’importo accetta formule. Le voci su 12 mesi contano come ordinarie ogni mese, quelle su 1–3 mesi come spot, le altre come ordinarie su più mesi: da qui il modello di previsione viene scelto in automatico per ogni categoria, e puoi cambiarlo a mano.</p>
       <div id="buEditor"></div>
       <div class="gbar">
         <span id="buCount">Nessuna modifica</span>
@@ -1424,7 +1424,7 @@ function setCat(id, keepQuery) {
   if (!keepQuery) $('catQ').value = c && !inChips ? c.nome : '';
   $('catQ').placeholder = inChips ? 'Altra categoria: cerca per nome' : 'Cerca tra tutte le categorie';
   $('catQ').title = c ? macroTitle(c.macro) : '';
-  $('catChips').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', c && +b.dataset.id === c.id));
+  $('catChips').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(!!(c && +b.dataset.id === c.id))));
 }
 function renderChips() {
   const pool = catPool(), ids = new Set(pool.map(c => c.id)), f = FREQ[tipo];
