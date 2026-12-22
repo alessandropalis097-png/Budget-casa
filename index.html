@@ -876,6 +876,8 @@ tr.mrow td:first-child .mbtn { color: var(--ink); }
 .tablewrap:not(.more-l) tr.mrow td:first-child { box-shadow: inset 5px 0 0 var(--mc); }
 .tablewrap.more-l th:first-child { box-shadow: 8px 0 8px -6px rgba(0, 0, 0, 0.35); }
 .tablewrap.more-l thead th:first-child::after { content: "‹ altre colonne"; display: block; font-size: 0.7rem; font-weight: 500; color: var(--muted); }
+.brief { max-width: 40rem; }
+@media (max-width: 40rem) { #patGrades .chip { padding: 0 0.55rem; font-size: 0.875rem; gap: 0.3rem; } }
 </style>
 </head>
 <body>
@@ -1186,7 +1188,7 @@ tr.mrow td:first-child .mbtn { color: var(--ink); }
         <strong id="mvSum"></strong>
         <span><button type="button" class="secondary" id="mvNew" aria-pressed="false">+ Nuovo</button>
         <button type="button" class="secondary" id="mvGridBtn" hidden>Inserisci i saldi del mese</button>
-        <button type="button" class="secondary" id="mvCsv">Esporta CSV</button></span>
+        <button type="button" class="link" id="mvCsv">Esporta CSV</button></span>
       </div>
       <p class="msg" id="mvMsg" role="status" aria-live="polite"></p>
       <div id="mvTop"></div>
