@@ -28,7 +28,7 @@
   --warn-bg: #fff4d1;
   --warn-ink: #6b5300;
   --warn-line: #c9a227;
-  --yr2: #b4bfbf;
+  --yr2: #85918f;
   --c8: #1d4fa8; --c9: #4f7bc9; --c10: #8eabdf; --c11: #c8d6ef;
 }
 @media (prefers-color-scheme: dark) {
@@ -46,7 +46,7 @@
     --warn-bg: #3a3016;
     --warn-ink: #f2d47a;
     --warn-line: #8f7426;
-    --yr2: #4b5a5e;
+    --yr2: #75878b;
     --c8: #a9c4f5; --c9: #7898d6; --c10: #50699d; --c11: #34466b;
   }
 }
@@ -878,6 +878,8 @@ tr.mrow td:first-child .mbtn { color: var(--ink); }
 .tablewrap.more-l thead th:first-child::after { content: "‹ altre colonne"; display: block; font-size: 0.7rem; font-weight: 500; color: var(--muted); }
 .brief { max-width: 40rem; }
 @media (max-width: 40rem) { #patGrades .chip { padding: 0 0.55rem; font-size: 0.875rem; gap: 0.3rem; } }
+.fbsub { display: block; font-size: 0.75rem; color: var(--muted); font-weight: 500; }
+details.altri:not([open]) { margin-bottom: 0; }
 </style>
 </head>
 <body>
@@ -2155,6 +2157,8 @@ async function drawAndRitmo() {
   const C = anCtx(); C.inAnd = true;
   const sec = el('section', null, 'ansec'); sec.id = 'an-ritmo'; sec.append(el('h2', 'Ritmo dell’anno', 'ansech'));
   box.replaceChildren(sec); scrRitmo(sec, C); sec.querySelectorAll('p.hint').forEach(p => hintify(p));
+  const dash = sec.querySelector(':scope > .dash'), extra = dash ? [...dash.children].filter(c => c.matches('section.card')).slice(1) : [];
+  if (extra.length) { const d = el('details', null, 'altri'), inner = el('div', null, 'dash'); d.append(el('summary', 'Altri grafici (' + extra.length + ')'), inner); inner.append(...extra); dash.after(d); if (document.documentElement.dataset.test) d.open = true; }
 }
 
 function drawKpis(tot, present, year) {
@@ -2993,7 +2997,7 @@ function refreshBudget() {
     $('bkL2').textContent = 'Tutte le uscite a fine anno'; $('bkPrev').textContent = eur0.format(A.forecast);
     $('bkL3').textContent = 'Budget dell’anno'; $('bkDelta').textContent = eur0.format(A.tot); $('bkDelta').className = '';
     $('bkDeltaP').textContent = 'solo le categorie con una voce';
-    $('bkPrevP').textContent = A.nob > 0.5 ? 'tutte le uscite, di cui ' + eur0.format(A.nob) + ' senza budget' : 'tutte le uscite';
+    $('bkPrevP').textContent = A.nob > 0.5 ? 'di cui ' + eur0.format(A.nob) + ' senza budget' : 'nessuna categoria senza budget';
     $('buPlanSum').textContent = 'Budget dell’anno ' + eur0.format(A.tot) + ' · previsione di fine anno ' + eur0.format(A.forecast) + ' (' + eur0.format(A.fcB) + ' nelle categorie a budget).';
   }
   BU.catsE.forEach(c => {
@@ -3027,7 +3031,8 @@ function drawBudgetSummary(A) {
     if (typeof label === 'string') first.textContent = label; else first.append(label);
     const mc = el('td', model ? MODELLI[model] + (warn ? ' · aggiungi voci' : '') : '', 'mod'); if (warn) mc.title = 'Spesa irregolare e nessuna voce di budget: la stima è poco affidabile';
     const dc = el('td', nob ? 'senza budget' : d > 0.5 ? '+' + num0.format(d) : (d < -0.5 ? '−' + num0.format(-d) : '–')); if (nob) dc.className = 'nob'; else if (d > 0.5) dc.className = 'neg';
-    tr.append(first, dc, el('td', n0(b)), el('td', n0(sp)), el('td', n0(f)), mc); return tr;
+    const fc = el('td', n0(f)); if (fB != null && b > 0.004 && Math.abs(fB - f) > 0.5) { fc.append(el('small', 'a budget ' + n0(fB), 'fbsub')); }
+    tr.append(first, dc, el('td', n0(b)), el('td', n0(sp)), fc, mc); return tr;
   };
   const cB = A.macros.flatMap(m => m.cats).filter(c => c.tot > 0.004), spB = sum(cB.map(c => c.spent));
   body.append(row('Totale a budget', '', A.tot, spB, A.fcB, 'tot', false));
@@ -4053,7 +4058,7 @@ function scrStagionalita(body, C) {
   const hi = idx.indexOf(Math.max(...idx)), lo = idx.indexOf(Math.min(...idx));
   body.append(anKpis([
     ['Mese più caro (in media)', full.length ? MESI[hi] : '–', full.length ? pct.format(idx[hi] / 100 - 1) + ' rispetto a un mese medio' : ''],
-    ['Mese più leggero', full.length ? MESI[lo] : '–', full.length ? String(Math.round(idx[lo])) : ''],
+    ['Mese più leggero', full.length ? MESI[lo] : '–', full.length ? pct.format(idx[lo] / 100 - 1) + ' rispetto a un mese medio' : ''],
     ['Anni completi considerati', String(full.length), full.join(', ')]
   ]));
   const dash = el('div', null, 'dash'); body.append(dash);
@@ -6529,7 +6534,10 @@ function gSaldi(box, rows, y, m) {
   if (early) {   // mese non ancora finito: avviso e conferma, perché un mese chiuso in anticipo falsa medie e previsioni
     const w = el('div', null, 'earlywarn'), go = el('button', 'Vai a ' + MESI[toClose % 12].toLowerCase() + ' ' + Math.floor(toClose / 12), 'secondary'); go.type = 'button';
     go.addEventListener('click', () => goSaldi(Math.floor(toClose / 12), toClose % 12 + 1));
-    w.append(el('p', MESI[m - 1] + ' ' + y + ' non è ancora finito: i saldi di oggi non sono quelli di fine mese, e il mese risulterebbe chiuso in anticipo.'), go);
+    const closedTo = LAST_SALDI_K != null && toClose <= LAST_SALDI_K;
+    if (cur.length) w.append(el('p', MESI[m - 1] + ' ' + y + ' è stato chiuso in anticipo: a fine mese aggiorna questi saldi con quelli veri.'));
+    else if (closedTo) w.append(el('p', MESI[m - 1] + ' ' + y + ' non è ancora finito e ' + MESI[toClose % 12].toLowerCase() + ' è già chiuso: i saldi di ' + MESI[m - 1].toLowerCase() + ' si inseriscono a fine mese.'));
+    else w.append(el('p', MESI[m - 1] + ' ' + y + ' non è ancora finito: i saldi di oggi non sono quelli di fine mese, e il mese risulterebbe chiuso in anticipo.'), go);
     panel.prepend(w);
   }
   save.addEventListener('click', e => {
@@ -6659,6 +6667,7 @@ $('gSalva').addEventListener('click', async () => {
     });
     const fb = G.rows.findIndex(r => !rowIsEmpty(r) && rowBad(r)), fr = fb >= 0 && $('gRows').children[fb];
     if (fr) { fr.scrollIntoView({ block: 'center' }); const f = fr.querySelector('.bad'); if (f) f.focus({ preventScroll: true }); }
+    toast('Non ho salvato niente: ' + why[0] + (why.length > 1 ? ' (e altre ' + (why.length - 1) + ')' : '') + '.', { err: true });
     say($('gMsg'), 'Non ho salvato niente. ' + why.slice(0, 4).join('; ') + (why.length > 4 ? '; e altre ' + (why.length - 4) : '') + '. Correggi i campi in rosso e salva di nuovo.', 'err'); return;
   }
   const payload = rows.map(r => ({
