@@ -755,6 +755,9 @@ summary .num.sub, .bm .sub { color: color-mix(in srgb, var(--ink) 78%, var(--mut
 }
 .earlywarn { border: 1px solid color-mix(in srgb, var(--warn-ink) 45%, var(--line)); background: color-mix(in srgb, var(--warn-ink) 10%, var(--surface)); border-radius: 0.75rem; padding: 0.75rem 1rem; margin: 0 0 1rem; }
 .earlywarn p { margin: 0 0 0.6rem; color: var(--ink); }
+.ctxline { margin: -0.25rem 0 1rem; padding: 0.6rem 0.9rem; border-left: 3px solid var(--accent); background: color-mix(in srgb, var(--accent) 7%, var(--surface)); border-radius: 0 0.5rem 0.5rem 0; color: var(--ink); }
+.cktop { margin: 0 0 1.5rem; } .ansubh { font-size: 1rem; margin: 0.5rem 0 0.25rem; }
+.cfold > summary { cursor: pointer; color: var(--accent); font-weight: 600; min-height: 2.75rem; display: flex; align-items: center; }
 </style>
 </head>
 <body>
@@ -1802,7 +1805,7 @@ function goAn(id, sec) {
   if ($('viewAnalisi').hidden) { setView('ana'); return; }
   drawAnNav(); renderAnalisi(true); pushRoute('ana'); if (sec) anScrollSec(sec);
 }
-function anScrollSec(sec) { const n = $('an-' + sec); if (n) n.scrollIntoView({ block: 'start' }); }
+function anScrollSec(sec) { const n = $('an-' + sec + '-top') || $('an-' + sec); if (n) n.scrollIntoView({ block: 'start' }); }
 /* apre una schermata (o una sua sezione) dal nome: scorciatoie e test */
 function anGoto(name) {
   const t = String(name).toLowerCase(), f = AN_SCREENS.find(x => x[1].toLowerCase().startsWith(t));
@@ -3365,7 +3368,9 @@ function anCard(dash, title, o = {}) {
   let out = null;
   if (o.readout) { out = el('p', o.readout === true ? 'Tocca il grafico per i dettagli.' : o.readout, 'hint readout'); main.append(out); }
   if (o.note) main.append(el('p', o.note, 'hint'));
-  s.append(hdr, main); dash.append(s);
+  if (o.fold) { const d = el('details', null, 'cfold'); d.append(el('summary', 'Mostra la tabella'), main); s.append(hdr, d); }   // tabelle lunghe: chiuse finché non servono
+  else s.append(hdr, main);
+  dash.append(s);
   return { s, hdr, main, body, out };
 }
 /* aiuti lunghi: resta visibile la prima frase, il resto si apre con «Come funziona» */
@@ -3610,6 +3615,15 @@ function drawAnalisi() {
     if (sub && (i || parts.length > 1)) sec.append(el('h2', sub[1], 'ansech'));
     body.append(sec); fn(sec, C);
   });
+  if (AN.screen === 'risp') {   // il giudizio sintetico (Check-up) subito dopo i numeri del risparmio; i grafici del Check-up restano in fondo
+    const r = $('an-risp'), c = $('an-check'), rk = r && r.querySelector(':scope > .kpis'), ck = c && c.querySelector(':scope > .kpis');
+    if (rk && ck) {
+      const top = el('div', null, 'cktop'); top.id = 'an-check-top'; top.append(el('h3', 'Check-up', 'ansubh'));
+      let n = ck; const mv = []; while (n && !n.classList.contains('dash')) { mv.push(n); n = n.nextElementSibling; }
+      top.append(...mv); (r.querySelector(':scope > .ctxline') || rk).after(top);
+      const h = c.querySelector(':scope > .ansech'); if (h) h.textContent = 'Check-up nel tempo';
+    }
+  }
   body.querySelectorAll('p.hint').forEach(p => hintify(p));
   if (AN.sec) { const sc = AN.sec; AN.sec = null; requestAnimationFrame(() => anScrollSec(sc)); }
 }
@@ -3643,6 +3657,13 @@ function scrRisparmio(body, C) {
     ['Entrate', eur0.format(E), hasPrev ? 'anno prima ' + eur0.format(Ep) : ''],
     ['Uscite', eur0.format(U), hasPrev ? 'anno prima ' + eur0.format(Up) : '']
   ]));
+  /* spese una tantum (categorie «Acquisto …», es. l’auto): dico quanto pesano, così un anno con un grande acquisto non sembra un anno andato male */
+  const ksS = new Set(ks), spotR = C.sp.filter(r => ksS.has(r.k) && !r.capq && /^acquisto\b/i.test(r.catNome || ''));
+  const spot = sum(spotR.map(r => r.imp));
+  if (spot > 0.5) {
+    const nomi = [...new Set(spotR.map(r => r.catNome))].join(', '), R2 = R + spot;
+    body.append(el('p', 'Nel periodo ci sono spese una tantum per ' + eur0.format(spot) + ' (' + nomi + '): senza, il risparmio sarebbe ' + sgn0.format(R2) + (E > 0 ? ' (' + pct0.format(R2 / E) + ' delle entrate).' : '.'), 'ctxline'));
+  }
   const dash = el('div', null, 'dash'); body.append(dash);
 
   const end = Math.min(endK, Y * 12 + 11), k24 = range(end - 23, end + 1);
@@ -3678,7 +3699,7 @@ function scrRisparmio(body, C) {
     lines: [{ cls: 'lnc', mk: 'mkc', vals: k24.map(k => dP(k) == null || !C.present.has(k) ? null : dP(k) - (gv(enM, k) - gv(spM, k))) }],
     tip: i => { const k = k24[i], r = gv(enM, k) - gv(spM, k), d = dP(k); return MESI[k % 12] + ' ' + Math.floor(k / 12) + ': risparmio ' + sgn0.format(r) + ', patrimonio ' + (d == null ? 'n.d.' : sgn0.format(d) + ', differenza ' + sgn0.format(d - r)); } });
 
-  const c5 = anCard(dash, 'Riepilogo per anno', { span: true });
+  const c5 = anCard(dash, 'Riepilogo per anno', { span: true, fold: true });
   plainTable(c5.body, ['Anno', 'Entrate', 'Uscite', ...(capOn ? ['Quota capitale'] : []), 'Risparmio', 'Tasso', capOn ? 'Var. patrimonio + debito rimborsato' : 'Var. patrimonio', 'Differenza'], ys.slice().reverse().map(y => {
     const e = yE(y), u = yUc(y), r = e - yU(y), l = C.lastOf(y), kEnd = y * 12 + l - 1;
     const p1 = patTot(kEnd), p0 = patTot(y * 12 - 1);
@@ -4207,7 +4228,7 @@ function scrCheckup(body, C) {
   hbars(c2.body, topOf('necessita'), { out: c2.out, R: 60 });
   const c3 = anCard(dash, 'Desideri più pesanti, ' + Y, { readout: true, sub: 'Euro spesi ogni 100 € di entrate.' });
   const tw = topOf('desiderio'); if (tw.length) hbars(c3.body, tw, { out: c3.out, R: 60 }); else noData(c3.body, 'Nessuna spesa classificata come desiderio.');
-  const c4 = anCard(dash, 'Indicatori per anno', { span: true, note: 'L’anno con asterisco è parziale.' });
+  const c4 = anCard(dash, 'Indicatori per anno', { span: true, fold: true, note: 'L’anno con asterisco è parziale.' });
   const pc = (x, k, good, warn, up) => ({ t: x.E ? pct0.format(x[k] / x.E) : '–', cls: { pos: 'down', warn: '', neg: 'up' }[sem(x.E ? x[k] / x.E : null, good, warn, up)] || '' });
   plainTable(c4.body, ['Anno', 'Entrate', 'Necessità', 'Desideri', 'Risparmio', 'Abitazione'], all.slice().reverse().map(x => [x.y + (x.l < 12 ? '*' : ''), num0.format(x.E), pc(x, 'need', 0.5, 0.6), pc(x, 'want', 0.3, 0.4), pc(x, 'save', 0.2, 0.1, true), pc(x, 'casa', 0.35, 0.45)]));
 
