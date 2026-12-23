@@ -126,6 +126,7 @@ details.more[open] > summary { color: var(--ink); }
 
 .primary { width: 100%; min-height: 3rem; margin-top: 1.25rem; border: 0; border-radius: 0.6rem; background: var(--accent); color: var(--accent-ink); font-weight: 650; }
 .primary:disabled { opacity: 0.55; cursor: not-allowed; }
+.secondary:disabled, button.link:disabled, .estbtn:disabled { opacity: 0.45; cursor: default; }
 .primary[aria-busy=true] { cursor: progress; }
 ::placeholder { color: var(--muted); opacity: 1; }
 .msg { min-height: 1.4rem; margin: 0.75rem 0 0; font-size: 0.9375rem; }
@@ -168,6 +169,9 @@ details.howto > p { margin-top: 0.25rem; }
 .edit { background: none; border: 0; color: var(--accent); font-size: 0.875rem; padding: 0.25rem 0; text-decoration: underline; }
 .del.confirm { color: var(--danger); font-weight: 650; }
 .empty { padding: 1rem; color: var(--muted); }
+li.mvempty { display: grid !important; gap: 0.5rem; justify-items: start; padding: 1.25rem 1rem !important; }
+li.mvempty strong { color: var(--ink); }
+li.mvempty .hint { margin: 0; }
 
 main.wide { max-width: 64rem; }
 .tabs { margin-bottom: 1rem; }
@@ -182,7 +186,7 @@ main.wide { max-width: 64rem; }
 .kpis > div > small { align-self: start; }
 .kpis span { display: block; color: var(--muted); font-size: 0.875rem; }
 .legend { scrollbar-width: thin; }
-@media (max-width: 40rem) { .legend { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 0.25rem; } .legend .chip { flex: none; } }
+@media (max-width: 40rem) { .legend { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 0.25rem; } .legend .chip { flex: none; } .card .legend { flex-wrap: wrap; overflow: visible; } }
 /* un numero principale per schermata: il primo riquadro, gli altri di supporto */
 .kpis > div:first-child strong { font-size: 2rem; }
 .kpis > div:not(:first-child) strong { font-size: 1.3rem; }
@@ -239,11 +243,13 @@ td.zero { color: var(--muted); }
 .grow { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; background: var(--surface); border: 1px solid var(--line); border-radius: 0.6rem; padding: 0.6rem; margin-bottom: 0.5rem; }
 .grow .c-cat, .grow .c-nota { grid-column: 1 / -1; }
 .grow .c-foot { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; }
+.gfix { grid-column: 1 / -1; display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
+.gfix .hint { margin: 0; }
 .grow .c-num { font-size: 0.8125rem; color: var(--muted); font-variant-numeric: tabular-nums; min-width: 3.2rem; }
 .grow .c-foot label { margin-right: auto; }
 @media (max-width: 47.99rem) { .grow { grid-template-columns: 7.5rem 1fr; } }
 @media (min-width: 48rem) { .grow .c-num { display: none; } }
-.grow label { margin: 0; display: flex; align-items: center; gap: 0.45rem; font-size: 0.9375rem; }
+.grow label { margin: 0; display: flex; align-items: center; gap: 0.45rem; font-size: 0.9375rem; white-space: nowrap; }
 .grow label input { width: 1.2rem; height: 1.2rem; accent-color: var(--accent); }
 .c-del { background: none; border: 0; color: var(--muted); padding: 0.5rem 0.7rem; border-radius: 0.4rem; font-size: 1rem; }
 .bad { border-color: var(--danger) !important; box-shadow: 0 0 0 1px var(--danger); }
@@ -255,7 +261,7 @@ details.paste textarea { width: 100%; min-height: 7rem; padding: 0.6rem; backgro
 .gbar .primary { width: auto; margin: 0; padding: 0 1.5rem; }
 @media (max-width: 40rem) { .gbar { bottom: calc(3.95rem + env(safe-area-inset-bottom, 0px)); z-index: 40; } body.kpon .gbar { bottom: 0; } }   /* sopra la barra delle sezioni */
 @media (min-width: 48rem) {
-  .ghead, .grow { grid-template-columns: minmax(12rem, 1.6fr) 7.5rem 12rem minmax(8rem, 1.2fr) 9rem; }
+  .ghead, .grow { grid-template-columns: minmax(12rem, 1.6fr) 7.5rem 12rem minmax(8rem, 1.2fr) 11.5rem; }
   .ghead { display: grid; gap: 0.5rem; color: var(--muted); font-size: 0.8125rem; padding: 0 0 0.25rem; }
   .grow { align-items: center; background: none; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; padding: 0.35rem 0; margin: 0; }
   .grow .c-cat, .grow .c-nota, .grow .c-foot { grid-column: auto; }
@@ -671,7 +677,10 @@ header .hdact { display: flex; align-items: center; gap: 0.75rem; }
 .kpk:active { background: var(--field); }
 .kpk.op { background: var(--field); color: var(--accent); font-weight: 600; }
 .kpk.fn { background: var(--field); }
-.kpk.done { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-size: 1rem; font-weight: 600; }
+.kpk.done { background: var(--surface); color: var(--ink); border-color: var(--line); font-size: 1rem; font-weight: 600; }
+.kpk.done.save { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.kpk.done.save::before { content: "✓ "; }
+input.kppre { background: color-mix(in srgb, var(--accent) 14%, var(--field)) !important; }
 body.kpon { padding-bottom: 17rem; }
 #gListTitle { margin-top: 1.5rem; }
 #gListTitle:empty { display: none; }
@@ -920,6 +929,7 @@ details[open].more > summary::before { transform: rotate(45deg); }
   .sprev { flex-wrap: wrap; }
   .legend { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 0.25rem; }   /* legende su una riga che scorre: il grafico resta in vista */
   .legend > .chip { flex: none; }
+  .card .legend, .cv .legend { flex-wrap: wrap; overflow: visible; gap: 0.15rem 0.6rem; }   /* nei grafici la legenda va a capo: nessuna serie nascosta */
   #patGrades { flex-wrap: wrap; overflow: visible; }
 }
 </style>
@@ -1102,16 +1112,16 @@ details[open].more > summary::before { transform: rotate(45deg); }
           <div><h3>Mese su mese, ultimi 3 anni</h3><div class="legend" id="momLegend"></div></div>
           <div><svg class="fluid" id="cMoM" viewBox="0 0 360 210" role="img" aria-label="Confronto mese su mese degli ultimi tre anni"></svg></div>
         </section>
+        <section class="card st">
+          <div><h3>Totale per anno</h3></div>
+          <div><svg class="fluid" id="cYearTot" viewBox="0 0 360 170" role="img" aria-label="Totale delle spese per anno"></svg></div>
+        </section>
       </div>
-      <details class="altri" id="andAltri"><summary>Altri grafici (3)</summary>
+      <details class="altri" id="andAltri"><summary>Altri grafici (2)</summary>
       <div class="dash">
         <section class="card st">
           <div><h3 id="donutTitle">Composizione</h3></div>
           <div><div class="donutwrap"><svg id="cDonut" viewBox="0 0 200 200" role="img" aria-label="Composizione della spesa"></svg><ul class="dlist" id="donutList"></ul></div></div>
-        </section>
-        <section class="card st">
-          <div><h3>Totale per anno</h3></div>
-          <div><svg class="fluid" id="cYearTot" viewBox="0 0 360 170" role="img" aria-label="Totale delle spese per anno"></svg></div>
         </section>
         <section class="card st">
           <div><h3>Media mensile per anno</h3></div>
@@ -1139,7 +1149,7 @@ details[open].more > summary::before { transform: rotate(45deg); }
         <div><span>Patrimonio</span><strong id="pTot">–</strong></div>
         <div><span>Sul mese prima</span><strong id="pVarM">–</strong><small id="pVarMp"></small></div>
         <div><span>Su 12 mesi</span><strong id="pVarY">–</strong><small id="pVarYp"></small></div>
-        <div><span>Quota liquida</span><strong id="pLiq">–</strong></div>
+        <div><span>Quota liquida</span><strong id="pLiq">–</strong><small>conti liquidi sul patrimonio scelto</small></div>
       </div>
       <div class="dash">
         <section class="card span2">
@@ -1889,11 +1899,11 @@ async function loadList() {
     const li = el('li');
     const cn = r.categorie ? r.categorie.nome : catInfo(r.categoria_id).nome;
     li.append(el('span', cn, 'what'), el('span', euro.format(r.importo), 'sum'));
-    const parts = [MESI[r.mese - 1] + ' ' + r.anno];
+    const parts = [MESI_BREVI[r.mese - 1].toLowerCase() + ' ' + r.anno];
     parts.push(r.conti ? r.conti.nome : contoNome(r.conto_id));
     if (r.nota) parts.push(r.nota);
     if (r.da_escludere) parts.push('fuori dai totali');
-    li.append(el('span', parts.join(', '), 'sub'));
+    li.append(el('span', parts.join(' · '), 'sub'));
     li.append(rowActs(tipo, r, cn + ' ' + euro.format(r.importo)));
     return li;
   }));
@@ -2019,7 +2029,7 @@ function showCloseBanner() {
 }
 function goSaldi(y, m) {
   const k = monthToClose(); y = y || Math.floor(k / 12); m = m || k % 12 + 1;
-  setView('men'); $('gAnno').value = y; $('gMese').value = m; setGTipo('saldi');
+  setView('men'); const pm = [$('gAnno').value, $('gMese').value]; $('gAnno').value = y; $('gMese').value = m; setGTipo('saldi'); if (!G.prevMonth && (pm[0] != y || pm[1] != m)) G.prevMonth = pm;   // uscendo dai saldi si torna al mese di prima
 }
 let curView = 'ins';
 function setView(v, fromRoute) {
@@ -3023,7 +3033,7 @@ function refreshBudget() {
   const A = budgetAgg();
   A.macros.forEach(m => {
     document.querySelectorAll('[data-macro-budget="' + m.id + '"]').forEach(e => { e.textContent = eur0.format(m.tot); });
-    document.querySelectorAll('[data-macro-spent="' + m.id + '"]').forEach(e => { e.textContent = m.tot > 0.004 && Math.abs(m.forecast - m.fcB) > 0.5 ? 'previsione con budget ' + eur0.format(m.fcB) + ' · in tutto ' + eur0.format(m.forecast) : 'previsione ' + eur0.format(m.forecast); });
+    document.querySelectorAll('[data-macro-spent="' + m.id + '"]').forEach(e => { e.textContent = m.tot > 0.004 && Math.abs(m.forecast - m.fcB) > 0.5 ? 'previsione ' + eur0.format(m.forecast) + ', di cui ' + eur0.format(m.fcB) + ' nelle categorie a budget' : 'previsione ' + eur0.format(m.forecast); });
     m.cats.forEach(c => {
       const t = document.querySelector('[data-cat-total="' + c.id + '"]');
       if (t) t.textContent = 'budget ' + eur0.format(c.tot) + ' · speso ' + eur0.format(c.spent) + ' · previsione ' + eur0.format(c.forecast);
@@ -3098,8 +3108,9 @@ function drawBudgetSummary(A) {
     if (typeof label === 'string') first.textContent = label; else first.append(label);
     const mc = el('td', model ? MODELLI[model] + (warn ? ' · aggiungi voci' : '') : '', 'mod'); if (warn) mc.title = 'Spesa irregolare e nessuna voce di budget: la stima è poco affidabile';
     const dc = el('td', nob ? 'nessun budget' : d > 0.5 ? '+' + num0.format(d) : (d < -0.5 ? '−' + num0.format(-d) : '–')); if (nob) dc.className = 'nob'; else if (d > 0.5) dc.className = 'neg';
-    const fc = el('td', n0(f)); if (fB != null && b > 0.004 && Math.abs(fB - f) > 0.5) { fc.append(el('small', 'con budget ' + n0(fB), 'fbsub')); }
-    const sc = el('td', n0(sp)); if (spBud != null && b > 0.004 && Math.abs(spBud - sp) > 0.5) sc.append(el('small', 'con budget ' + n0(spBud), 'fbsub'));
+    /* macro con categorie a budget e senza: lo scostamento vale solo per la parte a budget, e lo dico lì (previsione su budget), così i numeri tornano */
+    if (!nob && fB != null && b > 0.004 && Math.abs(fB - f) > 0.5) dc.append(el('small', n0(fB) + ' su ' + n0(b), 'fbsub'));
+    const fc = el('td', n0(f)), sc = el('td', n0(sp));
     tr.append(first, dc, fc, el('td', n0(b)), sc, mc); return tr;
   };
   const cB = A.macros.flatMap(m => m.cats).filter(c => c.tot > 0.004), spB = sum(cB.map(c => c.spent));
@@ -3406,7 +3417,7 @@ const AN = { sp: [], en: [], tr: [], saldi: [], voci: [], conti: [], years: [], 
 const AN_SCREENS = [['and', 'Andamento'], ['risp', 'Risparmio'], ['flussi', 'Flussi'], ['inv', 'Investimenti'], ['entr', 'Entrate'], ['dett', 'Dettaglio spese']];
 /* sezioni dentro le schermate: [id, nome, schermata] (le vecchie schermate, ora raccolte) */
 const AN_SUB = [['check', 'Check-up', 'risp'], ['cassa', 'Entrate e budget', 'entr'], ['ritmo', 'Ritmo dell’anno', 'and'], ['var', 'Variazioni', 'dett'], ['stag', 'Stagionalità', 'dett'], ['conc', 'Concentrazione', 'dett']];
-const kf = v => (v < -0.5 ? '−' : '') + kfmt(Math.abs(v));
+const kf = v => Math.abs(v) < 0.5 ? '0' : (v < -0.5 ? '−' : '') + kfmt(Math.abs(v));
 const sgn0 = withMinus(new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0, useGrouping: 'always', signDisplay: 'exceptZero' }));
 const pct1 = new Intl.NumberFormat('it-IT', { style: 'percent', maximumFractionDigits: 1 });
 const range = (a, b) => Array.from({ length: Math.max(0, b - a) }, (_, i) => a + i);
@@ -4650,6 +4661,10 @@ function scrCassa(body, C) {
     ['Mese più pesante', MESI[worst], Number.isFinite(ratio[worst]) ? 'budget = ' + pct0.format(ratio[worst]) + ' delle entrate' : 'nessuna entrata attesa'],
     ['Liquidità più bassa', known.length ? eur0.format(minC) : '–', known.length ? 'a fine ' + MESI[minM].toLowerCase() + (real[minM] != null ? ' (reale)' : ' (prevista)') : 'mancano i saldi', minC < 0 ? 'neg' : '']
   ]));
+  { /* in primo piano solo le tre risposte (entrate, margine, liquidità): gli altri numeri, con basi diverse, sotto «Altri numeri» */
+    const kp = body.lastElementChild, sec = [...kp.children].filter(d => /^(Uscite a budget|Mesi con budget|Mese più pesante)/.test((d.querySelector('span') || {}).textContent || ''));
+    if (sec.length) { const det = el('details', null, 'altri'), k2 = el('div', null, 'kpis'); det.append(el('summary', 'Altri numeri (' + sec.length + ')'), k2); k2.append(...sec); kp.after(det); }
+  }
   const dash = el('div', null, 'dash'); body.append(dash);
   const tipM = m => MESI[m] + ': entrate ' + (m < last ? 'registrate ' : 'attese ') + eur0.format(exp[m]) + ', budget ' + eur0.format(bud[m]) + ' (' + sgn0.format(exp[m] - bud[m]) + ')' + (cum[m] != null ? ', liquidità a fine mese ' + eur0.format(cum[m]) + (real[m] != null ? ' (saldo reale)' : ' (prevista)') : '')
     + (vm[m].length ? ' — ' + vm[m].sort((p, q) => q.v - p.v).slice(0, 3).map(x => x.name + ' ' + eur0.format(x.v)).join(', ') : '');
@@ -5042,7 +5057,14 @@ function renderMv() {
     if (k !== lastK) { const o = byK.get(k), h = el('li', null, 'mvmonth'); h.append(el('span', MESI[r.mese - 1] + ' ' + r.anno), el('span', o.n + ' · ' + (MV.tipo === 'saldi' ? 'totale ' : '') + euro.format(o.t))); items.push(h); lastK = k; }
     items.push(mvItem(r));
   });
-  ul.replaceChildren(...(rows.length ? items : [el('li', 'Nessun movimento.', 'empty')]));
+  let emptyLi = null;
+  if (!rows.length) {   // stato vuoto vero: dice perché e come uscirne
+    const q = $('mvQ').value.trim(); emptyLi = el('li', null, 'empty mvempty');
+    emptyLi.append(el('strong', q ? 'Nessun movimento per «' + q + '»' : 'Nessun movimento con questi filtri'), el('span', 'Prova a togliere un filtro o a cambiare il periodo.', 'hint'));
+    const rb = el('button', q ? 'Cancella la ricerca' : 'Azzera i filtri', 'secondary'); rb.type = 'button'; rb.addEventListener('click', () => $('mvReset').click()); emptyLi.append(rb);
+  }
+  $('mvCsv').hidden = !rows.length;
+  ul.replaceChildren(...(rows.length ? items : [emptyLi]));
   $('mvMore').hidden = rows.length <= MV.shown;
   $('mvMore').textContent = 'Mostra altri (' + num0.format(rows.length - MV.shown) + ')';
 }
@@ -6187,9 +6209,17 @@ async function bkRestore(mode, del, btn) {
     if (cur.id === 'importo') { const w = kpWhat(); if (w) { const sp = el('span', w, 'kpwhat'); disp.prepend(sp); } }
   };
   const fire = () => { cur.dispatchEvent(new Event('input', { bubbles: true })); show(); };
-  const put = v => { if (!cur) return; cur.value += v; try { cur.setSelectionRange(cur.value.length, cur.value.length); } catch (_) {} fire(); };
-  const back = () => { if (!cur) return; cur.value = cur.value.slice(0, -1); fire(); };
-  const equal = () => { if (!cur) return; const r = evalExpr(cur.value); if (r === null) { disp.textContent = 'formula non valida'; return; } cur.value = fmtImporto(Math.round(r * 100) / 100); fire(); };
+  let pre = false;   // campo già compilato all’apertura: la prima cifra lo sostituisce (un operatore invece lo continua: 760 + 20)
+  const put = v => {
+    if (!cur) return;
+    const digit = /[0-9,]/.test(v);
+    if (pre && digit) cur.value = '';
+    pre = false; cur.classList.remove('kppre');
+    if (digit && /,\d{2}$/.test(cur.value) && v !== ',') { disp.textContent = 'massimo due decimali'; return; }
+    if (v === ',' && /,\d*$/.test(cur.value)) return;
+    cur.value += v; try { cur.setSelectionRange(cur.value.length, cur.value.length); } catch (_) {} fire(); };
+  const back = () => { if (!cur) return; pre = false; cur.classList.remove('kppre'); cur.value = cur.value.slice(0, -1); fire(); };
+  const equal = () => { if (!cur) return; pre = false; cur.classList.remove('kppre'); const r = evalExpr(cur.value); if (r === null) { disp.textContent = 'formula non valida'; return; } cur.value = fmtImporto(Math.round(r * 100) / 100); fire(); };
   let doneBtn = null;
   const canSave = () => cur && cur.dataset.kpsave && cur.form && parseImporto(cur.value) !== null && (typeof tipo === 'undefined' || tipo === 'trasferimenti' || !!$('categoria').value);
   const done = () => { if (!cur) return; const f = canSave() ? cur.form : null; cur.blur(); if (f) setTimeout(() => f.requestSubmit(), 0); };
@@ -6215,7 +6245,7 @@ async function bkRestore(mode, del, btn) {
   });
   document.body.append(kp);
   const open = t => {
-    cur = t; kp.hidden = false; document.body.classList.add('kpon'); show();
+    cur = t; kp.hidden = false; document.body.classList.add('kpon'); pre = !!String(t.value).trim(); t.classList.toggle('kppre', pre); show();
     try { t.setSelectionRange(t.value.length, t.value.length); } catch (_) {}
     setTimeout(() => {   // il campo resta visibile sopra il tastierino
       const r = t.getBoundingClientRect(), top = window.innerHeight - kp.offsetHeight - 12;
@@ -6224,7 +6254,7 @@ async function bkRestore(mode, del, btn) {
     }, 30);
   };
   document.addEventListener('focusin', e => { if (isAmt(e.target)) open(e.target); });
-  document.addEventListener('focusout', () => setTimeout(() => { if (!isAmt(document.activeElement)) { kp.hidden = true; cur = null; document.body.classList.remove('kpon'); } }, 60));
+  document.addEventListener('focusout', () => setTimeout(() => { if (!isAmt(document.activeElement)) { kp.hidden = true; if (cur) cur.classList.remove('kppre'); pre = false; cur = null; document.body.classList.remove('kpon'); } }, 60));
   document.addEventListener('input', e => { if (e.target === cur) show(); });
 })();
 
@@ -6345,7 +6375,7 @@ function draft() {
     try { localStorage.setItem(BOZZA_KEY, JSON.stringify({ anno: $('gAnno').value, mese: $('gMese').value, drafts: G.drafts })); } catch (_) {}
   }, 400);
 }
-function addRow(focus) { G.rows.push(emptyRow()); renderGrid(focus); draft(); }
+function addRow(focus) { G.rows.push(emptyRow()); renderGrid(focus); markAll(); draft(); }
 
 /* eventi della griglia (delegati) */
 $('gRows').addEventListener('input', e => {
@@ -6510,10 +6540,10 @@ function gSaldi(box, rows, y, m) {
   if (!lines.length) lines.push({ conto_id: null, nota: '', importo: '', prev: null });
   const info = el('p', cur.length
     ? 'Per ' + MESI[m - 1].toLowerCase() + ' ' + y + ' ci sono già ' + cur.length + ' saldi: correggi quelli che servono. Un campo lasciato vuoto mantiene il saldo registrato; per togliere un conto usa ✕.'
-    : (prev.length ? 'Un rigo per ogni conto, con la stima di fine mese: ultimo saldo registrato (fino a ' + MESI[prevK % 12].toLowerCase() + ' ' + Math.floor(prevK / 12) + ') più le entrate e meno le uscite registrate sul conto. Scrivi il saldo vero, oppure tocca «= stima» se coincide.' : 'Nessun saldo precedente: aggiungi le righe.'), 'hint');
+    : (prev.length ? 'Un rigo per ogni conto, con la stima di fine mese: ultimo saldo registrato (fino a ' + MESI[prevK % 12].toLowerCase() + ' ' + Math.floor(prevK / 12) + ') più le entrate e meno le uscite registrate sul conto. Scrivi il saldo vero, oppure tocca «Usa la stima» se coincide.' : 'Nessun saldo precedente: aggiungi le righe.'), 'hint');
   const list = el('div', null, 'sgrid2'), sumEl = el('strong', null, 'stot'), add = el('button', '+ Conto', 'secondary'), save = el('button', cur.length ? 'Sostituisci i saldi' : 'Salva i saldi', 'primary'), msg = el('p', null, 'msg');
-  const useEst = el('button', 'Usa le stime dove è vuoto', 'secondary'); useEst.type = 'button'; useEst.disabled = true; useEst.hidden = k > monthToClose();
-  useEst.addEventListener('click', () => { lines.forEach(l => { if (l.est != null && !String(l.importo).trim()) l.importo = fmtImporto(l.est); }); draw(); tot(); warned = false; });
+  const useEst = el('button', 'Usa le stime dove è vuoto', 'secondary'); useEst.type = 'button'; useEst.hidden = true;
+  useEst.addEventListener('click', () => { lines.forEach(l => { if (l.est != null && !String(l.importo).trim()) l.importo = fmtImporto(l.est); }); draw(); tot(); warned = false; useEst.hidden = true; });
   add.type = save.type = 'button';
   const tot = () => { const v = sum(lines.map(l => evalExpr(l.importo) || 0)), p = sum([...new Map(lines.filter(l => String(l.importo).trim() && l.conto_id).map(l => [l.conto_id, l.prev || 0])).values()]); sumEl.textContent = 'Totale ' + eur0.format(v) + (p ? ' (' + sgn0.format(v - p) + ' sul mese prima)' : ''); const vin = sum(lines.filter(l => l.conto_id && P.off.has(gr(l.conto_id))).map(l => evalExpr(l.importo) || 0)); if (vin > 0.5) sumEl.append(el('small', ' · in Patrimonio ' + eur0.format(v - vin) + ', senza i vincolati', 'hint')); };
   const draw = () => list.replaceChildren(...lines.flatMap((l, i) => {
@@ -6533,7 +6563,8 @@ function gSaldi(box, rows, y, m) {
       note.title = 'Ultimo saldo ' + eur0.format(l.prev) + ', movimenti registrati sul conto ' + sgn0.format(l.delta);
       const same = el('button', 'Usa la stima', 'estbtn'); same.type = 'button'; same.setAttribute('aria-label', 'Usa la stima per ' + contoNome(l.conto_id));
       same.addEventListener('click', () => { l.importo = fmtImporto(l.est); im.value = l.importo; tot(); warned = false; });
-      note.append(same);
+      const cv = String(l.importo).trim() ? evalExpr(String(l.importo).trim()) : null;
+      if (cv === null || Math.abs(cv - l.est) > 0.004) note.append(same);
     } else if (l.prev != null) {
       note.append(document.createTextNode('prima ' + eur0.format(l.prev) + ' '));
       const same = el('button', '= prima', 'link'); same.type = 'button'; same.setAttribute('aria-label', 'Stesso saldo del mese prima per ' + contoNome(l.conto_id));
@@ -6579,9 +6610,11 @@ function gSaldi(box, rows, y, m) {
     if (!save.dataset.go) {
       const items = [];
       if (early) items.push(MESI[m - 1] + ' non è ancora finito: lo chiudi in anticipo.');
-      const big = lines.filter(l => l.conto_id && l.est != null && String(l.importo).trim() && evalExpr(String(l.importo).trim()) !== null).map(l => ({ n: contoNome(l.conto_id), d: evalExpr(String(l.importo).trim()) - l.est, e: l.est })).filter(x => Math.abs(x.d) > Math.max(500, Math.abs(x.e) * 0.2));
+      /* confronto per conto (le righe con note diverse dello stesso conto si sommano, come la stima) */
+      const byC = new Map(); lines.forEach(l => { if (!l.conto_id) return; const t = String(l.importo).trim(), v = t ? evalExpr(t) : null; const o = byC.get(l.conto_id) || { v: 0, any: false, est: null }; if (v !== null) { o.v += v; o.any = true; } if (o.est == null && l.est != null) o.est = l.est; byC.set(l.conto_id, o); });
+      const big = [...byC].filter(([, o]) => o.any && o.est != null).map(([id, o]) => ({ n: contoNome(id), d: o.v - o.est, e: o.est })).filter(x => Math.abs(x.d) > Math.max(500, Math.abs(x.e) * 0.2));
       if (big.length) items.push('Molto diversi dalla stima: ' + big.map(x => x.n + ' ' + sgn0.format(x.d)).join(', ') + '. Controlla che non manchi una spesa o un trasferimento.');
-      if (vuoti.length) items.push((vuoti.length === 1 ? 'Un conto senza saldo non verrà salvato: ' : vuoti.length + ' conti senza saldo non verranno salvati: ') + vuoti.join(', ') + '.');
+      if (vuoti.length) items.push((vuoti.length === 1 ? 'Un conto senza saldo non verrà salvato: ' : vuoti.length + ' conti senza saldo non verranno salvati: ') + vuoti.join(', ') + '. Il patrimonio di ' + MESI[m - 1].toLowerCase() + ' non li conterà.');
       if (cur.length) {
         const key = r => r.conto_id + '|' + (r.nota || ''), old = new Map(cur.map(r => [key(r), Number(r.importo)]));
         const cambiati = out.filter(r => !old.has(key(r)) || Math.abs(old.get(key(r)) - r.importo) > 0.004).length;
@@ -6593,7 +6626,13 @@ function gSaldi(box, rows, y, m) {
         const ok = el('button', cur.length ? 'Sostituisci i saldi' : 'Salva i saldi', 'primary'), no = el('button', 'Annulla', 'secondary'); ok.type = no.type = 'button';
         ok.addEventListener('click', () => { save.dataset.go = '1'; conf.hidden = true; bar.hidden = false; save.click(); delete save.dataset.go; });
         no.addEventListener('click', () => { conf.hidden = true; bar.hidden = false; save.focus(); });
-        const bb = el('div', null, 'mvbar'); bb.append(ok, no); conf.append(bb); conf.hidden = false; bar.hidden = true;   // un solo pulsante Salva alla volta conf.scrollIntoView({ block: 'nearest' }); ok.focus({ preventScroll: true });
+        const bb = el('div', null, 'mvbar'); bb.append(ok, no);
+        /* conti vuoti con una stima: si possono riempire da qui, invece di chiudere un mese con il patrimonio a metà */
+        const fillable = lines.filter(l => l.est != null && l.conto_id && !String(l.importo).trim());
+        if (fillable.length) { const fe = el('button', 'Usa la stima per ' + (fillable.length === 1 ? 'il conto vuoto' : 'i ' + fillable.length + ' conti vuoti'), 'secondary'); fe.type = 'button';
+          fe.addEventListener('click', () => { fillable.forEach(l => { l.importo = fmtImporto(l.est); }); conf.hidden = true; bar.hidden = false; draw(); tot(); warned = false; save.focus(); });
+          bb.insertBefore(fe, no); }
+        conf.append(bb); conf.hidden = false; bar.hidden = true;   /* un solo pulsante Salva alla volta */ conf.scrollIntoView({ block: 'center' }); ok.focus({ preventScroll: true });
         return;
       }
     }
@@ -6639,7 +6678,7 @@ function gSaldi(box, rows, y, m) {
       });
     });
     need.forEach(l => { const d = Math.round((delta.get(l.conto_id) || 0) * 100) / 100; l.delta = d; l.est = Math.round((l.prev + d) * 100) / 100; });
-    useEst.disabled = !lines.some(l => l.est != null && !String(l.importo).trim());
+    useEst.hidden = !lines.some(l => l.est != null && !String(l.importo).trim());
     draw();
   })();
   const bar = el('div', null, 'mvbar'); bar.append(add, save);
@@ -6772,7 +6811,14 @@ $('gSalva').addEventListener('click', async () => {
         const SYN = [[/pizz|ristor|cena|pranz|trattor|sushi|asporto/, 'fuori'], [/supermerc|spesa|coop|esselunga|lidl|conad/, 'aliment'], [/benzin|diesel|gasolio|pieno/, 'carbur'], [/farmac|medic|visita|dottor/, 'medic'], [/bollett|enel|luce|gas\b/, 'utenz'], [/regal/, 'regal'], [/asilo|nido|pannolin/, 'scuola']];
         const syn = SYN.find(([re]) => re.test(t)), synHit = syn && G.idx.list.find(c => c.nome.toLowerCase().includes(syn[1]));
         const sug = t && (G.idx.list.find(c => { const n = c.nome.toLowerCase(); return n.startsWith(t.slice(0, 4)) || words.some(x => n.includes(x.slice(0, 5))); }) || synHit);
-        w.push(t ? 'categoria «' + r.cat.trim() + '» non trovata' + (sug ? ' (forse «' + sug.label + '»?)' : '') : 'manca la categoria');
+        w.push(t ? 'categoria «' + r.cat.trim() + '» non trovata' + (sug ? ' (forse «' + sug.nome + '»?)' : '') : 'manca la categoria');
+        const rowEl = $('gRows').children[i];
+        if (sug && rowEl) {   // il suggerimento si applica con un tocco, sulla riga stessa
+          rowEl.querySelector('.gfix')?.remove();
+          const fx = el('div', null, 'gfix'), b = el('button', 'Usa «' + sug.nome + '»', 'estbtn'); b.type = 'button';
+          b.addEventListener('click', () => { r.cat = sug.label; const f = rowEl.querySelector('[data-f="cat"]'); if (f) f.value = sug.label; fx.remove(); markRow(i); summary(); draft(); });
+          fx.append(el('span', 'Categoria non trovata.', 'hint'), b); rowEl.append(fx);
+        }
       }
       const v = evalExpr(String(r.importo)); if (v === null || !(v > 0)) w.push(String(r.importo).trim() ? 'importo «' + String(r.importo).trim() + '» non valido' : 'manca l’importo');
       if (!r.contoId) w.push('manca il conto');
@@ -6780,7 +6826,7 @@ $('gSalva').addEventListener('click', async () => {
     });
     const fb = G.rows.findIndex(r => !rowIsEmpty(r) && rowBad(r)), fr = fb >= 0 && $('gRows').children[fb];
     if (fr) { fr.scrollIntoView({ block: 'center' }); const f = fr.querySelector('.bad'); if (f) f.focus({ preventScroll: true }); }
-    $('gSum').textContent = 'Non salvato · ' + why[0] + (why.length > 1 ? ' (e ' + (why.length === 2 ? 'un altro errore' : 'altri ' + (why.length - 1) + ' errori') + ')' : '');
+    $('gSum').textContent = 'Non salvato · ' + (why.length === 1 ? why[0].replace(/:.*/, '') + ' da correggere' : why.length + ' righe da correggere');
     say($('gMsg'), 'Non ho salvato niente. ' + why.slice(0, 4).join('; ') + (why.length > 4 ? '; e altri ' + (why.length - 4) + ' errori' : '') + '. Correggi i campi in rosso e salva di nuovo.', 'err'); return;
   }
   const payload = rows.map(r => ({
