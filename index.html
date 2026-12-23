@@ -243,6 +243,8 @@ td.zero { color: var(--muted); }
 .grow { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; background: var(--surface); border: 1px solid var(--line); border-radius: 0.6rem; padding: 0.6rem; margin-bottom: 0.5rem; }
 .grow .c-cat, .grow .c-nota { grid-column: 1 / -1; }
 .grow .c-foot { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; }
+.gbad { color: var(--danger); }
+.bkdot { display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--danger); margin-left: 0.3rem; vertical-align: 0.15em; }
 .gfix { grid-column: 1 / -1; display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
 .gfix .hint { margin: 0; }
 .grow .c-num { font-size: 0.8125rem; color: var(--muted); font-variant-numeric: tabular-nums; min-width: 3.2rem; }
@@ -261,6 +263,8 @@ details.paste textarea { width: 100%; min-height: 7rem; padding: 0.6rem; backgro
 .gbar .primary { width: auto; margin: 0; padding: 0 1.5rem; }
 @media (max-width: 40rem) { .gbar { bottom: calc(3.95rem + env(safe-area-inset-bottom, 0px)); z-index: 40; } body.kpon .gbar { bottom: 0; } }   /* sopra la barra delle sezioni */
 .sbar { position: sticky; bottom: 0; z-index: 30; background: var(--surface); padding: 0.6rem 0; margin-bottom: 0; }
+.mvnew input { scroll-margin-bottom: 9rem; }
+.backbtn { min-height: 2.75rem; padding: 0 0.75rem 0 0; font-size: 1rem; }
 #anNav .tabchip:focus-visible, #setNav .tabchip:focus-visible, .seg button:focus-visible { outline-offset: -3px; }
 @media (max-width: 40rem) { .sbar { bottom: calc(3.95rem + env(safe-area-inset-bottom, 0px)); } body.kpon .sbar { bottom: 0; } }
 @media (min-width: 48rem) {
@@ -434,7 +438,7 @@ td.bcol { color: var(--muted); font-weight: 400; }
 .ovlegend { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; margin: 0.5rem 0 0; font-size: 0.875rem; color: var(--muted); }
 .ovlegend span { display: inline-flex; align-items: center; gap: 0.4rem; }
 .ovlegend i { display: inline-block; min-width: 2.4rem; padding: 0.05rem 0.35rem; border: 1px solid var(--line); border-radius: 3px; font-style: normal; text-align: right; font-variant-numeric: tabular-nums; color: var(--ink); }
-.ovlegend i.c { background: color-mix(in srgb, var(--danger) 20%, var(--surface)); }
+.ovlegend i.c { background: color-mix(in srgb, var(--danger) 20%, var(--surface)); box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--danger) 70%, transparent); min-width: 1.6rem; height: 1.1rem; border-color: color-mix(in srgb, var(--danger) 35%, var(--line)); }
 .ovlegend i.m { color: var(--danger); font-weight: 700; }
 tbody tr td.odd { background: color-mix(in srgb, var(--c5) 30%, var(--surface)); color: var(--ink); font-weight: 650; }
 tbody tr td.miss { outline: 2px dashed color-mix(in srgb, var(--c5) 75%, var(--surface)); outline-offset: -3px; }
@@ -745,6 +749,7 @@ svg [data-ttb]:focus-visible { outline: 2px solid var(--accent); outline-offset:
   .ddrow input { width: 1.25rem; height: 1.25rem; }
   .solo { min-height: 2.75rem; min-width: 2.75rem; padding: 0.4rem 0.6rem; }
   .toast { top: auto; bottom: calc(4.75rem + env(safe-area-inset-bottom, 0px)); }
+  body:has(#viewMensile:not([hidden])) .toast, body:has(#buPlan:not([hidden])) .toast { bottom: calc(9rem + env(safe-area-inset-bottom, 0px)); }   /* sopra la barra Salva */
   body.kpon .toast { bottom: calc(18rem + env(safe-area-inset-bottom, 0px)); }
 }
 .amount.bad { border-color: var(--danger); }
@@ -799,12 +804,12 @@ summary .num.sub, .bm .sub { color: color-mix(in srgb, var(--ink) 78%, var(--mut
 .anopts .optn:not(:empty) { font-size: 0.8125rem; font-weight: 600; background: var(--accent); color: var(--accent-ink); border-radius: 999px; padding: 0.05rem 0.5rem; }
 .anopts .checks { margin-top: 0; }
 @media (max-width: 40rem) {
-  #anNav { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); overflow: visible; }
-  #anNav .tabchip { padding: 0.3rem 0.35rem; white-space: normal; text-align: center; line-height: 1.15; font-size: 0.875rem; justify-content: center; }
+  #anNav, #setNav { display: flex; flex-wrap: nowrap; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; -webkit-mask-image: linear-gradient(90deg, #000 85%, transparent); mask-image: linear-gradient(90deg, #000 85%, transparent); }   /* una sola riga che scorre: si legge come una barra di schede */
+  #anNav .tabchip, #setNav .tabchip { flex: none; padding: 0 0.8rem; white-space: nowrap; font-size: 0.9375rem; scroll-snap-align: center; }
   #mvTipi { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
   #mvTipi button .lg { display: none; } #mvTipi button .sm { display: inline; }
-  #setNav { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); overflow: visible; }
-  #setNav .tabchip { padding: 0.3rem 0.35rem; white-space: normal; text-align: center; line-height: 1.15; font-size: 0.875rem; justify-content: center; }
+  #anNav::-webkit-scrollbar, #setNav::-webkit-scrollbar { display: none; }
+  #anNav.atend, #setNav.atend { -webkit-mask-image: none; mask-image: none; }
 }
 #mvTipi .sm { display: none; }
 @media (min-width: 48rem) {
@@ -882,7 +887,7 @@ td.ov-cum { box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--danger) 70%, tra
 .kpis > div:not(:first-child) strong { font-size: clamp(1.1rem, 5vw, 1.3rem); }
 @media (min-width: 64rem) { #mainNav button[data-k]::after { content: attr(data-k); margin-left: 0.4rem; font-size: 0.7rem; line-height: 1; padding: 0.15rem 0.3rem; border: 1px solid currentColor; border-radius: 0.25rem; opacity: 0.55; font-weight: 600; } }
 #gSalva { white-space: nowrap; }
-.link.andego { display: inline-flex; margin: 0 0 1rem; font-weight: 600; }
+.link.andego { display: inline-flex; margin: 0 0 1rem; font-weight: 600; color: var(--accent); }
 @media (max-width: 40rem) {
   .tablewrap { scroll-snap-type: x proximity; scroll-padding-left: 7.5rem; }
   .tablewrap th:not(:first-child), .tablewrap td:not(:first-child) { scroll-snap-align: start; }
@@ -1270,7 +1275,7 @@ details[open].more > summary::before { transform: rotate(45deg); }
     </div>
 
     <div id="viewCategorie" hidden>
-      <button type="button" class="link" id="catBack">‹ Indietro</button>
+      <button type="button" class="link backbtn" id="catBack">‹ Indietro</button>
       <h1 class="seth">Impostazioni</h1>
       <div class="anav" id="setNav" role="group" aria-label="Sezione delle impostazioni"></div>
       <p class="msg" id="setMsg" role="status" aria-live="polite"></p>
@@ -1521,7 +1526,7 @@ function renderChips() {
   const pool = catPool(), ids = new Set(pool.map(c => c.id)), f = FREQ[tipo];
   const top = f ? f.cats.filter(id => ids.has(id)).slice(0, 6) : [];
   $('catChips').replaceChildren(...top.map(id => {
-    const c = pool.find(x => x.id === id), b = el('button'); b.append(el('span', c.nome, 'qcl')); b.type = 'button'; b.dataset.id = id; b.title = macroTitle(c.macro);
+    const c = pool.find(x => x.id === id), b = el('button'); b.append(el('span', c.nome, 'qcl')); b.type = 'button'; b.dataset.id = id; b.title = c.nome + ' · ' + macroTitle(c.macro);
     b.addEventListener('pointerdown', e => e.preventDefault());   // il tastierino resta aperto: importo → chip → Salva
     b.addEventListener('mousedown', e => e.preventDefault());
     b.addEventListener('click', () => { setCat(id); closeCatList(); singolaDraft(); if (document.activeElement === $('importo')) $('importo').dispatchEvent(new Event('input', { bubbles: true })); });
@@ -2012,6 +2017,14 @@ function drawAnNav() {
     b.addEventListener('click', () => goAn(id));
     return b;
   }));
+  navCenter($('anNav'));
+}
+/* barre di schede che scorrono (telefono): l’attiva al centro, sfumatura a destra solo se c’è altro da vedere */
+function navCenter(nav) {
+  if (!nav) return;
+  const upd = () => nav.classList.toggle('atend', nav.scrollLeft + nav.clientWidth >= nav.scrollWidth - 4);
+  if (!nav.dataset.nc) { nav.dataset.nc = '1'; nav.addEventListener('scroll', upd, { passive: true }); }
+  requestAnimationFrame(() => { const a = nav.querySelector('[aria-pressed="true"]'); if (a && nav.scrollWidth > nav.clientWidth) nav.scrollLeft = Math.max(0, a.offsetLeft - (nav.clientWidth - a.offsetWidth) / 2); upd(); });
 }
 function goAn(id, sec) {
   AN.screen = id; AN.sec = sec || null;
@@ -2044,6 +2057,7 @@ function goSaldi(y, m) {
 }
 let curView = 'ins';
 function setView(v, fromRoute) {
+  if (window.kpHide) { const ae = document.activeElement; if (ae && ae.matches && ae.matches('input')) ae.blur(); window.kpHide(); }
   curView = v;
   if (v === 'cat' && !$('viewCategorie').hidden) return;
   if (v !== 'bud' && !$('viewBudget').hidden && BU.ready && buDirty()) toast('Le modifiche al budget non sono ancora salvate.', { action: 'Torna al budget', onAction: () => setView('bud') });
@@ -5822,9 +5836,10 @@ function renderSetNav() {
   const nav = $('setNav'); nav.replaceChildren();
   SET_SECS.forEach(([k, t, id]) => {
     const b = el('button', t, 'tabchip'); b.type = 'button'; b.setAttribute('aria-pressed', SET.sec === k);
+    if (k === 'backup' && BK_DUE) { b.append(el('span', '', 'bkdot')); b.setAttribute('aria-label', 'Backup, da fare'); b.title = 'Backup da fare'; }
     b.addEventListener('click', () => { SET.sec = k; say($('setMsg'), ''); openSetSec(); });
     nav.append(b); $(id).hidden = SET.sec !== k;
-  });
+  });  navCenter(nav);
 }
 function openSetSec() {
   renderSetNav();
@@ -6237,7 +6252,9 @@ async function bkRestore(mode, del, btn) {
   const equal = () => { if (!cur) return; pre = false; cur.classList.remove('kppre'); const r = evalExpr(cur.value); if (r === null) { disp.textContent = 'formula non valida'; return; } cur.value = fmtImporto(Math.round(r * 100) / 100); fire(); };
   let doneBtn = null;
   const canSave = () => cur && cur.dataset.kpsave && cur.form && parseImporto(cur.value) !== null && (typeof tipo === 'undefined' || tipo === 'trasferimenti' || !!$('categoria').value);
-  const done = () => { if (!cur) return; const f = canSave() ? cur.form : null; cur.blur(); if (f) setTimeout(() => f.requestSubmit(), 0); };
+  const hide = () => { kp.hidden = true; if (cur) cur.classList.remove('kppre'); pre = false; cur = null; document.body.classList.remove('kpon'); };
+  window.kpHide = hide;   // cambiando vista il tastierino si chiude sempre
+  const done = () => { if (!cur) { hide(); return; } const f = canSave() ? cur.form : null; cur.blur(); if (f) setTimeout(() => f.requestSubmit(), 0); };
   /* cosa verrà salvato: categoria, conto e mese (sono sotto il tastierino) */
   const kpWhat = () => { if (typeof tipo === 'undefined' || !meta) return ''; const parts = []; if (tipo !== 'trasferimenti') parts.push($('categoria').value ? catInfo(+$('categoria').value).nome : 'scegli la categoria'); const c = $('conto'); if (c.value) parts.push(c.options[c.selectedIndex].text + (tipo === 'trasferimenti' && $('conto2').value ? ' → ' + $('conto2').options[$('conto2').selectedIndex].text : '')); const d = new Date(); if (+$('mese').value !== d.getMonth() + 1 || +$('anno').value !== d.getFullYear()) parts.push(MESI_BREVI[$('mese').value - 1].toLowerCase() + ' ' + $('anno').value); return parts.join(' · '); };
   disp.addEventListener('click', () => { if (cur && cur.id === 'importo') { cur.blur(); setTimeout(() => $('fCat').scrollIntoView({ block: 'center', behavior: 'smooth' }), 80); } });
@@ -6382,7 +6399,8 @@ function summary() {
     const v = parseImporto(r.importo); if (v !== null) tot += v;
     if (rowBad(r)) bad++;
   }
-  $('gSum').textContent = n ? n + (n === 1 ? ' riga, ' : ' righe, ') + euro.format(tot) + (bad ? ', ' + bad + ' da correggere' : '') : 'Nessuna riga';
+  $('gSum').textContent = n ? n + (n === 1 ? ' riga, ' : ' righe, ') + euro.format(tot) + (bad ? ' finora' : '') : 'Nessuna riga';
+  if (bad) $('gSum').append(el('span', ' · ' + bad + ' da correggere', 'gbad'));
   $('gSalva').disabled = !n;
 }
 function draft() {
@@ -6556,12 +6574,12 @@ function gSaldi(box, rows, y, m) {
   if (!lines.length) lines.push({ conto_id: null, nota: '', importo: '', prev: null });
   const info = el('p', cur.length
     ? 'Per ' + MESI[m - 1].toLowerCase() + ' ' + y + ' ci sono già ' + cur.length + ' saldi: correggi quelli che servono. Un campo lasciato vuoto mantiene il saldo registrato; per togliere un conto usa ✕.'
-    : (prev.length ? 'Un rigo per ogni conto, con la stima di fine mese: ultimo saldo registrato (fino a ' + MESI[prevK % 12].toLowerCase() + ' ' + Math.floor(prevK / 12) + ') più le entrate e meno le uscite registrate sul conto. Scrivi il saldo vero, oppure tocca «Usa la stima» se coincide.' : 'Nessun saldo precedente: aggiungi le righe.'), 'hint');
+    : (prev.length ? 'Una riga per ogni conto, con la stima di fine mese: ultimo saldo registrato (fino a ' + MESI[prevK % 12].toLowerCase() + ' ' + Math.floor(prevK / 12) + ') più le entrate e meno le uscite registrate sul conto. Scrivi il saldo vero, oppure tocca «Usa la stima» se coincide.' : 'Nessun saldo precedente: aggiungi le righe.'), 'hint');
   const list = el('div', null, 'sgrid2'), sumEl = el('strong', null, 'stot'), add = el('button', '+ Conto', 'secondary'), save = el('button', cur.length ? 'Sostituisci i saldi' : 'Salva i saldi', 'primary'), msg = el('p', null, 'msg');
   const useEst = el('button', 'Usa le stime dove è vuoto', 'secondary'); useEst.type = 'button'; useEst.hidden = true;
   useEst.addEventListener('click', () => { lines.forEach(l => { if (l.est != null && !String(l.importo).trim()) l.importo = fmtImporto(l.est); }); draw(); tot(); warned = false; useEst.hidden = true; });
   add.type = save.type = 'button';
-  const tot = () => { const v = sum(lines.map(l => evalExpr(l.importo) || 0)), p = sum([...new Map(lines.filter(l => String(l.importo).trim() && l.conto_id).map(l => [l.conto_id, l.prev || 0])).values()]); sumEl.textContent = 'Totale ' + eur0.format(v) + (p ? ' (' + sgn0.format(v - p) + ' sul mese prima)' : ''); const vin = sum(lines.filter(l => l.conto_id && P.off.has(gr(l.conto_id))).map(l => evalExpr(l.importo) || 0)); if (vin > 0.5) sumEl.append(el('small', ' · in Patrimonio ' + eur0.format(v - vin) + ', senza i vincolati', 'hint')); };
+  const tot = () => { const v = sum(lines.map(l => evalExpr(l.importo) || 0)), p = sum([...new Map(lines.filter(l => String(l.importo).trim() && l.conto_id).map(l => [l.conto_id, l.prev || 0])).values()]); sumEl.textContent = 'Totale ' + eur0.format(v) + (p ? ' (' + sgn0.format(v - p) + ' sul mese prima)' : ''); const vin = sum(lines.filter(l => l.conto_id && P.off.has(gr(l.conto_id))).map(l => evalExpr(l.importo) || 0)); if (vin > 0.5 && v - vin > 0.5) sumEl.append(el('small', ' · di questi, ' + eur0.format(vin) + ' sono su conti esclusi da Patrimonio', 'hint')); };
   const draw = () => list.replaceChildren(...lines.flatMap((l, i) => {
     const grp = l.conto_id ? lines.filter(z => z.conto_id === l.conto_id) : [l], first = grp[0] === l, lastG = grp[grp.length - 1] === l && grp.length > 1;
     const row = el('div', null, 'sline'), c = contoSelect(l.conto_id), nt = el('input'), im = el('input'), x = icoBtn('x', 'c-del');
@@ -6647,7 +6665,9 @@ function gSaldi(box, rows, y, m) {
         const fillable = lines.filter(l => l.est != null && l.conto_id && !String(l.importo).trim());
         if (fillable.length) { const fe = el('button', 'Usa la stima per ' + (fillable.length === 1 ? 'il conto vuoto' : 'i ' + fillable.length + ' conti vuoti'), 'secondary'); fe.type = 'button';
           fe.addEventListener('click', () => { fillable.forEach(l => { l.importo = fmtImporto(l.est); }); conf.hidden = true; bar.hidden = false; draw(); tot(); warned = false; save.focus(); });
-          bb.insertBefore(fe, no); }
+          bb.insertBefore(fe, no);
+          if (fillable.length * 2 >= lines.filter(l => l.conto_id).length) { fe.className = 'primary'; ok.className = 'secondary'; bb.prepend(fe); }   // molti conti vuoti: l’azione suggerita è riempirli, non chiudere a metà
+        }
         conf.append(bb); conf.hidden = false; bar.hidden = true;   /* un solo pulsante Salva alla volta */ conf.scrollIntoView({ block: 'center' }); ok.focus({ preventScroll: true });
         return;
       }
@@ -6702,7 +6722,7 @@ function gSaldi(box, rows, y, m) {
   const bar = el('div', null, 'mvbar sbar'); bar.append(add, save);
   const conf = el('div', null, 'sconf'); conf.hidden = true; conf.setAttribute('role', 'alertdialog'); conf.setAttribute('aria-label', 'Conferma dei saldi');
   const top = el('div', null, 'stop'); top.append(sumEl, useEst);
-  const panel = el('div', null, 'panel mvnew'); panel.append(info, top, list, conf, bar, msg);
+  const panel = el('div', null, 'panel mvnew'); panel.append(info, top, list, conf, bar, msg); hintify(info, 90);   // istruzioni lunghe: la prima frase resta, il resto in «Come funziona»
   const toClose = monthToClose(), early = k > toClose;
   if (early) {   // mese non ancora finito: avviso e conferma, perché un mese chiuso in anticipo falsa medie e previsioni
     const w = el('div', null, 'earlywarn'), go = el('button', 'Vai a ' + MESI[toClose % 12].toLowerCase() + ' ' + Math.floor(toClose / 12), 'secondary'); go.type = 'button';
@@ -6826,6 +6846,7 @@ $('gSalva').addEventListener('click', async () => {
   if (bad) {
     const why = [];
     G.rows.forEach((r, i) => {
+      $('gRows').children[i]?.querySelectorAll('.gfix').forEach(x => x.remove());
       if (rowIsEmpty(r) || !rowBad(r)) return;
       const w = [];
       if (!resolveCat(r.cat)) {
@@ -6835,19 +6856,26 @@ $('gSalva').addEventListener('click', async () => {
         const bg = x => { const o = new Set(); for (let j = 0; j < x.length - 1; j++) o.add(x.slice(j, j + 2)); return o; }, tb = bg(t);
         const dice = n => { const nb = bg(n); let k = 0; tb.forEach(g => { if (nb.has(g)) k++; }); return tb.size + nb.size ? 2 * k / (tb.size + nb.size) : 0; };
         const near = t.length >= 3 ? G.idx.list.map(c => [c, dice(c.nome.toLowerCase())]).sort((p, q) => q[1] - p[1])[0] : null;   // la categoria più simile, se lo è abbastanza
-        const sug = t && (G.idx.list.find(c => { const n = c.nome.toLowerCase(); return n.startsWith(t.slice(0, 4)) || words.some(x => n.includes(x.slice(0, 5))); }) || synHit || (near && near[1] >= 0.35 ? near[0] : null));
+        /* prima i sinonimi (supermercato → alimentari), poi una parola intera in comune, poi la somiglianza: un suggerimento sbagliato è peggio di nessuno */
+        const wordHit = G.idx.list.find(c => { const nw = c.nome.toLowerCase().split(/[^a-zà-ù]+/).filter(x => x.length >= 4); return nw.some(x => words.some(w => w.length >= 4 && (x === w || (w.length >= 6 && x.startsWith(w.slice(0, 6)))))); });
+        const sug = t && (synHit || wordHit || (near && near[1] >= 0.45 ? near[0] : null));
         w.push(t ? 'categoria «' + r.cat.trim() + '» non trovata' + (sug ? ' (forse «' + sug.nome + '»?)' : '') : 'manca la categoria');
         const rowEl = $('gRows').children[i];
         if (sug && rowEl) {   // il suggerimento si applica con un tocco, sulla riga stessa
-          rowEl.querySelector('.gfix')?.remove();
           const fx = el('div', null, 'gfix'), b = el('button', 'Usa «' + sug.nome + '»', 'estbtn'); b.type = 'button';
           b.addEventListener('click', () => { r.cat = sug.label; const f = rowEl.querySelector('[data-f="cat"]'); if (f) f.value = sug.label; fx.remove(); markRow(i); summary(); draft(); });
           fx.append(el('span', 'Categoria non trovata.', 'hint'), b); rowEl.append(fx);
         }
       }
-      const v = evalExpr(String(r.importo)); if (v === null || !(v > 0)) w.push(String(r.importo).trim() ? 'importo «' + String(r.importo).trim() + '» non valido (solo numeri e + − × ÷)' : 'manca l’importo'); else if (dec3(r.importo)) w.push('importo «' + String(r.importo).trim() + '» con più di due decimali');
+      const v = evalExpr(String(r.importo)); if (v === null || !(v > 0)) { w.push(String(r.importo).trim() ? 'importo «' + String(r.importo).trim() + '» non valido (solo numeri e + − × ÷)' : 'manca l’importo'); const re = $('gRows').children[i]; if (re && String(r.importo).trim()) { const fx = el('div', null, 'gfix'); fx.append(el('span', 'Importo non valido: solo numeri e + − × ÷, per esempio 12,50+8.', 'hint')); re.append(fx); } } else if (dec3(r.importo)) {
+        w.push('importo «' + String(r.importo).trim() + '» con più di due decimali');
+        const rowEl2 = $('gRows').children[i];
+        if (rowEl2) { const rv = fmtImporto(Math.round(v * 100) / 100), fx = el('div', null, 'gfix'), bt = el('button', 'Arrotonda a ' + rv, 'estbtn'); bt.type = 'button';
+          bt.addEventListener('click', () => { r.importo = rv; const f = rowEl2.querySelector('[data-f="importo"]'); if (f) f.value = rv; fx.remove(); markRow(i); summary(); draft(); });
+          fx.append(el('span', 'Massimo due decimali.', 'hint'), bt); rowEl2.append(fx); }
+      }
       if (!r.contoId) w.push('manca il conto');
-      why.push('Riga ' + (i + 1) + ': ' + (w.join(', ') || 'da controllare'));
+      why.push('Riga ' + (i + 1) + (r.cat.trim() && resolveCat(r.cat) ? ' (' + r.cat.trim() + ')' : '') + ': ' + (w.join(', ') || 'da controllare'));
     });
     const fb = G.rows.findIndex(r => !rowIsEmpty(r) && rowBad(r)), fr = fb >= 0 && $('gRows').children[fb];
     if (fr) { fr.scrollIntoView({ block: 'center' }); const f = fr.querySelector('.bad'); if (f) f.focus({ preventScroll: true }); }
