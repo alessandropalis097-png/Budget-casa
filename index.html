@@ -557,8 +557,13 @@ details.filt[open] > summary { border-color: var(--accent); color: var(--accent)
 .sline .sprev { grid-column: 1 / -1; }
 .stop { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.5rem 1rem; margin: 0.75rem 0 0.25rem; font-variant-numeric: tabular-nums; }
 .stop .secondary { margin: 0; }
-.cbanner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; margin: 0 auto 1rem; max-width: 32rem; padding: 0.75rem 1rem; border: 1px solid var(--warn-line); border-radius: 0.75rem; background: var(--warn-bg); color: var(--warn-ink); font-weight: 550; }
-.cbanner .primary { width: auto; min-height: 2.75rem; margin: 0; padding: 0 1rem; }
+.cbanner { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 0.75rem 1.25rem; margin: 0 auto 1.25rem; max-width: 32rem; padding: 1rem 1.1rem; border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--line)); border-radius: 0.75rem; background: color-mix(in srgb, var(--accent) 7%, var(--surface)); color: var(--ink); }
+.cbanner h2 { margin: 0 0 0.25rem; font-size: 1.1875rem; }
+.cbanner p { margin: 0; }
+.cbanner ul { margin: 0.4rem 0 0; padding: 0; list-style: none; color: var(--muted); font-size: 0.875rem; font-variant-numeric: tabular-nums; }
+.cbanner ul li::before { content: "·"; margin-right: 0.4rem; }
+.cbtxt { flex: 1 1 16rem; }
+.cbanner .primary { width: auto; min-height: 2.75rem; margin: 0; padding: 0 1.1rem; flex: none; }
 .sline input, .sline select { min-height: 2.5rem; }
 .sline .c-del { justify-self: end; }
 .sline small { margin: 0; align-self: center; }
@@ -827,10 +832,34 @@ summary .num.sub, .bm .sub { color: color-mix(in srgb, var(--ink) 78%, var(--mut
 @media (min-width: 48rem) {
   .buhead { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.75rem; margin-bottom: 0.75rem; }
   .buhead > .seg { width: 16rem; margin: 0; flex: none; }
+  .buhead > .bumode { flex: none; width: 24rem; margin-right: calc(100% - 24rem); }   /* Controllo/Pianifica sopra, come sotto-navigazione; il tipo sotto */
   .buhead > .bar { margin: 0; flex: 1 1 14rem; }
 }
 .ax-text, .vlab, .sankey text, .sankey text.sub { font-size: 12px; }
+@media (max-width: 47.99rem) {
+  /* telefono: Uscite/Entrate e Anno sulla stessa riga, meno controlli prima dei numeri */
+  .buhead { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 0.6rem; align-items: center; margin-bottom: 0.75rem; }
+  .buhead > .bumode { grid-column: 1 / -1; }
+  .buhead > .seg.switch { margin: 0; }
+  .buhead > .bar { margin: 0; }
+  .buhead > .bar .ctl.y > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .buhead > .bar .end:empty, .buhead > .bar .end:has(> [hidden]:only-child) { display: none; }
+}
 .kpdisp.flash { animation: kpflash 0.9s ease-out; }
+.buwatch { margin: 0.25rem 0 1.5rem; }
+.buwatch h2 { margin: 0 0 0.25rem; }
+.buwatch .hint { margin: 0 0 0.6rem; }
+.buwatch ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 0.6rem; }
+.wbtn { width: 100%; display: grid; grid-template-columns: 1fr auto; column-gap: 0.75rem; row-gap: 0.15rem; align-items: baseline; text-align: left; padding: 0.7rem 0.9rem 0.7rem 2rem; min-height: 3.5rem; border: 1px solid var(--line); border-radius: 0.75rem; background: var(--surface); position: relative; }
+.wbtn::before { content: ""; position: absolute; left: 0.85rem; top: 0.95rem; width: 0.6rem; height: 0.6rem; border-radius: 50%; background: var(--mc); }
+.wbtn:hover { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
+.wbtn .wn { font-weight: 600; }
+.wbtn strong { font-family: var(--serif); font-size: 1.125rem; font-weight: 600; font-variant-numeric: lining-nums tabular-nums; }
+.wbtn strong.neg { color: var(--danger); }
+.wbtn small { grid-column: 1 / -1; color: var(--muted); font-size: 0.8125rem; }
+tr.flash > td { animation: rowflash 1.6s ease-out; }
+@keyframes rowflash { from { background: color-mix(in srgb, var(--accent) 22%, var(--surface)); } }
+@media (prefers-reduced-motion: reduce) { tr.flash > td { animation: none; } }
 @keyframes kpflash { 0% { background: color-mix(in srgb, var(--accent) 22%, transparent); } 100% { background: transparent; } }
 @media (prefers-reduced-motion: reduce) { .kpdisp.flash { animation: none; } }
 body.kpon .toast { top: calc(0.75rem + env(safe-area-inset-top)); bottom: auto; }
@@ -996,7 +1025,10 @@ details[open].more > summary::before { transform: rotate(45deg); }
       <button type="button" id="tabSing" aria-pressed="true">Uno alla volta</button>
       <button type="button" id="tabMen" aria-pressed="false">Tutto il mese</button>
     </div>
-    <div class="cbanner" id="closeBanner" hidden><span id="closeTxt"></span><button type="button" class="primary" id="closeGo">Inserisci i saldi</button></div>
+    <section class="cbanner" id="closeBanner" hidden aria-labelledby="closeTitle">
+      <div class="cbtxt"><h2 id="closeTitle">Chiudi il mese</h2><p id="closeTxt"></p><ul id="closeList"></ul></div>
+      <button type="button" class="primary" id="closeGo">Inserisci i saldi</button>
+    </section>
     <div class="anhead" id="anHead" hidden>
       <div class="seg angroups" id="anGroups" role="group" aria-label="Argomento dell’analisi"></div>
       <div class="anav" id="anNav" role="group" aria-label="Schermata di analisi"></div>
@@ -1229,6 +1261,7 @@ details[open].more > summary::before { transform: rotate(45deg); }
         <div><span id="bkL2">Previsione di fine anno</span><strong id="bkPrev">–</strong><small id="bkPrevP"></small></div>
         <div><span id="bkL3">Scostamento</span><strong id="bkDelta">–</strong><small id="bkDeltaP"></small></div>
       </div>
+      <section class="buwatch" id="buWatch" hidden aria-labelledby="buWatchT"><h2 id="buWatchT">Cosa guardare</h2><p class="hint" id="buWatchP"></p><ul id="buWatchL"></ul></section>
       <div id="buUscOnly">
       <h2>Previsione per categoria</h2>
       <details class="howto" id="buHow"><summary><span class="hint" id="buInfo"></span> <span class="more">Come funziona</span></summary><p class="hint" id="buInfo2"></p></details>
@@ -2061,7 +2094,21 @@ async function refreshCloseBanner() {
 function showCloseBanner() {
   const k = monthToClose(), v = ['ins', 'pat'].find(x => x === curView), due = LAST_SALDI_K != null && LAST_SALDI_K < k;
   $('closeBanner').hidden = !(due && v);
-  if (due) $('closeTxt').textContent = MESI[k % 12] + ' ' + Math.floor(k / 12) + ' non è ancora chiuso: inserisci i saldi dei conti.';
+  if (!due) return;
+  /* la scheda di fine mese: quale mese, cosa manca, com’è andato finora */
+  const y = Math.floor(k / 12), m = k % 12 + 1, now = new Date(), cur = now.getFullYear() * 12 + now.getMonth() === k;
+  $('closeTitle').textContent = 'Chiudi ' + MESI[k % 12].toLowerCase() + (y !== now.getFullYear() ? ' ' + y : '');
+  $('closeTxt').textContent = cur ? MESI[k % 12] + ' sta finendo: controlla che ci siano tutte le spese, poi inserisci i saldi dei conti.' : MESI[k % 12] + ' è finito ma non è ancora chiuso: mancano i saldi dei conti.';
+  const key = k + '|' + curView; if (showCloseBanner.key === key) return; showCloseBanner.key = key;
+  $('closeList').replaceChildren();
+  Promise.all([db.from('spese').select('importo').eq('anno', y).eq('mese', m), db.from('saldi').select('conto_id').eq('anno', y).eq('mese', m)]).then(([sp, sa]) => {
+    if (showCloseBanner.key !== key) return;
+    const li = [];
+    if (!sp.error && sp.data) li.push(sp.data.length ? sp.data.length + (sp.data.length === 1 ? ' uscita registrata, ' : ' uscite registrate, ') + eur0.format(sum(sp.data.map(r => +r.importo || 0))) : 'nessuna uscita registrata');
+    const nC = (meta.conti || []).filter(c => !c.archiviato).length, done = !sa.error && sa.data ? new Set(sa.data.map(r => r.conto_id)).size : 0;
+    if (nC) li.push(done ? 'saldi inseriti per ' + done + ' conti su ' + nC : 'saldi da inserire per ' + nC + ' conti');
+    $('closeList').replaceChildren(...li.map(t => el('li', t)));
+  }).catch(() => {});
 }
 function goSaldi(y, m) {
   const k = monthToClose(); y = y || Math.floor(k / 12); m = m || k % 12 + 1;
@@ -3123,7 +3170,7 @@ function refreshBudget() {
     document.querySelectorAll('[data-macro-budget="' + m.id + '"]').forEach(e => { e.textContent = eur0.format(sum(cs.map(c => sum(catMonths(c.id))))); });
     document.querySelectorAll('[data-macro-spent="' + m.id + '"]').forEach(e => { e.textContent = 'registrate ' + eur0.format(sum(cs.map(c => sum(BU.smE.get(c.id) || [])))); });
   });
-  drawBudgetSummary(A); drawBudgetOver(A); drawBudgetMonths(A);
+  drawBudgetSummary(A); drawBudgetWatch(A, E); drawBudgetOver(A); drawBudgetMonths(A);
   requestAnimationFrame(() => ['buOver', 'buTbl'].forEach(id => scrollToMonth($(id))));
   // "+ Aggiungi voce" solo se la categoria ha già almeno una voce compilata
   const withReal = new Set(real().map(v => v.categoria_id));
@@ -3133,6 +3180,30 @@ function refreshBudget() {
   if (n) BU.saved = false;
   $('buSave').disabled = !n; $('buCancel').hidden = !n; $('buSave').closest('.gbar').hidden = !n;   // la barra compare solo quando c’è qualcosa da salvare
   $('buCopy').hidden = !(BU.ready && real().length === 0 && !n);
+}
+/* «Cosa guardare»: le categorie che spiegano lo scostamento, toccabili: aprono la riga nella tabella sotto */
+function drawBudgetWatch(A, E) {
+  const box = $('buWatch'), ul = $('buWatchL');
+  const cats = E ? [] : A.macros.flatMap(m => m.cats.filter(c => c.tot > 0.004).map(c => ({ c, m, d: c.forecast - c.tot })));
+  const over = cats.filter(x => x.d > 0.5).sort((p, q) => q.d - p.d), dTot = A.fcB - A.tot;
+  box.hidden = E || !cats.length;
+  if (box.hidden) return;
+  const top = over.slice(0, 3);
+  $('buWatchT').textContent = top.length ? 'Cosa guardare' : 'Tutto in linea';
+  $('buWatchP').textContent = top.length
+    ? (top.length === 1 ? 'Una categoria spiega il ' : 'Queste ' + top.length + ' categorie spiegano il ') + pct0.format(Math.min(1, sum(top.map(x => x.d)) / Math.max(dTot, sum(top.map(x => x.d))))) + ' dello scostamento. Tocca per vedere come è stimata.'
+    : 'Nessuna categoria con budget è prevista oltre il suo budget a fine anno.';
+  ul.replaceChildren(...top.map(({ c, m, d }) => {
+    const li = el('li'), b = el('button', null, 'wbtn'); b.type = 'button';
+    b.style.setProperty('--mc', macroCol(m.nome));
+    b.append(el('span', c.nome, 'wn'), el('strong', '+' + num0.format(d), 'neg'), el('small', 'previsti ' + num0.format(c.forecast) + ' su ' + num0.format(c.tot) + ' di budget · ' + mt(m.nome)));
+    b.addEventListener('click', () => {
+      BU.expSum.add(m.id); drawBudgetSummary(A);
+      const tr = [...$('buSum').querySelectorAll('tr.mcat')].find(r => r.firstElementChild && r.firstElementChild.firstChild && r.firstElementChild.firstChild.textContent === c.nome);
+      if (tr) { tr.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); tr.classList.add('flash'); setTimeout(() => tr.classList.remove('flash'), 1600); }
+    });
+    li.append(b); return li;
+  }));
 }
 function drawBudgetSummary(A) {
   const t = $('buSum'); t.replaceChildren();
