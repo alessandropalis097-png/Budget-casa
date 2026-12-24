@@ -30,3 +30,9 @@ I colori delle macro-categorie vengono dal database e non si toccano.
 - **Tabelle:** prima colonna fissa, striscia del colore della macro (decisione del proprietario), sul telefono solo le colonne essenziali.
 - **Disclosure:** freccia ::before per «Altri grafici», «Opzioni», «Come funziona».
 - **Errori:** messaggio sotto la riga o il campo, correzione con un tocco («Usa …», «Arrotonda a …»).
+
+## Movimento
+- Un solo momento “scritto”: il mese che si chiude. La scheda si apre dall’alto (500 ms), i numeri arrivano insieme, il risparmio conta fino al valore, il sigillo ✓ si disegna per ultimo. In tutto meno di un secondo.
+- Il resto spiega solo cosa cambia: nel riordino gli elementi scivolano al nuovo posto (200 ms); Opzioni ed elenco delle categorie si aprono dall’alto (180–220 ms); presa e rilascio con ombra che sfuma (150 ms).
+- Curva unica `cubic-bezier(0.16, 1, 0.3, 1)`; niente rimbalzi né animazioni in loop; niente scorrimento animato in concorrenza.
+- Con “riduci movimento”: solo dissolvenze brevi, nessuno spostamento, sigillo già disegnato, numeri subito al valore finale.

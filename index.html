@@ -168,6 +168,34 @@ ul.list li.wait .sub { color: var(--warn-ink, #6b5300); }
 .mclose .mcstats strong { font-size: 1.35rem; display: block; }
 .mclose strong.pos { color: var(--ok); } .mclose strong.neg { color: var(--danger); }
 .mclose ul { margin: 0.25rem 0 0; padding-left: 1.1rem; }
+/* movimento: il mese che si chiude è l’unico momento “scritto”; il resto serve solo a spiegare cosa cambia */
+:root { --ease-out: cubic-bezier(0.16, 1, 0.3, 1); }
+.mclose h3 { display: flex; align-items: center; gap: 0.55rem; }
+.mclose .mcseal { flex: none; width: 1.6rem; height: 1.6rem; color: var(--ok); }
+.mclose .mcseal circle { fill: color-mix(in srgb, var(--ok) 14%, transparent); stroke: currentColor; stroke-width: 1.6; }
+.mclose .mcseal path { fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.mclose.enter { animation: mcIn .5s var(--ease-out) both; }
+.mclose.enter .mcseal circle { stroke-dasharray: 64; animation: mcDraw .55s var(--ease-out) .1s both; }
+.mclose.enter .mcseal path { stroke-dasharray: 16; animation: mcDraw .35s var(--ease-out) .45s both; }
+.mclose.enter .mcstats > div { animation: mcRise .4s var(--ease-out) both; }
+.mclose.enter .mcstats > div:nth-child(1) { animation-delay: .1s; } .mclose.enter .mcstats > div:nth-child(2) { animation-delay: .14s; } .mclose.enter .mcstats > div:nth-child(3) { animation-delay: .18s; }
+@keyframes mcIn { from { clip-path: inset(0 0 100% 0 round 0.75rem); opacity: 0.4; } to { clip-path: inset(0 0 0 0 round 0.75rem); opacity: 1; } }
+@keyframes mcDraw { from { stroke-dashoffset: var(--len, 64); } to { stroke-dashoffset: 0; } }
+.mclose.enter .mcseal path { --len: 16; }
+@keyframes mcRise { from { opacity: 0; transform: translateY(0.35rem); } }
+@media (prefers-reduced-motion: reduce) {
+  .mclose.enter { animation: mcFade .25s ease-out both; }
+  .mclose.enter .mcseal circle, .mclose.enter .mcseal path { animation: none; }
+  .mclose.enter .mcstats > div, .mclose.enter .mcstats > div:nth-child(n) { animation: none; }
+}
+@keyframes mcFade { from { opacity: 0; } }
+/* scelte che si accendono e si spengono: il cambio di stato si vede, senza saltare */
+.chip, .tabchip, .mchip, .seg button { transition: background-color .15s ease-out, border-color .15s ease-out, color .15s ease-out, box-shadow .15s ease-out; }
+.ctrow, section.ctmacro, section.card, section.ansec { outline: 2px solid transparent; transition: box-shadow .15s ease-out, outline-color .15s ease-out; }
+.tabchip { transition: background-color .15s ease-out, border-color .15s ease-out, color .15s ease-out, box-shadow .15s ease-out, transform .15s ease-out; }
+@media (prefers-reduced-motion: reduce) { .ctrow, section.ctmacro, section.card, section.ansec { transition: none; } }
+.chip .mcb, .chip i { transition: background-color .15s ease-out, box-shadow .15s ease-out; }
+@media (prefers-reduced-motion: reduce) { .chip, .tabchip, .mchip, .seg button, .chip .mcb, .chip i { transition: none; } }
 .inled { display: inline-grid; place-items: center; width: 2rem; height: 2rem; margin: -0.3rem 0.3rem -0.3rem -0.2rem; padding: 0; border: 0; border-radius: 0.4rem; background: none; color: var(--accent); vertical-align: middle; }
 .inled svg { width: 1rem; height: 1rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .inled:hover { background: var(--field); }
@@ -2439,7 +2467,7 @@ function drawCatChips(year) {
   /* di norma solo le macro-categorie; le categorie si aprono per scegliere più nel dettaglio (aperte da sole se c’è una scelta attiva) */
   if (S.catOpen == null) S.catOpen = false;
   const open = S.catOpen || !S.catAll, tg = el('button', (open ? 'Nascondi le categorie' : 'Scegli le categorie') + (S.catAll ? '' : ' (' + S.cats.size + ' di ' + ids.length + ')'), 'link cctog'); tg.type = 'button';
-  tg.setAttribute('aria-expanded', open); tg.addEventListener('click', () => { S.catOpen = !open; if (!S.catOpen && !S.catAll) { S.catAll = true; S.cats = new Set(); selChanged(); return; } drawCatChips(year); });
+  tg.setAttribute('aria-expanded', open); tg.addEventListener('click', () => { S.catOpen = !open; if (!S.catOpen && !S.catAll) { S.catAll = true; S.cats = new Set(); selChanged(); return; } drawCatChips(year); if (S.catOpen) { const bx = $('catChipsAnd'), kids = [...bx.children].slice(1); kids.forEach(k => reveal(k, 220)); } });
   if (!open) { box.replaceChildren(tg); return; }
   box.replaceChildren(tg, all, ...cats.map(c => {
     const m = meta.macros.find(x => x.id === c.macro_id) || {}, b = el('button', null, 'chip small'); b.type = 'button'; b.setAttribute('aria-pressed', String(on(c.id))); b.title = mt(m.nome || '');
@@ -3711,6 +3739,39 @@ async function loadPrefs() {
 const anScreens = () => { const o = savedOrder('an', AN_SCREENS.map(x => x[0])); return o.map(id => AN_SCREENS.find(x => x[0] === id)); };
 /* tieni premuto (dito o mouse) e trascina: schede, sezioni e grafici si spostano fra gli altri; anche Alt + frecce da tastiera.
    opt.handle: dove si tiene premuto (es. il titolo di un grafico); opt.grid: elementi su più righe */
+/* ---------- movimento ---------- */
+const RM = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+/* FLIP: gli elementi che cambiano posto scivolano dalla vecchia alla nuova posizione invece di saltare */
+function flip(els, mutate, ms = 200) {
+  if (RM() || !Element.prototype.animate) { mutate(); return; }
+  const before = new Map(els.map(e => [e, e.getBoundingClientRect()]));
+  mutate();
+  before.forEach((r, e) => {
+    if (!e.isConnected) return; const n = e.getBoundingClientRect(), dx = r.left - n.left, dy = r.top - n.top;
+    if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return;
+    e.getAnimations().forEach(a => a.id === 'flip' && a.cancel());
+    const a = e.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], { duration: ms, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' }); a.id = 'flip';
+  });
+}
+/* un pannello che si apre nasce dal punto da cui l’hai aperto: dall’alto verso il basso, in fretta */
+function reveal(node, ms = 200) {
+  if (!node || !Element.prototype.animate) return;
+  if (RM()) { node.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 120, easing: 'ease-out' }); return; }
+  node.animate([{ opacity: 0, clipPath: 'inset(0 0 100% 0)', transform: 'translateY(-0.25rem)' }, { opacity: 1, clipPath: 'inset(0 0 0 0)', transform: 'none' }], { duration: ms, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' });
+}
+/* un numero che arriva: conta fino al valore (solo per il risultato del mese chiuso) */
+function countUp(node, to, fmt, ms = 650, delay = 300) {
+  if (!node || RM()) return;
+  const t0 = performance.now() + delay; node.textContent = fmt(0);
+  const step = t => { const k = Math.min(1, Math.max(0, (t - t0) / ms)), e = 1 - Math.pow(1 - k, 4); node.textContent = fmt(to * e); if (k < 1) requestAnimationFrame(step); else node.textContent = fmt(to); };
+  requestAnimationFrame(step);
+}
+/* posizione “vera” di un elemento, senza lo spostamento dell’animazione in corso (così il trascinamento non rimbalza) */
+function layoutRect(c) {
+  const r = c.getBoundingClientRect(); if (!c.getAnimations || !c.getAnimations().length) return r;
+  const m = new DOMMatrixReadOnly(getComputedStyle(c).transform === 'none' ? undefined : getComputedStyle(c).transform);
+  return { left: r.left - m.m41, right: r.right - m.m41, top: r.top - m.m42, bottom: r.bottom - m.m42, width: r.width, height: r.height };
+}
 function makeSortable(nav, key, idOf, onDone, opt = {}) {
   if (!nav || nav.dataset.sortable) return; nav.dataset.sortable = '1';
   let drag = null, timer = null, start = null, justDragged = 0;
@@ -3735,14 +3796,14 @@ function makeSortable(nav, key, idOf, onDone, opt = {}) {
     e.preventDefault();
     const sibs = items().filter(c => c !== drag.el); let ref = null;
     if (opt.grid) {
-      const hit = sibs.find(c => { const r = c.getBoundingClientRect(); return e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom; });
-      if (hit) { const r = hit.getBoundingClientRect(), wide = r.width > nav.clientWidth * 0.75, before = wide ? e.clientY < r.top + r.height / 2 : e.clientX < r.left + r.width / 2; ref = before ? hit : hit.nextElementSibling; if (ref === drag.el) ref = drag.el.nextElementSibling; if ((before ? hit.previousElementSibling : hit.nextElementSibling) === drag.el) ref = undefined; }
+      const hit = sibs.find(c => { const r = layoutRect(c); return e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom; });
+      if (hit) { const r = layoutRect(hit), wide = r.width > nav.clientWidth * 0.75, before = wide ? e.clientY < r.top + r.height / 2 : e.clientX < r.left + r.width / 2; ref = before ? hit : hit.nextElementSibling; if (ref === drag.el) ref = drag.el.nextElementSibling; if ((before ? hit.previousElementSibling : hit.nextElementSibling) === drag.el) ref = undefined; }
       else ref = undefined;
-      if (ref !== undefined) { nav.insertBefore(drag.el, ref); drag.moved = true; }
+      if (ref !== undefined && ref !== drag.el.nextElementSibling) { const r2 = ref; flip(items(), () => nav.insertBefore(drag.el, r2)); drag.moved = true; }
       if (e.clientY > innerHeight - 60) scrollBy(0, 12); else if (e.clientY < 60) scrollBy(0, -12);   // la pagina scorre mentre trascini vicino ai bordi
     } else {
-      const after = sibs.find(c => { const r = c.getBoundingClientRect(); return e.clientX < r.left + r.width / 2; });
-      if (after) { if (drag.el.nextElementSibling !== after) { nav.insertBefore(drag.el, after); drag.moved = true; } } else if (nav.lastElementChild !== drag.el) { nav.append(drag.el); drag.moved = true; }
+      const after = sibs.find(c => { const r = layoutRect(c); return e.clientX < r.left + r.width / 2; });
+      if (after) { if (drag.el.nextElementSibling !== after) { flip(items(), () => nav.insertBefore(drag.el, after)); drag.moved = true; } } else if (nav.lastElementChild !== drag.el) { flip(items(), () => nav.append(drag.el)); drag.moved = true; }
       const nr = nav.getBoundingClientRect(); if (e.clientX > nr.right - 24) nav.scrollLeft += 8; else if (e.clientX < nr.left + 24) nav.scrollLeft -= 8;
     }
   });
@@ -3754,7 +3815,7 @@ function makeSortable(nav, key, idOf, onDone, opt = {}) {
     if (!e.altKey || !['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) return;
     const it = itemOf(e.target) || [...nav.children].find(c => c.contains(e.target)); if (!it || !idOf(it)) return; e.preventDefault();
     const back = e.key === 'ArrowLeft' || e.key === 'ArrowUp';
-    if (back && it.previousElementSibling) nav.insertBefore(it, it.previousElementSibling); else if (!back && it.nextElementSibling) nav.insertBefore(it.nextElementSibling, it);
+    const kids = items(); flip(kids, () => { if (back && it.previousElementSibling) nav.insertBefore(it, it.previousElementSibling); else if (!back && it.nextElementSibling) nav.insertBefore(it.nextElementSibling, it); });
     (e.target.focus ? e.target : it).focus(); if (opt.save) opt.save(items().map(idOf)); else { saveOrder(key, items().map(idOf)); onDone && onDone(); }
   });
 }
@@ -5337,6 +5398,7 @@ applyStaticOrders();
 [['anOpts', 'anAnno'], ['andOpts', 'annoSel']].forEach(([d, sel]) => { const bar = $(sel) && $(sel).closest('.bar'); if (bar && $(d)) { bar.append($(d)); bar.classList.add('yrbar');
   /* le opzioni si aprono in un pannello sopra la pagina (a destra su computer): i grafici sotto non si spostano */
   const det = $(d), pop = el('div', null, 'optpop'); pop.append(...[...det.children].filter(c => c.tagName !== 'SUMMARY')); det.append(pop);
+  det.addEventListener('toggle', () => { if (det.open) reveal(pop, 180); });
   document.addEventListener('pointerdown', e => { if (det.open && !det.contains(e.target) && !document.documentElement.dataset.test) det.open = false; });   // si chiude toccando fuori
   det.addEventListener('keydown', e => { if (e.key === 'Escape' && det.open) { det.open = false; det.querySelector('summary').focus(); } }); } });
 $('bkDue').addEventListener('click', () => { SET.sec = 'backup'; setView('cat'); });
@@ -5663,9 +5725,9 @@ function renderCat() {
   const move = async ids => {
     ids = ids.map(Number);
     const y = window.scrollY;
-    try { await saveMacroOrder(ids); say($('catMsg'), CT.ordOk ? 'Ordine salvato.' : 'Ordine salvato in questo browser. Per averlo su tutti i dispositivi esegui lo script “sql_impostazioni.sql”.', 'ok'); }
+    try { await saveMacroOrder(ids); if (CT.ordOk) { say($('catMsg'), ''); toast('Ordine salvato.'); } else say($('catMsg'), 'Ordine salvato in questo browser. Per averlo su tutti i dispositivi esegui lo script “sql_impostazioni.sql”.', 'ok'); }
     catch (e) { say($('catMsg'), 'Ordine non salvato: ' + errText(e), 'err'); }
-    afterMetaChange(); renderCat(); window.scrollTo(0, y);
+    afterMetaChange(); setTimeout(() => { renderCat(); window.scrollTo(0, y); }, RM() ? 0 : 170);   // prima la riga si posa, poi l’elenco si aggiorna
   };
   macros.forEach((m, i) => {
     const cats = meta.cats.filter(c => c.macro_id === m.id).sort(byCatOrd), col = macroCol(m.nome);
@@ -5680,9 +5742,9 @@ function renderCat() {
     const moveC = async ids => {
       ids = ids.map(Number);
       const y = window.scrollY;
-      try { await saveCatOrder(ids); say($('catMsg'), CT.cordOk ? 'Ordine salvato.' : 'Ordine salvato in questo browser. Per averlo su tutti i dispositivi esegui lo script “sql_ordine_categorie.sql”.', 'ok'); }
+      try { await saveCatOrder(ids); if (CT.cordOk) { say($('catMsg'), ''); toast('Ordine salvato.'); } else say($('catMsg'), 'Ordine salvato in questo browser. Per averlo su tutti i dispositivi esegui lo script “sql_ordine_categorie.sql”.', 'ok'); }
       catch (e) { say($('catMsg'), 'Ordine non salvato: ' + errText(e), 'err'); }
-      afterMetaChange(); renderCat(); window.scrollTo(0, y);
+      afterMetaChange(); setTimeout(() => { renderCat(); window.scrollTo(0, y); }, RM() ? 0 : 170);
     };
     cats.forEach((c, j) => {
       const row = el('div', null, 'ctrow'), n = CT.uso.get(c.id) || 0, b = CT.budget.get(c.id) || 0;
@@ -7215,7 +7277,8 @@ async function monthClosed(y, m, tot, prevTot, nVuoti = 0, early = false) {
   const byCat = rows => { const mp = new Map(); rows.forEach(x => mp.set(x.categoria_id, (mp.get(x.categoria_id) || 0) + Number(x.importo))); return mp; };
   const a = byCat(sp), b = byCat(spP), diff = [...new Set([...a.keys(), ...b.keys()])].map(id => ({ id, d: (a.get(id) || 0) - (b.get(id) || 0) })).filter(x => Math.abs(x.d) >= 1).sort((p, q2) => Math.abs(q2.d) - Math.abs(p.d)).slice(0, 3);
   const card = el('section', null, 'panel mclose'); card.setAttribute('aria-label', 'Riepilogo del mese');
-  card.append(el('h3', MESI[m - 1] + ' ' + y + (early ? ' è chiuso in anticipo' : ' è chiuso')));
+  const h = el('h3'); h.insertAdjacentHTML('afterbegin', '<svg class="mcseal" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M7.5 12.4l3 3 6-6.4"/></svg>');
+  h.append(document.createTextNode(MESI[m - 1] + ' ' + y + (early ? ' è chiuso in anticipo' : ' è chiuso'))); card.append(h);
   if (early) card.append(el('p', 'A fine mese torna qui e aggiorna i saldi con quelli veri: medie e previsioni useranno quelli.', 'hint'));
   const st = el('div', null, 'mcstats'), stat = (lab, val, cls) => { const d = el('div'); const v = el('strong', val); if (cls) v.className = cls; d.append(v, el('span', lab, 'hint')); st.append(d); };
   stat('risparmio del mese', (tEn - tSp >= 0 ? '+' : '−') + eur0.format(Math.abs(tEn - tSp)), tEn - tSp >= 0 ? 'pos' : 'neg');
@@ -7228,7 +7291,9 @@ async function monthClosed(y, m, tot, prevTot, nVuoti = 0, early = false) {
     const ul = el('ul'); diff.forEach(x => ul.append(el('li', catInfo(x.id).nome + ' ' + (x.d >= 0 ? '+' : '−') + eur0.format(Math.abs(x.d))))); card.append(ul);
   }
   const go = el('button', 'Vedi le analisi', 'secondary'); go.type = 'button'; go.addEventListener('click', () => setView('ana')); card.append(go);
-  box.append(card); card.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  card.classList.add('enter'); setTimeout(() => card.classList.remove('enter'), 1100);   // dopo il sigillo e i numeri, la scheda torna normale
+  box.append(card); card.scrollIntoView({ block: 'nearest' });   // senza scorrimento animato: l’unico movimento è la scheda che si apre
+  { const r = st.querySelector('strong'); if (r) { const v = tEn - tSp, sg = v >= 0 ? '+' : '−'; countUp(r, Math.abs(v), x => sg + eur0.format(Math.round(x)), 500, 100); } }   // il risparmio del mese arriva contando
 }
 ['gAnno', 'gMese'].forEach(id => $(id).addEventListener('change', () => { $('gClose').replaceChildren(); G.prevMonth = null; }));
 
