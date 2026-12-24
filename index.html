@@ -545,6 +545,13 @@ tr.sub2 td { color: var(--muted); }
 .ax-zero { stroke: var(--muted); }
 .ref { stroke: var(--muted); stroke-dasharray: 4 4; stroke-width: 1; }
 .fBad{fill:var(--danger)} .fOk{fill:var(--ok)} .fAcc{fill:var(--accent)} .fMut{fill:var(--muted)}
+#anNav { position: relative; }
+.tabink { position: absolute; bottom: 0; height: 3px; background: var(--accent); transform-origin: 0 0; pointer-events: none; }
+#anNav .tabchip.inkhide { box-shadow: none !important; }
+/* pulsanti: al tocco si abbassano appena, così si sente che hanno risposto */
+button.primary, button.secondary, .chip, .tabchip, .seg button, .mchip, .bnav button, #tabs button { transition-property: background-color, border-color, color, box-shadow, transform; transition-duration: .15s; transition-timing-function: ease-out; }
+button.primary:active:not(:disabled), button.secondary:active:not(:disabled), button.chip:active:not(:disabled):not(.dragging), .tabchip:active:not(.dragging):not(:disabled), .seg button:active:not(:disabled), .mchip:active { transform: scale(0.97); transition-duration: .06s; }
+@media (prefers-reduced-motion: reduce) { button.primary:active, button.secondary:active, button.chip:active, .tabchip:active, .seg button:active, .mchip:active { transform: none; } }
 .ansnum.tw, .kpis strong.tw { font-variant-numeric: lining-nums tabular-nums; }   /* mentre conta le cifre non ballano */
 .kpis strong.pos { color: var(--ok); } .kpis strong.neg { color: var(--danger); }
 .cktop .kpis small { text-wrap: pretty; }
@@ -2172,6 +2179,7 @@ function anOptCount() { const n = ['anEsc', 'anBud', 'anCap'].filter(id => $(id)
 function drawAnNav() {
   anOptCount();
   $('anGroups').hidden = true;
+  const pa = $('anNav').querySelector('[aria-pressed="true"]'), prevInk = pa ? { l: pa.offsetLeft, w: pa.offsetWidth } : null;
   $('anNav').replaceChildren(...anScreens().map(([id, nm]) => {
     const b = el('button', nm, 'tabchip'); b.type = 'button'; b.setAttribute('aria-pressed', AN.screen === id); b.dataset.sid = id;
     b.title = 'Tieni premuto per spostare la scheda';
@@ -2179,6 +2187,7 @@ function drawAnNav() {
     return b;
   }));
   makeSortable($('anNav'), 'an', b => b.dataset.sid);
+  tabInk($('anNav'), prevInk);
   navCenter($('anNav'));
 }
 /* barre di schede che scorrono (telefono): l’attiva al centro, sfumatura a destra solo se c’è altro da vedere */
@@ -2394,10 +2403,12 @@ function renderSpese() {
   const incl = $('inclEsc').checked, year = parseInt($('annoSel').value, 10);
   const rows = S.all.filter(r => (!r.da_escludere || incl) && S.macros.has(r.macro_id) && (S.catAll || S.cats.has(r.categoria_id)));
   const present = new Set(S.all.map(r => r.anno * 12 + r.mese - 1));
+  /* macro-categorie e categorie spente nella legenda valgono per tutta la schermata (numeri, frase e grafici), come in Entrate */
+  const vis = rows.filter(r => !S.hidden.has('m' + r.macro_id) && !S.hidden.has('c' + r.categoria_id));
   const tot = new Map();
-  rows.forEach(r => { const k = r.anno * 12 + r.mese - 1; tot.set(k, (tot.get(k) || 0) + Number(r.totale)); });
+  vis.forEach(r => { const k = r.anno * 12 + r.mese - 1; tot.set(k, (tot.get(k) || 0) + Number(r.totale)); });
   const ser = buildSeries(rows, S.macros.size > 1 ? 'macro' : 'cat');
-  const yRows = rows.filter(r => r.anno === year);
+  const yRows = vis.filter(r => r.anno === year);
   drawKpis(tot, present, year);
   drawLegend(ser, rows, year); drawCatChips(year);
   S.args24 = [rows, ser, present]; draw24(rows, ser, present);
@@ -3797,7 +3808,7 @@ const NUMTW = (() => {
     put(fmt(from.v, f)); n.classList.add('tw');
     const step = now => {
       if (n.__tok !== tok) return;
-      const k2 = Math.min(1, (now - t0) / MS), e = 1 - Math.pow(1 - k2, 4);
+      const k2 = Math.min(1, Math.max(0, (now - t0) / MS)), e = 1 - Math.pow(1 - k2, 4);
       if (k2 < 1) { put(fmt(from.v + (to.v - from.v) * e, f)); requestAnimationFrame(step); }
       else { put(txt); n.__twShown = null; n.classList.remove('tw'); }
     };
@@ -3819,6 +3830,75 @@ const NUMTW = (() => {
   }
   return { start };
 })();
+/* ---------- grafici che cambiano: barre, linee e spicchi passano dalla forma di prima a quella nuova ----------
+   si ricorda la forma di ogni grafico (dagli attributi, senza misure) e, quando viene ridisegnato con altri parametri, la trasforma in mezzo secondo */
+const CHARTTW = (() => {
+  const cache = new Map(), MS = 480, TAGS = 'rect,path,circle,polyline';
+  const NUM = /-?\d*\.?\d+(?:e[-+]?\d+)?/gi;
+  const keyOf = svg => { if (svg.id) return svg.id; const card = svg.closest('section.card, section.ansec, .panel'), v = svg.closest('[id^="view"]'); const h = card && card.querySelector('h3, h2'); const i = card ? [...card.querySelectorAll('svg')].indexOf(svg) : 0; return (v ? v.id : '') + '|' + (typeof AN !== 'undefined' ? AN.screen : '') + '|' + (h ? h.textContent : '?') + '#' + i; };
+  const segs = d => { const out = []; String(d || '').replace(/([a-zA-Z])([^a-zA-Z]*)/g, (_, c, n) => { out.push({ c, n: (n.match(NUM) || []).map(Number) }); }); return out; };
+  const sameShape = (a, b) => a.length === b.length && a.every((x, i) => x.c === b[i].c && x.n.length === b[i].n.length);
+  const lerpD = (a, b, t) => b.map((sg, i) => sg.c + sg.n.map((v, j) => (/[aA]/.test(sg.c) && (j % 7 === 3 || j % 7 === 4)) ? v : Math.round((a[i].n[j] + (v - a[i].n[j]) * t) * 100) / 100).join(' ')).join('');
+  const ATTR = { rect: ['x', 'y', 'width', 'height'], circle: ['cx', 'cy', 'r'] };
+  function snap(svg) {
+    const m = new Map(), cnt = new Map();
+    svg.querySelectorAll(TAGS).forEach(n => {
+      const px = n.tagName === 'rect' ? n.getAttribute('x') : n.tagName === 'circle' ? n.getAttribute('cx') : null;   // barre e punti: si abbinano per colonna, così crescono in verticale senza spostarsi
+      const base = n.tagName + '.' + (n.getAttribute('class') || n.getAttribute('fill') || '') + (px != null ? '@' + Math.round(parseFloat(px)) : ''), i = cnt.get(base) || 0; cnt.set(base, i + 1);
+      const k = base + '#' + i;
+      if (n.tagName === 'path') m.set(k, { d: n.getAttribute('d') });
+      else if (n.tagName === 'polyline') m.set(k, { points: n.getAttribute('points') });
+      else m.set(k, Object.fromEntries(ATTR[n.tagName].map(a => [a, parseFloat(n.getAttribute(a))])));
+      n.__twk = k;
+    });
+    return { vb: svg.getAttribute('viewBox') + '|' + svg.getAttribute('width'), m };
+  }
+  function run(svg) {
+    if (!svg.isConnected || svg.closest('.tt')) return;
+    const key = keyOf(svg), now = snap(svg), prev = cache.get(key); cache.set(key, now);
+    if (!prev || prev.vb !== now.vb || now.m.size > 900) return;
+    const rm = matchMedia('(prefers-reduced-motion: reduce)').matches, jobs = [], fresh = [];
+    svg.querySelectorAll(TAGS).forEach(n => {
+      const a = prev.m.get(n.__twk), b = now.m.get(n.__twk); if (!b) return;
+      if (!a) { fresh.push(n); return; }
+      if (n.tagName === 'path') { if (a.d === b.d) return; const sa = segs(a.d), sb = segs(b.d); if (sameShape(sa, sb)) jobs.push(t => n.setAttribute('d', t >= 1 ? b.d : lerpD(sa, sb, t))); else fresh.push(n); return; }
+      if (n.tagName === 'polyline') { if (a.points === b.points) return; const pa = (a.points || '').match(NUM) || [], pb = (b.points || '').match(NUM) || []; if (pa.length === pb.length) jobs.push(t => n.setAttribute('points', t >= 1 ? b.points : pb.map((v, i) => (+pa[i] + (v - pa[i]) * t).toFixed(1)).join(' '))); return; }
+      const at = ATTR[n.tagName]; if (at.every(x => a[x] === b[x] || (isNaN(a[x]) && isNaN(b[x])))) return;
+      if (at.some(x => isNaN(a[x]) !== isNaN(b[x]))) return;
+      jobs.push(t => at.forEach(x => { if (!isNaN(b[x])) n.setAttribute(x, t >= 1 ? b[x] : a[x] + (b[x] - a[x]) * t); }));
+    });
+    if (rm) { if (jobs.length || fresh.length) svg.animate && svg.animate([{ opacity: 0.6 }, { opacity: 1 }], { duration: 160, easing: 'ease-out' }); return; }
+    fresh.forEach(n => n.animate && n.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 280, easing: 'ease-out' }));
+    if (!jobs.length) return;
+    const tok = svg.__tok = (svg.__tok || 0) + 1, t0 = performance.now();
+    jobs.forEach(j => j(0));
+    const step = t => { if (svg.__tok !== tok) return; const k = Math.min(1, Math.max(0, (t - t0) / MS)), e = k >= 1 ? 1 : 1 - Math.pow(1 - k, 4); jobs.forEach(j => j(e)); if (k < 1) requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+  }
+  function start() {
+    const main = document.querySelector('main'); if (!main || !window.MutationObserver) return;
+    main.querySelectorAll('svg').forEach(svg => cache.set(keyOf(svg), snap(svg)));
+    new MutationObserver(recs => {
+      const set = new Set();
+      recs.forEach(r => {
+        const t = r.target.nodeType === 1 ? r.target : null;
+        /* solo i grafici ridisegnati (molti elementi tolti e rimessi), non i piccoli ritocchi come l’evidenziazione al tocco */
+        if (t && r.removedNodes.length >= 3) { const s2 = t.tagName === 'svg' ? t : t.closest && t.closest('svg'); if (s2) set.add(s2); }
+        r.addedNodes.forEach(a => { if (a.nodeType !== 1) return; if (a.tagName === 'svg') set.add(a); else if (a.querySelectorAll) a.querySelectorAll('svg').forEach(x => set.add(x)); });
+      });
+      set.forEach(svg => { if (!svg.parentElement || !svg.parentElement.closest('svg')) run(svg); });
+    }).observe(main, { childList: true, subtree: true });
+  }
+  return { start };
+})();
+/* sotto-schede di Analisi: la sottolineatura scivola dalla scheda di prima a quella nuova */
+function tabInk(nav, prev) {
+  const a = nav && nav.querySelector('[aria-pressed="true"]'); if (!a || !prev || matchMedia('(prefers-reduced-motion: reduce)').matches || !Element.prototype.animate) return;
+  if (Math.abs(prev.l - a.offsetLeft) < 2 && Math.abs(prev.w - a.offsetWidth) < 2) return;
+  const ink = el('i', null, 'tabink'); ink.style.left = a.offsetLeft + 'px'; ink.style.width = a.offsetWidth + 'px'; nav.append(ink); a.classList.add('inkhide');
+  const an = ink.animate([{ transform: `translateX(${prev.l - a.offsetLeft}px) scaleX(${prev.w / a.offsetWidth})` }, { transform: 'none' }], { duration: 280, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' });
+  an.onfinish = an.oncancel = () => { ink.remove(); a.classList.remove('inkhide'); };
+}
 function makeSortable(nav, key, idOf, onDone, opt = {}) {
   if (!nav || nav.dataset.sortable) return; nav.dataset.sortable = '1';
   let drag = null, timer = null, start = null, justDragged = 0;
@@ -3936,6 +4016,7 @@ async function loadAnalisi(dataOnly) {
 }
 $('anAnno').addEventListener('change', () => {
   const y = parseInt($('anAnno').value, 10);
+  if (AN.screen === 'inv') { AN.inv.year = y; renderAnalisi(); return; }   // in Investimenti l’anno sceglie tra consuntivo e proiezione
   if (!$('anBud').checked && !AN.spReal.some(r => r.anno === y && r.k <= AN.realEnd)) $('anBud').checked = true;   // anno solo a budget
   renderAnalisi();
 });
@@ -4008,9 +4089,11 @@ function anYears() {   // anni disponibili: con i dati reali e, se richiesto, co
   AN.en = bud ? [...AN.enReal, ...AN.enVirt] : AN.enReal.filter(r => r.k <= AN.realEnd);
   /* gli anni con solo il budget restano sempre sceglibili: sceglierne uno attiva l’uso del budget */
   const ys = [...new Set([...AN.sp.map(r => r.anno), ...AN.spVirt.map(r => r.anno), ...AN.enVirt.map(r => r.anno)])].sort((a, b) => b - a), keep = parseInt($('anAnno').value, 10), now = new Date().getFullYear();
-  if (ys.join() !== (AN.years || []).join()) {
+  const backFromInv = AN.invYrs && AN.screen !== 'inv';   // uscendo da Investimenti tornano gli anni normali e l’anno di prima
+  if (ys.join() !== (AN.years || []).join() || backFromInv) {
+    const keep2 = backFromInv ? AN.invPrevY : keep; AN.invYrs = false;
     $('anAnno').replaceChildren(...ys.map(y => { const o = el('option', String(y)); o.value = y; return o; }));
-    $('anAnno').value = ys.includes(keep) ? keep : ys.includes(now) ? now : ys[0];
+    $('anAnno').value = ys.includes(keep2) ? keep2 : ys.includes(now) ? now : ys[0];
   }
   AN.years = ys;
 }
@@ -4303,6 +4386,7 @@ function drawAnalisi() {
   anW = innerWidth;
   drawAnNav();
   document.querySelector('#viewAnalisi .checks').hidden = AN.screen === 'inv';
+  $('anOpts').hidden = AN.screen === 'inv';   // in Investimenti le opzioni non cambiano nulla
   const body = $('anBody'); body.replaceChildren();
   if (AN.screen === 'and') return;
   if (!AN.spReal || !AN.spReal.length) return;
@@ -5295,6 +5379,31 @@ function invHistory(sel) {
   const n = ks.length - 1;
   return { rows, start, end: ks[ks.length - 1], n, flow, ann: n >= 6 ? Math.pow(growth, 12 / n) - 1 : null };
 }
+/* Investimenti, anno passato: com’è andato quell’anno (consuntivo) */
+function invPast(body, H, Y) {
+  const rowAt = k => H.rows.find(r => r.k === k), inY = H.rows.filter(r => Math.floor(r.k / 12) === Y);
+  if (!inY.length) return noData(body, 'Nessun saldo nel ' + Y + ' per i conti scelti.');
+  const s0 = rowAt(Y * 12 - 1) || inY[0], e = inY[inY.length - 1], ks = range(s0.k + 1, e.k + 1);
+  const vers = sum(ks.map(k => gv(H.flow, k))), g = e.v - s0.v - vers;
+  const rs = inY.filter(r => r.r != null && r.k > s0.k), twr = rs.reduce((a, r) => a * (1 + r.r), 1) - 1, part = e.k % 12 !== 11 || s0 === inY[0];
+  body.append(ansEl('Nel ' + Y + ', al netto dei versamenti, gli investimenti hanno ' + (g >= 0 ? 'guadagnato' : 'perso'), eur0.format(Math.abs(g)), g < 0 ? 'neg' : 'pos'));
+  body.append(anKpis([
+    ['Valore a fine anno', eur0.format(e.v), mLabel(e.k)],
+    ['Valore a inizio anno', eur0.format(s0.v), mLabel(s0.k)],
+    ['Versato nell’anno', sgn0.format(vers), 'versamenti netti registrati'],
+    ['Guadagno dell’anno', sgn0.format(g), s0.v > 0 ? pct.format(g / (s0.v + vers / 2)) + ' sul capitale medio' : '', g >= 0 ? 'pos' : 'neg'],
+    ['Rendimento dell’anno', rs.length ? pct1.format(twr) : '–', part ? 'anno parziale (' + rs.length + ' mesi)' : 'ponderato nel tempo']
+  ]));
+  const dash = el('div', null, 'dash'); body.append(dash);
+  const pts = [s0, ...inY.filter(r => r.k > s0.k)];
+  const c1 = anCard(dash, 'Valore e capitale versato nel ' + Y, { span: true, readout: true });
+  c1.hdr.append(anLegend([{ name: 'Valore', sw: 'sw0', line: true }, { name: 'Capitale versato', sw: 'sw2', line: true }]));
+  linesChart(c1.body, { labels: pts.map(r => MESI_BREVI[r.k % 12] + (r.k % 12 === 11 && r === s0 ? ' ' + String(Math.floor(r.k / 12)).slice(2) : '')), out: c1.out,
+    series: [{ cls: 'ln0', vals: pts.map(r => r.v), mk: 'mk0' }, { cls: 'ln2', vals: pts.map(r => r.base) }],
+    tip: i => { const r = pts[i]; return mLabel(r.k) + ': valore ' + eur0.format(r.v) + ', versato ' + eur0.format(r.base) + (r.r != null && i ? ', rendimento del mese ' + pct1.format(r.r) : '') + (r.c && i ? ', versamento ' + sgn0.format(r.c) : ''); } });
+  const c2 = anCard(dash, 'Rendimento mese per mese', { span: true });
+  barsChart(c2.body, { H: 190, labels: rs.map(r => ({ t: MESI_BREVI[r.k % 12], force: true })), series: [{ cls: 'fAcc', vals: rs.map(r => r.r) }], fmt: v => pct0.format(v), vlab: i => pct1.format(rs[i].r), labelW: 10 });
+}
 function scrInvestimenti(body, C) {
   /* solo investimenti (grado 1): i fondi pensione restano fuori, perché i versamenti dell’azienda non sono registrati e il rendimento non sarebbe attendibile */
   const cand = AN.pat ? AN.conti.filter(c => c.g === 1 && !/pension|previd/i.test(c.nome) && AN.pat.conti.some(x => x.id === c.id)) : [];
@@ -5311,9 +5420,20 @@ function scrInvestimenti(body, C) {
   const H = invHistory(sel); if (!H) return noData(body, 'Nessun saldo per i conti scelti.');
   const lastR = H.rows[H.rows.length - 1], gain = lastR.v - lastR.base;
   const c12 = sum(range(H.end - 11, H.end + 1).map(k => gv(H.flow, k))) / 12;
+  /* anno: quelli passati a consuntivo, quello in corso com’è adesso, quelli futuri in proiezione */
+  const Y0 = Math.floor(H.end / 12), yFirst = Math.floor(H.start / 12), yList = [];
+  for (let y = Y0 + 30; y > Y0 + 10; y--) if (y % 5 === 0) yList.push(y);
+  for (let y = Y0 + 10; y >= yFirst; y--) yList.push(y);
+  if (AN.inv.year == null || !yList.includes(AN.inv.year)) AN.inv.year = yList.includes(C.Y) && C.Y <= Y0 ? C.Y : Y0;
+  const Y = AN.inv.year, aSel = $('anAnno');
+  if (!AN.invYrs) { AN.invPrevY = C.Y; AN.invYrs = true; }
+  aSel.replaceChildren(...yList.map(y => { const o = el('option', y > Y0 ? y + ' (proiezione)' : String(y)); o.value = y; return o; })); aSel.value = Y;
+  const mode = Y < Y0 ? 'past' : Y > Y0 ? 'future' : 'now';
+  if (mode === 'past') return invPast(body, H, Y);
   { const r12 = H.rows.length > 12 ? H.rows[H.rows.length - 13] : null;   // un anno fa: guadagno al netto dei versamenti
-    if (r12) { const g12 = (lastR.v - lastR.base) - (r12.v - r12.base); body.append(ansEl('Negli ultimi 12 mesi, al netto dei versamenti, gli investimenti hanno ' + (g12 >= 0 ? 'guadagnato' : 'perso'), eur0.format(Math.abs(g12)), g12 < 0 ? 'neg' : 'pos')); } }
-  body.append(anKpis([
+    if (r12 && mode === 'now') { const g12 = (lastR.v - lastR.base) - (r12.v - r12.base); body.append(ansEl('Negli ultimi 12 mesi, al netto dei versamenti, gli investimenti hanno ' + (g12 >= 0 ? 'guadagnato' : 'perso'), eur0.format(Math.abs(g12)), g12 < 0 ? 'neg' : 'pos')); } }
+  const futAns = el('div'); if (mode === 'future') body.append(futAns);
+  if (mode === 'now') body.append(anKpis([
     ['Valore attuale', eur0.format(lastR.v), MESI[H.end % 12] + ' ' + Math.floor(H.end / 12)],
     ['Capitale versato', eur0.format(lastR.base), 'primo saldo + versamenti netti'],
     ['Guadagno da inizio', sgn0.format(gain), lastR.base > 0 ? pct.format(gain / lastR.base) + ' sul versato' : '', gain >= 0 ? 'pos' : 'neg'],
@@ -5321,20 +5441,22 @@ function scrInvestimenti(body, C) {
     ['Versamento medio', eur0.format(c12), 'al mese, ultimi 12 mesi']
   ]));
   const dash = el('div', null, 'dash'); body.append(dash);
-  const c1 = anCard(dash, 'Valore e capitale versato', { span: true, readout: true, note: 'Tasse sul guadagno: registrale come trasferimento verso l’investimento e spesa pagata dall’investimento, così il rendimento è al netto delle tasse. Versamenti = trasferimenti registrati verso i conti scelti (meno quelli in uscita). Se alcuni versamenti non sono registrati, il guadagno risulta più alto del vero.' });
+  const hidePast = mode === 'future';   // in proiezione conta la simulazione: la storia resta nell’anno in corso
+  const c1 = anCard(hidePast ? el('div') : dash, 'Valore e capitale versato', { span: true, readout: true, note: 'Tasse sul guadagno: registrale come trasferimento verso l’investimento e spesa pagata dall’investimento, così il rendimento è al netto delle tasse. Versamenti = trasferimenti registrati verso i conti scelti (meno quelli in uscita). Se alcuni versamenti non sono registrati, il guadagno risulta più alto del vero.' });
   c1.hdr.append(anLegend([{ name: 'Valore', sw: 'sw0', line: true }, { name: 'Capitale versato', sw: 'sw2', line: true }]));
   linesChart(c1.body, { labels: H.rows.map((r, i) => r.k % 12 === 0 || i === 0 ? MESI_BREVI[r.k % 12] + ' ' + String(Math.floor(r.k / 12)).slice(2) : ''), out: c1.out,
     series: [{ cls: 'ln0', vals: H.rows.map(r => r.v), mk: H.rows.length < 40 ? 'mk0' : null }, { cls: 'ln2', vals: H.rows.map(r => r.base) }],
     tip: i => { const r = H.rows[i]; return mLabel(r.k) + ': valore ' + eur0.format(r.v) + ', versato ' + eur0.format(r.base) + ', guadagno ' + sgn0.format(r.v - r.base) + (r.r != null ? ', rendimento del mese ' + pct1.format(r.r) : '') + (r.c ? ', versamento ' + sgn0.format(r.c) : ''); } });
   const yrs = [...new Set(H.rows.filter(r => r.r != null).map(r => Math.floor(r.k / 12)))];
   const yr = yrs.map(y => { const rs = H.rows.filter(r => r.r != null && Math.floor(r.k / 12) === y); return { y, n: rs.length, r: rs.reduce((a, r) => a * (1 + r.r), 1) - 1 }; });
-  const c2 = anCard(dash, 'Rendimento per anno', { span: true, note: 'Rendimento “ponderato nel tempo”: non dipende da quanto e quando hai versato. Asterisco = anno parziale.' });
+  const c2 = anCard(hidePast ? el('div') : dash, 'Rendimento per anno', { span: true, note: 'Rendimento “ponderato nel tempo”: non dipende da quanto e quando hai versato. Asterisco = anno parziale.' });
   barsChart(c2.body, { H: 190, labels: yr.map(x => ({ t: x.y + (x.n < 12 ? '*' : ''), force: true })), series: [{ cls: 'fAcc', vals: yr.map(x => x.r) }], fmt: v => pct0.format(v), vlab: i => pct1.format(yr[i].r), labelW: 10 });
 
   /* simulazione */
   /* il rendimento storico viene dai saldi, quindi è già netto di tasse e bollo: per la simulazione lo si riporta al lordo */
   const grossOf = (net, tax, bollo) => Math.round((net * 100 + bollo) / (1 - tax / 100) * 10) / 10;
   if (!AN.inv.p) AN.inv.p = { pmt: Math.max(0, Math.round(c12 / 10) * 10), rate: H.ann == null ? 5 : grossOf(H.ann, CFG.regole.tasse, CFG.regole.bollo), infl: 2, grow: 0, growMode: 'eur', tax: CFG.regole.tasse, bollo: CFG.regole.bollo, end: Math.ceil((Math.floor(H.end / 12) + 20) / 5) * 5 };   // orizzonte di partenza: circa 20 anni
+  if (mode === 'future') AN.inv.p.end = Y;
   const P = AN.inv.p, hist = { pmt: Math.max(0, Math.round(c12 / 10) * 10), get rate() { return H.ann == null ? 5 : grossOf(H.ann, P.tax, P.bollo); } };
   const c3 = anCard(dash, 'Simulazione', { span: true, sub: 'Parte dal valore attuale e aggiunge un versamento ogni mese, con un rendimento lordo costante. Tasse come in una gestione patrimoniale (regime gestito): ogni 31 dicembre si calcola il risultato dell’anno, si recuperano le perdite dei 4 anni prima e l’imposta viene addebitata a gennaio; il bollo si paga ogni anno sul valore. Di partenza: versamento medio degli ultimi 12 mesi e rendimento medio storico, riportato al lordo di tasse e bollo perché i saldi registrati ne sono già al netto.' });
   const ctl = el('div', null, 'simctl'), simK = el('div'), simC = el('div'), simT = el('div');
@@ -5348,6 +5470,7 @@ function scrInvestimenti(body, C) {
   [...endYs].filter(y => y > y0).sort((a, b) => a - b).forEach(y => { const o = el('option', String(y)); o.value = y; endSel.append(o); });
   endSel.value = P.end; endSel.addEventListener('change', () => { P.end = +endSel.value; drawSim(); });
   const wEnd = el('label'); wEnd.append(el('span', 'Fino al'), endSel, el('small', 'anno'));
+  if (mode === 'future') wEnd.hidden = true;   // l’anno della proiezione è quello scelto in alto
   const reset = el('button', 'Valori storici', 'secondary'); reset.type = 'button';
   reset.addEventListener('click', () => { P.pmt = hist.pmt; P.rate = hist.rate; ctl.querySelectorAll('input').forEach(i => { i.value = String(P[i.dataset.k]).replace('.', ','); }); drawSim(); });
   /* aumento del versamento: in euro (fisso, ogni gennaio) oppure in percentuale */
@@ -5393,6 +5516,7 @@ function scrInvestimenti(body, C) {
     if (!(P.end > Math.floor(H.end / 12)) || !(P.rate > -50 && P.rate < 50)) { simK.append(el('p', 'Controlla i valori inseriti.', 'msg err')); return; }
     const mid = sim(P.rate), lo = sim(P.rate - 2), hi = sim(P.rate + 2), defl = t => Math.pow(1 + P.infl / 100, t / 12);
     const f = mid[mid.length - 1], first = mid.find(x => x.k % 12 === 11) || mid[1];
+    if (mode === 'future') futAns.replaceChildren(ansEl('A fine ' + P.end + ', versando ' + eur0.format(P.pmt) + ' al mese, gli investimenti potrebbero valere', eur0.format(f.v), 'pos'));
     simK.append(anKpis([
       ['Nel ' + P.end + ', in euro di oggi', eur0.format(lo[lo.length - 1].v / defl(f.t)) + ' – ' + eur0.format(hi[hi.length - 1].v / defl(f.t)), 'con rendimento ' + String(Math.round((P.rate - 2) * 10) / 10).replace('.', ',') + '–' + String(Math.round((P.rate + 2) * 10) / 10).replace('.', ',') + '% e inflazione ' + String(P.infl).replace('.', ',') + '%'],
       ['Valore nominale nel ' + P.end, eur0.format(f.v), 'netto di tasse e bollo, scenario centrale'],
@@ -5441,7 +5565,8 @@ function applyStaticOrders() {
   sortableCards($('viewAndamento'), 'and'); sortableCards($('viewPatrimonio'), 'pat');
 }
 applyStaticOrders();
-NUMTW.start();   // i numeri in evidenza contano dal valore di prima quando cambia la selezione
+NUMTW.start(); CHARTTW.start();   // e i grafici passano dalla forma di prima a quella nuova
+document.addEventListener('touchstart', () => {}, { passive: true });   // su iPhone serve perché i pulsanti reagiscano al tocco (:active)   // i numeri in evidenza contano dal valore di prima quando cambia la selezione
 /* Anno e Opzioni sulla stessa riga: meno spazio prima dei contenuti (aperte, le opzioni vanno a capo sotto) */
 [['anOpts', 'anAnno'], ['andOpts', 'annoSel']].forEach(([d, sel]) => { const bar = $(sel) && $(sel).closest('.bar'); if (bar && $(d)) { bar.append($(d)); bar.classList.add('yrbar');
   /* le opzioni si aprono in un pannello sopra la pagina (a destra su computer): i grafici sotto non si spostano */

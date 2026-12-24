@@ -35,5 +35,6 @@ I colori delle macro-categorie vengono dal database e non si toccano.
 - Un solo momento “scritto”: il mese che si chiude. La scheda si apre dall’alto (500 ms), i numeri arrivano insieme, il risparmio conta fino al valore, il sigillo ✓ si disegna per ultimo. In tutto meno di un secondo.
 - Il resto spiega solo cosa cambia: nel riordino gli elementi scivolano al nuovo posto (200 ms); Opzioni ed elenco delle categorie si aprono dall’alto (180–220 ms); presa e rilascio con ombra che sfuma (150 ms).
 - Numeri in evidenza (frase in alto e schede con i numeri): quando cambia la selezione o l’anno contano dal valore di prima a quello nuovo (circa mezzo secondo, rallentando alla fine), con cifre a larghezza fissa. Con “riduci movimento” il numero cambia subito con una breve dissolvenza.
+- Grafici: quando cambiano parametri (macro, categorie, anno) barre, linee e spicchi passano dalla forma di prima a quella nuova (circa mezzo secondo); le barre crescono o calano nella loro colonna. Le sotto-schede di Analisi: la sottolineatura scivola alla scheda nuova. I pulsanti al tocco si abbassano appena.
 - Curva unica `cubic-bezier(0.16, 1, 0.3, 1)`; niente rimbalzi né animazioni in loop; niente scorrimento animato in concorrenza.
 - Con “riduci movimento”: solo dissolvenze brevi, nessuno spostamento, sigillo già disegnato, numeri subito al valore finale.
