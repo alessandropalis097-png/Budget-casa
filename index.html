@@ -2428,7 +2428,7 @@ function drawKpis(tot, present, year) {
 /* come le macro-categorie, anche le categorie si scelgono con un tocco (tutte quelle delle macro-categorie in vista) */
 function drawCatChips(year) {
   const box = $('catChipsAnd'); if (!box) return;
-  const incl = $('inclEsc').checked, base = S.all.filter(r => (!r.da_escludere || incl) && S.macros.has(r.macro_id) && r.anno >= year - 1);
+  const incl = $('inclEsc').checked, base = S.all.filter(r => (!r.da_escludere || incl) && S.macros.has(r.macro_id) && !S.hidden.has('m' + r.macro_id) && r.anno >= year - 1);   // le categorie delle macro escluse non compaiono
   const ids = [...new Set(base.map(r => r.categoria_id))], cats = ids.map(id => meta.cats.find(c => c.id === id)).filter(Boolean).sort((a, b) => (macroRank(a.macro_id) - macroRank(b.macro_id)) || byCatOrd(a, b));   // raggruppate per macro-categoria, come la riga sopra
   if (cats.length < 2) { box.replaceChildren(); return; }
   const on = id => S.catAll || S.cats.has(id);
@@ -2454,7 +2454,14 @@ function drawLegend(ser, rows, year) {
     const b = el('button', null, 'chip'); b.type = 'button'; b.setAttribute('aria-pressed', !S.hidden.has(s.key));
     const sw = el('i', null, 'mcb'); sw.style.setProperty('--mc', s.col);
     b.append(sw, document.createTextNode(mt(s.name)));
-    b.addEventListener('click', () => { S.hidden.has(s.key) ? S.hidden.delete(s.key) : S.hidden.add(s.key); selChanged(); });
+    b.addEventListener('click', () => {
+      S.hidden.has(s.key) ? S.hidden.delete(s.key) : S.hidden.add(s.key);
+      if (!S.catAll) {   // togliendo una macro, se ne vanno anche le sue categorie scelte
+        const left = new Set([...S.cats].filter(id => { const c = meta.cats.find(x => x.id === id); return c && !S.hidden.has('m' + c.macro_id); }));
+        if (left.size) S.cats = left; else { S.catAll = true; S.cats = new Set(); }
+      }
+      selChanged();
+    });
     return b;
   }));
 }
