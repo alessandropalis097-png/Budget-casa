@@ -846,6 +846,8 @@ summary .num.sub, .bm .sub { color: color-mix(in srgb, var(--ink) 78%, var(--mut
   .buhead > .bar .end:empty, .buhead > .bar .end:has(> [hidden]:only-child) { display: none; }
 }
 .kpdisp.flash { animation: kpflash 0.9s ease-out; }
+.inlmod { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.6rem; margin-top: 0.6rem; font-size: 0.875rem; color: var(--muted); }
+.inlmod select { min-height: 2.75rem; font-size: 1rem; }
 .buwatch { margin: 0.25rem 0 1.5rem; }
 .buwatch h2 { margin: 0 0 0.25rem; }
 .buwatch .hint { margin: 0 0 0.6rem; }
@@ -935,7 +937,9 @@ td.ov-cum { box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--danger) 70%, tra
   th:first-child, td:first-child { z-index: 2; box-shadow: 6px 0 6px -6px rgba(0, 0, 0, 0.35); }
   tr.mrow td:first-child { box-shadow: inset 5px 0 0 var(--mc), 6px 0 6px -6px rgba(0, 0, 0, 0.35); }
 }
-.answer { font-size: 1.05rem; line-height: 1.45; margin: 0.25rem 0 0.75rem; color: var(--ink); }
+.answer { font-size: 1.0625rem; line-height: 1.4; margin: 0.25rem 0 0.9rem; color: var(--ink); display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 0.5rem; }
+.answer .ansnum { font-family: var(--serif); font-size: 1.5rem; font-weight: 600; font-variant-numeric: lining-nums tabular-nums; white-space: nowrap; }
+.answer .ansnum.neg { color: var(--danger); } .answer .ansnum.pos { color: var(--ok); }
 .toast.on:not(:has(button)) { pointer-events: none; }
 /* F24: striscia di colore della macro anche da computer */
 tr.mrow td:first-child { background: var(--surface); color: var(--ink); box-shadow: inset 5px 0 0 var(--mc); padding-left: 0.85rem; }
@@ -1276,10 +1280,10 @@ details[open].more > summary::before { transform: rotate(45deg); }
       <p class="hint" id="buPlanSum"></p>
       <h2 id="buTblTitle">Budget per mese</h2>
       <div class="tablewrap"><table id="buTbl"></table></div>
-      <p class="hint">Importi in euro. Tocca una macro-categoria per vedere le categorie; con la matita scrivi il budget di una categoria mese per mese (le voci sotto si aggiornano da sole).</p>
-      <h2 id="buVociTitle">Voci del budget</h2>
-      <p class="hint">Scrivi l’importo sulla riga della categoria: è il suo budget. Il nome della voce è facoltativo. Se vuoi più dettaglio, dopo la prima riga compare “+ Aggiungi voce”. Scegli i mesi in cui valgono e se l’importo è “ogni mese” (si ripete in ognuno dei mesi scelti) oppure “totale” (viene diviso in parti uguali tra i mesi scelti). L’importo accetta formule. Le voci su 12 mesi contano come ordinarie ogni mese, quelle su 1–3 mesi come spot, le altre come ordinarie su più mesi: da qui il modello di previsione viene scelto in automatico per ogni categoria, e puoi cambiarlo a mano.</p>
-      <div id="buEditor"></div>
+      <p class="hint">Importi in euro. Tocca una macro-categoria per vedere le categorie, poi la matita accanto al nome: scrivi il budget mese per mese, oppure dividilo in voci, e scegli come stimare il resto dell’anno.</p>
+      <h2 id="buVociTitle" hidden>Voci del budget</h2>
+      <p class="hint" hidden>Scrivi l’importo sulla riga della categoria: è il suo budget. Il nome della voce è facoltativo. Se vuoi più dettaglio, dopo la prima riga compare “+ Aggiungi voce”. Scegli i mesi in cui valgono e se l’importo è “ogni mese” (si ripete in ognuno dei mesi scelti) oppure “totale” (viene diviso in parti uguali tra i mesi scelti). L’importo accetta formule. Le voci su 12 mesi contano come ordinarie ogni mese, quelle su 1–3 mesi come spot, le altre come ordinarie su più mesi: da qui il modello di previsione viene scelto in automatico per ogni categoria, e puoi cambiarlo a mano.</p>
+      <div id="buEditor" hidden></div>   <!-- le voci si scrivono con la matita nella tabella: qui restano solo come dati -->
       <div class="gbar">
         <span id="buCount">Nessuna modifica</span>
         <span style="display:flex;gap:0.5rem"><button type="button" class="secondary" id="buCancel" hidden>Annulla</button><button class="primary" type="button" id="buSave" disabled>Salva modifiche</button></span>
@@ -2328,13 +2332,8 @@ function drawKpis(tot, present, year) {
   $('kDelta').textContent = prev > 0 ? (last ? 'gen–' + MESI_BREVI[last - 1].toLowerCase() + ': ' : '') + 'quest’anno ' + pct.format(totC / prev - 1) : '';
   /* la risposta in una frase, prima dei numeri */
   const E = S.side === 'entrata', hi = idx.length ? idx.reduce((a, i) => months[i] > months[a] ? i : a, idx[0]) : null;
-  let t = '';
-  if (idx.length) {
-    t = (last && last < 12 ? 'Da gennaio a ' + MESI[last - 1].toLowerCase() + ' ' : 'Nel ' + year + ' ') + (E ? 'sono entrati ' : 'avete speso ') + eur0.format(last ? totC : total);
-    if (prev > 0) { const d = totC / prev - 1; t += Math.abs(d) < 0.02 ? ', come l’anno prima' : ', il ' + pct0.format(Math.abs(d)) + (d > 0 ? ' in più' : ' in meno') + ' dello stesso periodo del ' + (year - 1); }
-    t += '.'; if (hi != null && idx.length > 1) t += ' Il mese ' + (E ? 'più ricco' : 'più caro') + ': ' + MESI[hi].toLowerCase() + ' (' + eur0.format(months[hi]) + ').';
-  }
-  $('andAnswer').textContent = t;
+  $('andAnswer').replaceChildren();
+  if (hi != null && idx.length > 1) $('andAnswer').append(...ansEl('Il mese ' + (E ? 'più ricco' : 'più caro') + ' del ' + year + ' è stato ' + MESI[hi].toLowerCase() + ':', eur0.format(months[hi])).childNodes);
 }
 function drawLegend(ser, rows, year) {
   const live = new Set(rows.filter(r => r.anno >= year - 1).map(ser.keyOf));
@@ -2894,7 +2893,7 @@ function drawPatTable(M, k) {
 /* ---------- budget: voci, previsioni, impostazioni ---------- */
 const BU = { anno: null, voci: [], cats: [], macros: [], sm: new Map(), last: 0, mod: new Map(), modDirty: new Set(), modOk: true, expanded: new Set(), expSum: new Set(), expOv: new Set(), open: new Set(), ready: false, uid: 0 };
 const ALL_MESI = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
-const MODELLI = { ritmo: 'Ritmo', calendario: 'Calendario', corretto: 'Calendario corretto' };
+const MODELLI = { ritmo: 'Media dei mesi passati', calendario: 'Budget dei mesi restanti', corretto: 'Budget corretto col ritmo' };   // come si stima il resto dell’anno, in parole semplici
 const catName = id => ([...BU.cats, ...(BU.catsE || [])].find(c => c.id === id) || {}).nome || '';
 // una voce con lo stesso nome della categoria si mostra con il nome vuoto (= budget della categoria)
 const mkVoce = o => ({
@@ -3297,7 +3296,7 @@ function inlineVoci(c, col) {
   const panel = el('div', null, 'inlpanel'), list = el('div'), add = el('button', '+ Aggiungi voce', 'secondary addv'), bar = el('div', null, 'inlbar');
   const ok = el('button', 'Applica', 'primary'), no = el('button', 'Annulla', 'secondary'), msg = el('span', null, 'msg err');
   [add, ok, no].forEach(b => { b.type = 'button'; });
-  bar.append(ok, no, msg); panel.append(inlSwitch(), list, add, bar); td2.append(panel);
+  bar.append(ok, no, msg); panel.append(inlSwitch(), list, add, bar); { const ms = modSel(c); if (ms) panel.append(ms); } td2.append(panel);
   const vis = () => D.filter(d => !d.del);
   const upd = () => {
     const m = Array(12).fill(0); vis().forEach(d => { if (parseImporto(d.importo) !== null) voceMonths(d).forEach((x, i) => { m[i] += x; }); });
@@ -3328,6 +3327,15 @@ function inlineVoci(c, col) {
   setTimeout(() => { const e = list.querySelector('.v-imp'); if (e) e.focus({ preventScroll: true }); }, 0);
   return [tr, tr2];
 }
+/* come stimare il resto dell’anno: prima stava nelle card delle voci, ora accanto alla matita */
+function modSel(c) {
+  if (BU.side === 'entrata') return null;
+  const lab = el('label', null, 'inlmod'), sel = el('select'); sel.disabled = !BU.modOk;
+  [['auto', 'Automatico'], ['ritmo', MODELLI.ritmo], ['calendario', MODELLI.calendario], ['corretto', MODELLI.corretto]].forEach(([v, t]) => { const o = el('option', t); o.value = v; sel.append(o); });
+  sel.value = BU.mod.get(c.id) || 'auto';
+  sel.addEventListener('change', () => { sel.value === 'auto' ? BU.mod.delete(c.id) : BU.mod.set(c.id, sel.value); BU.modDirty.add(c.id); refreshBudget(); });
+  lab.append(el('span', 'Stima del resto dell’anno'), sel); return lab;
+}
 function inlSwitch() {
   const sw = el('div', null, 'seg inlsw');
   [['mesi', 'Mese per mese'], ['voci', 'Voci']].forEach(([k, t]) => {
@@ -3345,7 +3353,7 @@ function inlineRow(c, col) {
   [ok, no, rep].forEach(b => { b.type = 'button'; });
   const msg = el('span', null, 'msg err');
   bar.append(ok, no, rep, msg); f.append(name); tr.append(f);
-  const tr2 = paint(el('tr', null, 'cat mcat inlrow2'), col), td2 = el('td'); td2.colSpan = 14; td2.append(inlSwitch(), bar); tr2.append(td2);
+  const tr2 = paint(el('tr', null, 'cat mcat inlrow2'), col), td2 = el('td'); td2.colSpan = 14; td2.append(inlSwitch(), bar); { const ms = modSel(c); if (ms) td2.append(ms); } tr2.append(td2);
   const tot = el('td');
   const ins = vals.map((v, i) => {
     const td = el('td'), inp = el('input'); inp.type = 'text'; inp.inputMode = 'decimal'; inp.autocomplete = 'off';
@@ -3721,6 +3729,12 @@ function hintify(p, max = 110) {
   d.append(sm, el('p', m[2], p.className));
   p.replaceWith(d);
 }
+/* in cima a ogni analisi: una frase corta e un solo numero, che nelle card sotto non c’è */
+function ansEl(text, num, cls) {
+  const p = el('p', null, 'answer'); p.append(el('span', text));
+  if (num) { p.append(' '); p.append(el('strong', num, 'ansnum' + (cls ? ' ' + cls : ''))); }
+  return p;
+}
 function anKpis(list) {
   const d = el('div', null, 'kpis');
   list.forEach(([lab, val, small, cls]) => {
@@ -4010,9 +4024,9 @@ function scrRisparmio(body, C) {
     const byC = [...sumBy(C.sp.filter(r => r.k === kE && !r.capq), r => r.catNome).entries()].sort((a, b) => b[1] - a[1]);
     const card = el('section', null, 'brief'); card.append(el('h3', MESI[kE % 12] + ' ' + Y + ' in breve'));
     const row = (q, v, cls, sub) => { const d = el('div', null, 'brow'); d.append(el('span', q), el('strong', v, cls || '')); if (sub) d.append(el('small', sub, 'hint')); card.append(d); };
-    row('Abbiamo risparmiato a ' + MESI[kE % 12].toLowerCase() + '?', (Rm >= 0 ? 'Sì, ' : 'No, ') + eur0.format(Math.abs(Rm)).replace(/[-−]/, ''), Rm >= 0 ? 'pos' : 'neg', (gv(enM, kE) > 0 ? (Rm >= 0 ? 'messi da parte: ' : 'presi dai risparmi: ') + pct0.format(Math.abs(Rm) / gv(enM, kE)) + ' delle entrate del mese' : '') + '. Da inizio anno ' + (R >= 0 ? 'messi da parte ' : 'presi dai risparmi ') + eur0.format(Math.abs(R)) + '.');
-    if (F && F.bud > 0.5) { const d = F.fcB - F.bud; row('Siamo in linea col budget?', d > 0.5 ? 'No, ' + eur0.format(d) + ' oltre' : 'Sì' + (d < -0.5 ? ', ' + eur0.format(-d) + ' sotto' : ''), d > 0.5 ? 'neg' : 'pos', 'previsione a fine anno, solo le categorie con un budget'); }
-    if (p1 != null && p0 != null) { const p12 = patTot(kE - 12, gOn), d = p1 - p0, st = Math.abs(d) < Math.max(50, Math.abs(p0) * 0.01); row('Come va il patrimonio?', (st ? 'Stabile nel mese, ' : d > 0 ? 'Cresce, ' : 'Cala, ') + sgn0.format(d), st ? '' : d > 0 ? 'pos' : 'neg', 'nel mese' + (p12 != null ? ' · in 12 mesi ' + sgn0.format(p1 - p12) : '') + ' · totale ' + eur0.format(p1) + ' (gradi scelti in Patrimonio)'); }
+    row('Abbiamo risparmiato a ' + MESI[kE % 12].toLowerCase() + '?', (Rm >= 0 ? 'Sì, ' : 'No, ') + eur0.format(Math.abs(Rm)).replace(/[-−]/, ''), Rm >= 0 ? 'pos' : 'neg', gv(enM, kE) > 0 ? pct0.format(Math.abs(Rm) / gv(enM, kE)) + ' delle entrate del mese' : '');
+    if (F && F.bud > 0.5) { const d = F.fcB - F.bud; row('Siamo in linea col budget?', d > 0.5 ? 'No, ' + eur0.format(d) + ' oltre' : 'Sì' + (d < -0.5 ? ', ' + eur0.format(-d) + ' sotto' : ''), d > 0.5 ? 'neg' : 'pos', 'nella previsione di fine anno'); }
+    if (p1 != null && p0 != null) { const p12 = patTot(kE - 12, gOn), d = p1 - p0, st = Math.abs(d) < Math.max(50, Math.abs(p0) * 0.01); row('Come va il patrimonio?', (st ? 'Stabile nel mese, ' : d > 0 ? 'Cresce nel mese, ' : 'Cala nel mese, ') + sgn0.format(d), st ? '' : d > 0 ? 'pos' : 'neg', 'totale ' + eur0.format(p1) + (p12 != null ? ' · in 12 mesi ' + sgn0.format(p1 - p12) : '')); }
     if (byC.length) row('Dove abbiamo speso di più?', byC[0][0], 'txt', eur0.format(byC[0][1]) + (byC[1] ? ' · poi ' + byC[1][0] + ' ' + eur0.format(byC[1][1]) : ''));
     body.append(card);
   }
@@ -4087,7 +4101,7 @@ function scrEntrate(body, C) {
   });
   const stip = sum(enY.filter(r => /stipend/i.test(r.macroNome)).map(r => r.imp));
   const nM = Math.max(1, C.lastOf(Y)), prevE = sum(en.filter(r => r.anno === Y - 1 && r.mese <= nM).map(r => r.imp));
-  body.append(el('p', (nM < 12 ? 'Da gennaio a ' + MESI[nM - 1].toLowerCase() : 'Nel ' + Y) + ' sono entrati ' + eur0.format(E) + (prevE ? ', ' + (Math.abs(E / prevE - 1) < 0.02 ? 'come l’anno prima' : 'il ' + pct0.format(Math.abs(E / prevE - 1)) + (E > prevE ? ' in più' : ' in meno') + ' del ' + (Y - 1)) : '') + '. ' + (E ? pct0.format(stip / E) + ' da stipendi, premi e buoni.' : ''), 'answer'));
+  if (prevE) { const dE = E - prevE; body.append(ansEl(Math.abs(dE / prevE) < 0.02 ? 'Entrate come l’anno prima, nello stesso periodo:' : 'Rispetto allo stesso periodo del ' + (Y - 1) + ' sono entrati', Math.abs(dE / prevE) < 0.02 ? '≈ ' + eur0.format(prevE) : sgn0.format(dE), dE < -0.5 ? 'neg' : 'pos')); }
   body.append(anKpis([
     ['Entrate ' + Y, eur0.format(E), prevE ? 'stesso periodo anno prima ' + eur0.format(prevE) : ''],
     ['Media al mese', eur0.format(E / nM), 'su ' + nM + (nM === 1 ? ' mese' : ' mesi')],
@@ -4219,8 +4233,7 @@ function scrVariazioni(body, C) {
     .filter(x => Math.abs(x.v) > 0.5).sort((a, b) => b.v - a.v);
   {   // la risposta in una frase, prima dei numeri
     const up = tN > tP, big = up ? ms[0] : ms[ms.length - 1];
-    const t = 'Da gennaio a ' + MESI[last - 1].toLowerCase() + ' avete speso ' + eur0.format(Math.abs(tN - tP)) + (up ? ' in più' : ' in meno') + ' del ' + (Y - 1) + ' (' + deltaPct(tN, tP) + ')' + (big && Math.sign(big.v) === (up ? 1 : -1) ? ', soprattutto per ' + mt(big.name) + ' (' + sgn0.format(big.v) + ').' : '.');
-    body.querySelector(':scope > .kpis').before(el('p', t, 'answer'));
+    if (big && Math.sign(big.v) === (up ? 1 : -1)) body.querySelector(':scope > .kpis').before(ansEl('Rispetto al ' + (Y - 1) + ' la differenza viene soprattutto da ' + mt(big.name) + ':', sgn0.format(big.v), big.v > 0 ? 'neg' : 'pos'));
   }
   const c1 = anCard(dash, 'Da ' + (Y - 1) + ' a ' + Y + ' per macro-categoria (' + per + ')', { span: true, readout: true, sub: 'In rosso gli aumenti, in verde le diminuzioni. L’asse non parte da zero per far vedere le differenze.' });
   waterfall(c1.body, [{ name: String(Y - 1), v: tP, tot: true }, ...ms.map(x => ({ ...x, tip: x.name + ': ' + eur0.format(x.a) + ' → ' + eur0.format(x.b) + ' (' + sgn0.format(x.v) + (x.a > 0.5 ? ', ' + pct.format(x.b / x.a - 1) : '') + ')' })), { name: String(Y), v: tN, tot: true }], c1.out);
@@ -4322,7 +4335,7 @@ function scrFlussi(body, C) {
   }
   const D = yearData(selY);
   const nMesi = AF.tutti ? sum(years.map(mesiOf)) : mesiOf(Y);
-  body.append(el('p', (AF.tutti ? 'Dal ' + years[0] + ' a oggi' : 'Nel ' + Y + (part(Y) ? ' (' + mesiOf(Y) + ' mesi)' : '')) + ' sono entrati ' + eur0.format(D.te) + ' e usciti ' + eur0.format(D.tu) + ': ' + (D.ris >= 0 ? 'avete messo da parte ' : 'avete preso dai risparmi ') + eur0.format(Math.abs(D.ris)) + (D.te ? ' (' + pct0.format(Math.abs(D.ris) / D.te) + ' delle entrate).' : '.'), 'answer'));
+  if (D.te > 0.5) body.append(ansEl('Ogni 100 € entrati ' + (AF.tutti ? 'dal ' + years[0] : 'nel ' + Y) + ' ne sono usciti', eur0.format(Math.round(D.tu / D.te * 100)), D.tu > D.te ? 'neg' : ''));
   body.append(anKpis([
     ['Entrate ' + (AF.tutti ? span : Y), eur0.format(D.te), AF.tutti ? nMesi + ' mesi registrati' : (part(Y) ? mesiOf(Y) + ' mesi registrati' : 'anno intero')],
     ['Uscite ' + (AF.tutti ? span : Y), eur0.format(D.tu), D.te ? pct0.format(D.tu / D.te) + ' delle entrate' : ''],
@@ -4956,7 +4969,8 @@ function scrInvestimenti(body, C) {
   const H = invHistory(sel); if (!H) return noData(body, 'Nessun saldo per i conti scelti.');
   const lastR = H.rows[H.rows.length - 1], gain = lastR.v - lastR.base;
   const c12 = sum(range(H.end - 11, H.end + 1).map(k => gv(H.flow, k))) / 12;
-  body.append(el('p', 'I conti scelti valgono ' + eur0.format(lastR.v) + ': ' + eur0.format(lastR.base) + ' versati e ' + (gain >= 0 ? 'un guadagno di ' : 'una perdita di ') + eur0.format(Math.abs(gain)) + (lastR.base > 0 ? ' (' + pct.format(gain / lastR.base) + ').' : '.') + (H.ann != null ? ' In media ' + pct1.format(H.ann) + ' l’anno.' : ''), 'answer'));
+  { const r12 = H.rows.length > 12 ? H.rows[H.rows.length - 13] : null;   // un anno fa: guadagno al netto dei versamenti
+    if (r12) { const g12 = (lastR.v - lastR.base) - (r12.v - r12.base); body.append(ansEl('Negli ultimi 12 mesi, al netto dei versamenti, gli investimenti hanno ' + (g12 >= 0 ? 'guadagnato' : 'perso'), eur0.format(Math.abs(g12)), g12 < 0 ? 'neg' : 'pos')); } }
   body.append(anKpis([
     ['Valore attuale', eur0.format(lastR.v), MESI[H.end % 12] + ' ' + Math.floor(H.end / 12)],
     ['Capitale versato', eur0.format(lastR.base), 'primo saldo + versamenti netti'],
