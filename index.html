@@ -5144,15 +5144,12 @@ function scrQuadratura(dash, C, X) {
 
 /* Investimenti: rendimento storico e simulazione fino al 2070 */
 AN.inv = { sel: null, p: null };
-const INV_TAX_RE = /capital\s*gain|plusvalen|tass[ae]\s+(sull[’']\s*)?investiment/i;
 function invHistory(sel) {
   const M = AN.pat, conti = M.conti.filter(c => sel.has(c.id)), V = k => sum(conti.map(c => c.vals.get(k) || 0));
   const flow = new Map();
   AN.tr.forEach(r => { const i = sel.has(r.a), o = sel.has(r.da); if (i === o) return; flow.set(r.k, (flow.get(r.k) || 0) + (i ? r.imp : -r.imp)); });
-  /* tasse sul guadagno: a gennaio la banca le preleva dall’investimento e voi le rimettete con un bonifico registrato come spesa
-     («capital gain», «plusvalenza»). Quel bonifico è denaro versato nell’investimento: lo conto come versamento, così il rendimento è al netto delle tasse */
-  INV_TAX_RE.lastHits = [];
-  AN.spReal.forEach(r => { if (INV_TAX_RE.test(r.nota)) { flow.set(r.k, (flow.get(r.k) || 0) + r.imp); INV_TAX_RE.lastHits.push(r); } });
+  /* tasse sul guadagno: si registrano come trasferimento verso l’investimento (versamento) più una spesa pagata dall’investimento stesso,
+     così il saldo scende della tassa e il rendimento risulta al netto delle tasse */
   const start = M.months.find(k => V(k) > 0.5); if (start == null) return null;
   const ks = M.months.filter(k => k >= start);
   let base = V(start), growth = 1;
@@ -5190,8 +5187,7 @@ function scrInvestimenti(body, C) {
     ['Versamento medio', eur0.format(c12), 'al mese, ultimi 12 mesi']
   ]));
   const dash = el('div', null, 'dash'); body.append(dash);
-  const taxN = (INV_TAX_RE.lastHits || []).length, taxT = sum((INV_TAX_RE.lastHits || []).map(r => r.imp));
-  const c1 = anCard(dash, 'Valore e capitale versato', { span: true, readout: true, note: (taxN ? 'Le tasse sul guadagno rimesse con un bonifico (' + taxN + (taxN === 1 ? ' spesa' : ' spese') + ' con nota «capital gain» o «plusvalenza», ' + eur0.format(taxT) + ') contano come versamenti: il rendimento è al netto delle tasse. ' : '') + 'Versamenti = trasferimenti registrati verso i conti scelti (meno quelli in uscita). Se alcuni versamenti non sono registrati, il guadagno risulta più alto del vero.' });
+  const c1 = anCard(dash, 'Valore e capitale versato', { span: true, readout: true, note: 'Tasse sul guadagno: registrale come trasferimento verso l’investimento e spesa pagata dall’investimento, così il rendimento è al netto delle tasse. Versamenti = trasferimenti registrati verso i conti scelti (meno quelli in uscita). Se alcuni versamenti non sono registrati, il guadagno risulta più alto del vero.' });
   c1.hdr.append(anLegend([{ name: 'Valore', sw: 'sw0', line: true }, { name: 'Capitale versato', sw: 'sw2', line: true }]));
   linesChart(c1.body, { labels: H.rows.map((r, i) => r.k % 12 === 0 || i === 0 ? MESI_BREVI[r.k % 12] + ' ' + String(Math.floor(r.k / 12)).slice(2) : ''), out: c1.out,
     series: [{ cls: 'ln0', vals: H.rows.map(r => r.v), mk: H.rows.length < 40 ? 'mk0' : null }, { cls: 'ln2', vals: H.rows.map(r => r.base) }],
