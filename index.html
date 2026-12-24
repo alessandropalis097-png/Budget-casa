@@ -280,7 +280,7 @@ details.paste textarea { width: 100%; min-height: 7rem; padding: 0.6rem; backgro
 .gbar span { font-variant-numeric: tabular-nums; font-weight: 600; }
 .gbar .primary { width: auto; margin: 0; padding: 0 1.5rem; }
 @media (max-width: 40rem) { .gbar { bottom: calc(3.95rem + env(safe-area-inset-bottom, 0px)); z-index: 40; } body.kpon .gbar { bottom: 0; } }   /* sopra la barra delle sezioni */
-.sbar { position: sticky; bottom: 0; z-index: 30; background: var(--surface); padding: 0.6rem 0; margin-bottom: 0; }
+.sbar { position: sticky; bottom: 0; z-index: 30; background: var(--surface) !important; padding: 0.6rem 0; margin-bottom: 0; border-top: 1px solid var(--line); box-shadow: 0 -0.75rem 1rem -0.75rem color-mix(in srgb, var(--ink) 18%, transparent); }
 .mvnew input { scroll-margin-bottom: 9rem; }
 .backbtn { min-height: 2.75rem; padding: 0 0.75rem 0 0; font-size: 1rem; }
 #anNav .tabchip:focus-visible, #setNav .tabchip:focus-visible, .seg button:focus-visible { outline-offset: -3px; }
@@ -319,7 +319,7 @@ details.dd summary::after { content: ""; display: inline-block; width: 0.4rem; h
 .chip { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 2.25rem; padding: 0 0.7rem; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); font-size: 0.875rem; }
 .chip i { width: 0.7rem; height: 0.7rem; border-radius: 2px; display: inline-block; }
 .chip[aria-pressed=false] { opacity: 1; color: var(--muted); border-style: dashed; }
-.sw0{background:var(--ink)} .sw1{background:var(--muted)} .sw2{background:var(--yr2)}   /* anni: anno scelto in inchiostro, i precedenti in grigio */
+.sw0{background:var(--accent)} .sw1{background:var(--muted)} .sw2{background:var(--yr2)}   /* anni: anno scelto in inchiostro, i precedenti in grigio */
 .legend i.sw2 { background: repeating-linear-gradient(90deg, var(--yr2) 0 3px, transparent 3px 5px); height: 3px !important; border-radius: 0; align-self: center; }
 .legend i.sw1 { height: 3px !important; border-radius: 0; align-self: center; } .legend i.sw0 { height: 3px !important; border-radius: 0; align-self: center; }
 .dash { display: grid; gap: 1rem; grid-template-columns: 1fr; margin-top: 0.75rem; }
@@ -354,7 +354,7 @@ svg.hl path.sklink.on { opacity: .75; }
 svg.hl .lk.on { opacity: .75; }
 .ax-text.yr { font-weight: 650; }
 .ln { fill: none; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
-.ln0{stroke:var(--ink)} .ln1{stroke:var(--muted)} .ln2{stroke:var(--yr2); stroke-dasharray:5 3}
+.ln0{stroke:var(--accent)} .ln1{stroke:var(--muted)} .ln2{stroke:var(--yr2); stroke-dasharray:5 3}
 .mk0{fill:var(--ink)} .mk1{fill:var(--muted)} .mk2{fill:var(--yr2)}
 .vlab { fill: var(--ink); font-size: 11px; font-variant-numeric: tabular-nums; }
 .dtot { font-size: 17px; font-weight: 650; fill: var(--ink); }
@@ -451,6 +451,7 @@ tbody tr td.ov-cum.zero { color: color-mix(in srgb, var(--danger) 45%, var(--sur
 @media (max-width: 40rem) { #buSum th:nth-child(4), #buSum td:nth-child(4), #buSum th:nth-child(5), #buSum td:nth-child(5), #buSum th:nth-child(6), #buSum td:nth-child(6) { display: none; } #buSum .spsub, #buSum .modsub { display: block !important; } #buSum .modsub { text-align: left; } }
 td.nob { color: var(--muted); font-size: 0.8125rem; white-space: normal; line-height: 1.2; }
 #buSum td.nob { max-width: 4.5rem; }
+#buSum td .fbsub { white-space: normal; max-width: 7.5rem; margin-left: auto; }
 tbody tr td.nob.zero { font-style: normal; }
 td.bcol { color: var(--muted); font-weight: 400; }
 .ovlegend { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; margin: 0.5rem 0 0; font-size: 0.875rem; color: var(--muted); }
@@ -917,7 +918,7 @@ tbody tr td.ov-cum.zero { color: var(--muted); }
 .brow:first-of-type { border-top: 0; }
 .brow > span { color: var(--muted); } .brow > strong { font-size: 1.15rem; font-variant-numeric: tabular-nums; text-align: right; }
 .brow > strong.pos, .brow > strong.neg { color: var(--ink); }   /* Sì / No dicono già tutto */
-.brow > .brgo { grid-column: 1 / -1; justify-self: start; padding: 0; min-height: 2.25rem; color: var(--accent); text-decoration: none; font-size: 0.875rem; font-weight: 600; }
+.brow > .brgo { grid-column: 1 / -1; justify-self: start; padding: 0; min-height: 2.75rem; color: var(--accent); text-decoration: none; font-size: 0.875rem; font-weight: 600; }
 .brow > small { grid-column: 1 / -1; margin-top: 0.1rem; }
 details.altri { margin: 0.75rem 0 0.5rem; }
 details.altri > .dash { margin-top: 0.75rem; }
@@ -961,8 +962,9 @@ td.ov-cum { box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--danger) 70%, tra
   tr.mrow td:first-child { box-shadow: inset 5px 0 0 var(--mc), 6px 0 6px -6px rgba(0, 0, 0, 0.35); }
 }
 .answer { font-size: 1.0625rem; line-height: 1.4; margin: 0.25rem 0 0.9rem; color: var(--ink); display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 0.5rem; }
-.answer .ansnum { font-family: var(--serif); font-size: 1.5rem; font-weight: 600; font-variant-numeric: lining-nums tabular-nums; white-space: nowrap; }
+.answer .ansnum { font-family: var(--serif); font-size: clamp(1.9rem, 8vw, 2.4rem); line-height: 1.1; font-weight: 600; font-variant-numeric: lining-nums tabular-nums; white-space: nowrap; }
 .answer .ansnum.neg, .answer .ansnum.pos { color: var(--ink); }
+.answer + .kpis > div:first-child strong, .answer + .kpis > div:first-child strong[class] { font-size: clamp(1.15rem, 5vw, 1.4rem) !important; }   /* il numero della frase resta l’unico in primo piano */
 .toast.on:not(:has(button)) { pointer-events: none; }
 /* F24: striscia di colore della macro anche da computer */
 tr.mrow td:first-child { background: var(--surface); color: var(--ink); box-shadow: inset 5px 0 0 var(--mc); padding-left: 0.85rem; }
@@ -4362,7 +4364,7 @@ function scrFlussi(body, C) {
   if (D.te > 0.5) body.append(ansEl('Ogni 100 € entrati ' + (AF.tutti ? 'dal ' + years[0] : 'nel ' + Y) + ' ne sono usciti', eur0.format(Math.round(D.tu / D.te * 100)), D.tu > D.te ? 'neg' : ''));
   body.append(anKpis([
     ['Entrate ' + (AF.tutti ? span : Y), eur0.format(D.te), AF.tutti ? nMesi + ' mesi registrati' : (part(Y) ? mesiOf(Y) + ' mesi registrati' : 'anno intero')],
-    ['Uscite ' + (AF.tutti ? span : Y), eur0.format(D.tu), D.te ? pct0.format(D.tu / D.te) + ' delle entrate' : ''],
+    ['Uscite ' + (AF.tutti ? span : Y), eur0.format(D.tu), ''],
     [D.ris >= 0 ? 'Risparmio' : 'Presi dai risparmi', eur0.format(Math.abs(D.ris)), D.te ? pct0.format(Math.abs(D.ris) / D.te) + ' delle entrate' : '', D.ris >= 0 ? 'pos' : 'neg']
   ]));
   { const py = years.filter(part); if (py.length) body.append(el('p', 'L’asterisco (' + py.map(y => y + '*').join(', ') + ') indica un anno incompleto: ' + py.map(y => y + ' ha ' + mesiOf(y) + ' mesi registrati').join(', ') + '.', 'hint')); }
@@ -4998,7 +5000,7 @@ function scrInvestimenti(body, C) {
   body.append(anKpis([
     ['Valore attuale', eur0.format(lastR.v), MESI[H.end % 12] + ' ' + Math.floor(H.end / 12)],
     ['Capitale versato', eur0.format(lastR.base), 'primo saldo + versamenti netti'],
-    ['Guadagno', sgn0.format(gain), lastR.base > 0 ? pct.format(gain / lastR.base) + ' sul versato' : '', gain >= 0 ? 'pos' : 'neg'],
+    ['Guadagno da inizio', sgn0.format(gain), lastR.base > 0 ? pct.format(gain / lastR.base) + ' sul versato' : '', gain >= 0 ? 'pos' : 'neg'],
     ['Rendimento medio annuo', H.ann == null ? '–' : pct1.format(H.ann), 'dal ' + mLabel(H.start).toLowerCase() + ', ' + H.n + ' mesi'],
     ['Versamento medio', eur0.format(c12), 'al mese, ultimi 12 mesi']
   ]));
@@ -7036,6 +7038,10 @@ $('gSalva').addEventListener('click', async () => {
           const fx = el('div', null, 'gfix'), b = el('button', 'Usa «' + sug.nome + '»', 'estbtn'); b.type = 'button';
           b.addEventListener('click', () => { r.cat = sug.label; const f = rowEl.querySelector('[data-f="cat"]'); if (f) f.value = sug.label; fx.remove(); markRow(i); summary(); draft(); });
           fx.append(el('span', 'Categoria non trovata.', 'hint'), b); rowEl.append(fx);
+        } else if (t && rowEl) {   // nessun suggerimento: lo dico comunque e apro l’elenco
+          const fx = el('div', null, 'gfix'), b = el('button', 'Scegli dall’elenco', 'estbtn'); b.type = 'button';
+          b.addEventListener('click', () => { const f = rowEl.querySelector('[data-f="cat"]'); if (f) { f.value = ''; f.focus(); f.dispatchEvent(new Event('input', { bubbles: true })); f.click(); } });
+          fx.append(el('span', 'Categoria «' + r.cat.trim() + '» non trovata.', 'hint'), b); rowEl.append(fx);
         }
       }
       const v = evalExpr(String(r.importo)); if (v === null || !(v > 0)) { w.push(String(r.importo).trim() ? 'importo «' + String(r.importo).trim() + '» non valido (solo numeri e + − × ÷)' : 'manca l’importo'); const re = $('gRows').children[i]; if (re && String(r.importo).trim()) { const fx = el('div', null, 'gfix'); fx.append(el('span', 'Importo non valido: solo numeri e + − × ÷, per esempio 12,50+8.', 'hint')); re.append(fx); } } else if (dec3(r.importo)) {

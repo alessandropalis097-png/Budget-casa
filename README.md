@@ -1,2 +1,2 @@
 # Budget-casa
-<!-- ultima pubblicazione: 2026-12-24T09:02Z -->
+<!-- ultima pubblicazione: 2026-12-24T09:23Z -->
