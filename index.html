@@ -3616,6 +3616,11 @@ async function loadPrefs() {
   try {
     const r = await db.from('preferenze').select('chiave,valore');
     if (r.error) { PREFS_OK = false; return; } PREFS_OK = true;
+    if (!(r.data || []).length) {   // prima volta: porto sul database l’ordine già scelto su questo dispositivo
+      const up = []; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith('budget_casa_ord_')) up.push({ chiave: k.slice(16), valore: JSON.parse(localStorage.getItem(k)), aggiornato: new Date().toISOString() }); } } catch (_) {}
+      if (up.length) db.from('preferenze').upsert(up).then(() => {}, () => {});
+      return;
+    }
     (r.data || []).forEach(x => { if (Array.isArray(x.valore)) try { localStorage.setItem('budget_casa_ord_' + x.chiave, JSON.stringify(x.valore)); } catch (_) {} });
     applyStaticOrders();
     if (typeof drawAnNav === 'function' && !$('anHead').hidden) drawAnNav();
