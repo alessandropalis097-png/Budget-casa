@@ -92,6 +92,7 @@ input[type=text], input[type=email], input[type=password], input[type=number], i
 .qchips button { min-height: 2.75rem; min-width: 0; padding: 0.4rem 0.75rem; border: 1px solid var(--line); border-radius: 0.6rem; background: var(--field); color: var(--ink); font-size: 0.9375rem; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .qchips button[aria-pressed=true] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 600; }
 .combo { position: relative; }
+.combo.inflow .combolist { position: static; margin-top: 0.3rem; max-height: min(15rem, 40vh); }   /* nella griglia e nelle modifiche l’elenco spinge giù i campi invece di coprirli */
 .combolist { position: absolute; z-index: 30; left: 0; right: 0; top: calc(100% + 0.25rem); max-height: min(18rem, 50vh); overflow-y: auto; margin: 0; padding: 0.25rem; list-style: none; background: var(--surface); border: 1px solid var(--line); border-radius: 0.6rem; box-shadow: 0 8px 24px rgba(0,0,0,0.14); }
 .combolist li { display: flex; justify-content: space-between; align-items: baseline; gap: 0.75rem; min-height: 2.75rem; padding: 0.55rem 0.65rem; border-radius: 0.45rem; cursor: pointer; }
 .combolist li small { color: var(--muted); font-size: 0.75rem; white-space: nowrap; }
@@ -252,6 +253,15 @@ td.zero { color: var(--muted); }
 .grow .c-foot { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; }
 .gbad { color: var(--danger); }
 .bkdot { display: inline-block; width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--danger); margin-left: 0.3rem; vertical-align: 0.15em; }
+.grow .gsum { display: none; }
+@media (max-width: 47.99rem) {
+  .grow.done { padding-top: 0.15rem; padding-bottom: 0.15rem; }
+  .grow.done > :not(.gsum):not(.gfix):not(.duptag) { display: none; }
+  .grow.done .gsum { display: grid; grid-column: 1 / -1; grid-template-columns: minmax(0, 1fr) auto; column-gap: 0.75rem; align-items: baseline; width: 100%; min-height: 3rem; padding: 0.45rem 0.25rem; text-align: left; background: none; border: 0; }
+  .gsum .gs-cat { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .gsum .gs-imp { font-variant-numeric: tabular-nums; }
+  .gsum .gs-sub { grid-column: 1 / -1; color: var(--muted); font-size: 0.8125rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
 .gfix { grid-column: 1 / -1; display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
 .gfix .hint { margin: 0; }
 .grow .c-num { font-size: 0.8125rem; color: var(--muted); font-variant-numeric: tabular-nums; min-width: 3.2rem; }
@@ -542,6 +552,7 @@ details.filt[open] > summary { border-color: var(--accent); color: var(--accent)
 .mvgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem 0.75rem; }
 .mvgrid .fld { margin: 0; display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.8125rem; color: var(--muted); }
 .mvgrid .fld.wide { grid-column: 1 / -1; }
+@media (max-width: 26rem) { .mvgrid { grid-template-columns: 1fr; } }   /* telefono stretto: un campo per riga, niente menu tagliati */
 .mvgrid .check.fld { flex-direction: row; align-items: center; font-size: 0.9375rem; color: var(--ink); }
 .mvgrid input, .mvgrid select { background: var(--surface); }
 .mvbar { display: flex; gap: 0.5rem 0.75rem; align-items: center; flex-wrap: wrap; margin-top: 0.75rem; }
@@ -5239,15 +5250,13 @@ function mvForm(r) {
     conto = contoSelect(r.conto_id);
     esc = el('input'); esc.type = 'checkbox'; esc.checked = !!r.da_escludere;
     const ce = el('label', null, 'check fld wide'); ce.append(esc, document.createTextNode(' Fuori dai totali'));
-    /* ricerca come in Inserisci: si scrive, si sceglie la prima categoria che corrisponde (il menu resta per scorrere tutto) */
-    const cq = el('input', null, 'catfind'); cq.type = 'search'; cq.placeholder = 'Cerca per nome'; cq.autocomplete = 'off'; cq.setAttribute('aria-label', 'Cerca la categoria');
-    cq.addEventListener('input', () => {
-      const q = cq.value.trim().toLowerCase(); let first = null;
-      cat.querySelectorAll('option').forEach(o => { const ok = !q || o.textContent.toLowerCase().includes(q) || o.parentNode.label.toLowerCase().includes(q); o.hidden = o.disabled = !ok; if (ok && !first) first = o; });
-      cat.querySelectorAll('optgroup').forEach(g => { g.hidden = ![...g.children].some(o => !o.hidden); });
-      if (q && first) cat.value = first.value;
-    });
-    cat.setAttribute('aria-label', 'Categoria'); const cbox = el('div', null, 'catpick'); cbox.append(cq, cat);
+    /* stesso selettore di Inserisci: si scrive o si scorre, il menu nascosto tiene solo il valore */
+    const catOpts = () => [...cat.querySelectorAll('option')].filter(o => o.value).map(o => ({ id: o.value, nome: o.textContent, macro: o.parentNode.label || '', label: o.textContent }));
+    const cq = el('input'); cq.type = 'text'; cq.placeholder = 'Cerca o scegli la categoria'; cq.setAttribute('aria-label', 'Categoria');
+    const curO = cat.selectedOptions[0]; cq.value = curO && curO.value ? curO.textContent : '';
+    const cbox = attachCombo(cq, catOpts, it => { cat.value = it.id; cq.value = it.nome; cat.dispatchEvent(new Event('change', { bubbles: true })); });
+    cq.addEventListener('blur', () => setTimeout(() => { const o = cat.selectedOptions[0]; cq.value = o && o.value ? o.textContent : ''; }, 150));
+    cat.hidden = true; cbox.append(cat);
     grid.append(fld('Categoria', cbox, 'wide'), fld('Importo €', imp), fld('Conto', conto), fld('Mese', mese), fld('Anno', anno), fld('Nota', nota, 'wide'), ce);
   } else if (t === 'trasferimenti') {
     da = contoSelect(r.conto_da_id); a = contoSelect(r.conto_a_id);
@@ -6446,6 +6455,38 @@ function resolveConto(text) {
   return null;
 }
 
+/* un solo selettore di categoria in tutta l’app: lo stesso elenco cercabile di Inserisci (nome + macro-categoria) */
+let comboSeq = 0;
+function attachCombo(input, items, onPick) {
+  const wrap = el('div', null, 'combo inflow'), ul = el('ul', null, 'combolist'), id = 'cmb' + (++comboSeq); let act = -1;
+  ul.id = id; ul.setAttribute('role', 'listbox'); ul.setAttribute('aria-label', 'Categorie'); ul.hidden = true;
+  input.setAttribute('role', 'combobox'); input.setAttribute('aria-expanded', 'false'); input.setAttribute('aria-controls', id); input.setAttribute('aria-autocomplete', 'list');
+  input.autocomplete = 'off'; input.autocapitalize = 'off'; input.spellcheck = false; input.removeAttribute('list');
+  const close = () => { ul.hidden = true; input.setAttribute('aria-expanded', 'false'); input.removeAttribute('aria-activedescendant'); act = -1; };
+  const pick = it => { onPick(it); close(); };
+  const open = () => {
+    const all = items(), q = fold(input.value.trim()), exact = all.find(it => fold(it.label) === q);
+    const list = !q || exact ? all : all.filter(it => fold(it.nome).includes(q) || fold(it.macro || '').includes(q));
+    ul.replaceChildren(...(list.length ? list.slice(0, 80).map((it, i) => {
+      const li = el('li'); li.id = id + '-' + i; li.setAttribute('role', 'option'); li.setAttribute('aria-selected', 'false');
+      li.append(el('span', it.nome), el('small', it.macro ? macroTitle(it.macro) : ''));
+      li.addEventListener('pointerdown', e => e.preventDefault()); li.addEventListener('click', () => pick(it));
+      li._it = it; return li;
+    }) : [el('li', 'Nessuna categoria con questo nome', 'empty')]));
+    ul.hidden = false; input.setAttribute('aria-expanded', 'true'); act = -1;
+  };
+  const move = d => { const li = [...ul.querySelectorAll('li[role=option]')]; if (!li.length) return; act = (act + d + li.length) % li.length; li.forEach((x, i) => x.setAttribute('aria-selected', i === act)); input.setAttribute('aria-activedescendant', li[act].id); li[act].scrollIntoView({ block: 'nearest' }); };
+  input.addEventListener('focus', () => { input.select(); open(); });
+  input.addEventListener('input', () => { const q = fold(input.value.trim()); if (q && items().some(it => fold(it.label) === q)) close(); else open(); });   // nome completo scritto: l’elenco si chiude
+  input.addEventListener('keydown', e => {
+    if (e.key === 'ArrowDown') { e.preventDefault(); if (ul.hidden) open(); move(1); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); move(-1); }
+    else if (e.key === 'Enter' && !ul.hidden) { const li = [...ul.querySelectorAll('li[role=option]')]; if (li.length && (act >= 0 || li.length === 1)) { e.preventDefault(); e.stopPropagation(); pick(li[Math.max(0, act)]._it); } }
+    else if (e.key === 'Escape' && !ul.hidden) { e.stopPropagation(); close(); }
+  });
+  input.addEventListener('blur', () => setTimeout(close, 120));
+  wrap.append(input, ul); return wrap;
+}
 function mkInput(field, ph, val, cls) {
   const i = document.createElement('input');
   i.type = 'text'; i.dataset.f = field; i.placeholder = ph; i.value = val; i.autocomplete = 'off';
@@ -6456,7 +6497,9 @@ function renderGrid(focusLast) {
   const box = $('gRows'); box.replaceChildren();
   G.rows.forEach((r, i) => {
     const row = el('div', null, 'grow'); row.dataset.i = i;
-    const cat = mkInput('cat', 'Categoria', r.cat, 'c-cat'); cat.setAttribute('list', 'dlCat');
+    const catIn = mkInput('cat', 'Categoria', r.cat, '');
+    const cat = attachCombo(catIn, () => (G.idx ? G.idx.list : []).map(c => ({ ...c, nome: c.nome, label: c.label })), it => { catIn.value = it.label; catIn.dispatchEvent(new Event('input', { bubbles: true })); markRow(i); });
+    cat.classList.add('c-cat');
     const imp = mkInput('importo', 'Importo €', showImporto(r.importo), 'c-imp'); imp.inputMode = 'decimal'; imp.setAttribute('aria-label', 'Importo in euro o formula');
     if (isFormula(r.importo) && parseImporto(r.importo) !== null) { imp.classList.add('fx'); imp.title = 'Formula: ' + r.importo; }
     const sel = document.createElement('select'); sel.dataset.f = 'contoId'; sel.className = 'c-conto'; sel.setAttribute('aria-label', 'Conto');
@@ -6469,11 +6512,22 @@ function renderGrid(focusLast) {
     lab.append(cb, document.createTextNode('Fuori dai totali'));
     const del = icoBtn('x', 'c-del'); del.type = 'button'; del.dataset.del = i; del.setAttribute('aria-label', 'Elimina la riga ' + (i + 1));
     foot.append(el('span', 'Riga ' + (i + 1), 'c-num'), lab, del);
-    row.append(cat, imp, sel, nota, foot);
+    /* sul telefono una riga completa diventa una linea sola: si tocca per modificarla */
+    const gs = el('button', null, 'gsum'); gs.type = 'button';
+    gs.addEventListener('click', () => { row.classList.remove('done'); const f = row.querySelector('[data-f="importo"]'); f.focus({ preventScroll: true }); row.scrollIntoView({ block: 'nearest' }); });
+    row.append(cat, imp, sel, nota, foot, gs);
+    fillGsum(row, i); row.classList.toggle('done', !rowIsEmpty(r) && !rowBad(r));
+    row.addEventListener('focusout', () => setTimeout(() => { if (row.contains(document.activeElement) || !row.isConnected) return; const rr = G.rows[i]; fillGsum(row, i); row.classList.toggle('done', !!rr && !rowIsEmpty(rr) && !rowBad(rr)); }, 160));
     box.append(row);
   });
   summary();
   if (focusLast) { const rows = box.children; const f = rows[rows.length - 1].querySelector('[data-f="cat"]'); f.focus(); f.scrollIntoView({ block: 'center' }); }
+}
+function fillGsum(row, i) {
+  const r = G.rows[i], gs = row.querySelector('.gsum'); if (!r || !gs) return;
+  const c = (meta.conti || []).find(x => String(x.id) === String(r.contoId)), v = parseImporto(r.importo);
+  gs.replaceChildren(el('span', String(r.cat || '').trim(), 'gs-cat'), el('strong', v !== null ? euro.format(v) : '', 'gs-imp'), el('small', 'Riga ' + (i + 1) + (c ? ' · ' + c.nome : '') + (String(r.nota || '').trim() ? ' · ' + String(r.nota).trim() : '') + (r.esc ? ' · fuori dai totali' : ''), 'gs-sub'));
+  gs.setAttribute('aria-label', 'Riga ' + (i + 1) + ': ' + String(r.cat || '').trim() + ', ' + (v !== null ? euro.format(v) : '') + '. Tocca per modificare');
 }
 function markRow(i) {
   const row = $('gRows').children[i]; if (!row) return;
