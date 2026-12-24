@@ -667,6 +667,8 @@ header .hdact { display: flex; align-items: center; gap: 0.75rem; }
 .cthead .link { margin-left: auto; padding: 0.25rem; color: var(--accent); }
 .ctrow { border-top: 1px solid var(--line); display: grid; grid-template-columns: 1fr auto; align-items: center; }
 .ctrow > .ctord { padding-right: 0.75rem; }
+.ctmacro > .cthead { cursor: grab; touch-action: pan-y; } .ctrow { touch-action: pan-y; }
+section.ctmacro.dragging, .ctrow.dragging { position: relative; z-index: 5; background: var(--surface); box-shadow: 0 0.6rem 1.4rem -0.5rem color-mix(in srgb, var(--ink) 40%, transparent); outline: 2px solid color-mix(in srgb, var(--accent) 55%, transparent); outline-offset: 1px; border-radius: 0.6rem; }
 .ctrow > .ctform { grid-column: 1 / -1; }
 .ctname { width: 100%; display: flex; justify-content: space-between; align-items: baseline; gap: 0.75rem; text-align: left; background: none; border: 0; padding: 0.6rem 1rem; color: inherit; }
 .ctname small { margin: 0; text-align: right; }
@@ -1419,7 +1421,7 @@ details[open].more > summary::before { transform: rotate(45deg); }
         <button type="button" id="catSideU" aria-pressed="true">Uscite</button>
         <button type="button" id="catSideE" aria-pressed="false">Entrate</button>
       </div>
-      <details class="howto"><summary><span class="hint">Tocca una categoria per modificarla; le frecce ne cambiano l’ordine.</span> <span class="more">Come funziona</span></summary><p class="hint">L’ordine scelto con le frecce ↑ ↓ vale per macro-categorie e categorie in tabelle, elenchi e menu (nei grafici restano in ordine di importo). Toccando una categoria puoi rinominarla, spostarla in un’altra macro-categoria, unirla a un’altra o eliminarla. Le modifiche valgono subito per tutte le schede.</p></details>
+      <details class="howto"><summary><span class="hint">Tocca una categoria per modificarla; tienila premuta e trascinala per cambiarne l’ordine.</span> <span class="more">Come funziona</span></summary><p class="hint">L’ordine si cambia tenendo premuto il nome di una macro-categoria o di una categoria e trascinandolo (da tastiera: Alt + frecce). Vale per macro-categorie e categorie in tabelle, elenchi e menu (nei grafici restano in ordine di importo). Toccando una categoria puoi rinominarla, spostarla in un’altra macro-categoria, unirla a un’altra o eliminarla. Le modifiche valgono subito per tutte le schede.</p></details>
       <p class="msg" id="catMsg" role="status" aria-live="polite"></p>
       <div id="catBody"></div>
       <button type="button" class="secondary" id="catNewMacro">+ Nuova macro-categoria</button>
@@ -3718,7 +3720,7 @@ function makeSortable(nav, key, idOf, onDone, opt = {}) {
     clearTimeout(timer); timer = null;
     if (!drag) return;
     drag.el.classList.remove('dragging'); nav.classList.remove('sorting'); document.body.classList.remove('nosel');
-    if (commit && drag.moved) { saveOrder(key, items().map(idOf)); onDone && onDone(); toast(opt.msg || 'Ordine salvato: vale su tutti i dispositivi.'); }
+    if (commit && drag.moved) { if (opt.save) opt.save(items().map(idOf)); else { saveOrder(key, items().map(idOf)); onDone && onDone(); toast(opt.msg || 'Ordine salvato: vale su tutti i dispositivi.'); } }
     if (commit) justDragged = Date.now();
     drag = null;
   };
@@ -3753,7 +3755,7 @@ function makeSortable(nav, key, idOf, onDone, opt = {}) {
     const it = itemOf(e.target) || [...nav.children].find(c => c.contains(e.target)); if (!it || !idOf(it)) return; e.preventDefault();
     const back = e.key === 'ArrowLeft' || e.key === 'ArrowUp';
     if (back && it.previousElementSibling) nav.insertBefore(it, it.previousElementSibling); else if (!back && it.nextElementSibling) nav.insertBefore(it.nextElementSibling, it);
-    (e.target.focus ? e.target : it).focus(); saveOrder(key, items().map(idOf)); onDone && onDone();
+    (e.target.focus ? e.target : it).focus(); if (opt.save) opt.save(items().map(idOf)); else { saveOrder(key, items().map(idOf)); onDone && onDone(); }
   });
 }
 /* ordine salvato applicato a un contenitore; gli elementi nuovi restano in coda nel loro ordine */
@@ -5657,8 +5659,9 @@ function renderCat() {
   const box = $('catBody'); box.replaceChildren();
   const macros = meta.macros.filter(m => m.tipo === CT.side);
   if (CT.open === 'nuova-macro') box.append(newMacroForm());
-  const move = async (i, d) => {
-    const ids = macros.map(m => m.id); [ids[i], ids[i + d]] = [ids[i + d], ids[i]];
+  /* ordine: tieni premuto il nome di una macro-categoria (o di una categoria) e trascinalo, come per i grafici */
+  const move = async ids => {
+    ids = ids.map(Number);
     const y = window.scrollY;
     try { await saveMacroOrder(ids); say($('catMsg'), CT.ordOk ? 'Ordine salvato.' : 'Ordine salvato in questo browser. Per averlo su tutti i dispositivi esegui lo script “sql_impostazioni.sql”.', 'ok'); }
     catch (e) { say($('catMsg'), 'Ordine non salvato: ' + errText(e), 'err'); }
@@ -5671,14 +5674,11 @@ function renderCat() {
     head.append(el('b', m.nome), el('span', cats.length + (cats.length === 1 ? ' categoria' : ' categorie') + ' · ' + num0.format(mov) + ' movimenti', 'hint'));
     const ed = el('button', CT.open === 'm' + m.id ? 'Chiudi' : 'Modifica', 'link'); ed.type = 'button';
     ed.addEventListener('click', () => { CT.open = CT.open === 'm' + m.id ? null : 'm' + m.id; renderCat(); });
-    const ord = el('span', null, 'ctord'), up = icoBtn('up'), dn = icoBtn('down');
-    up.type = dn.type = 'button'; up.setAttribute('aria-label', 'Sposta su ' + m.nome); dn.setAttribute('aria-label', 'Sposta giù ' + m.nome);
-    up.disabled = i === 0; dn.disabled = i === macros.length - 1;
-    up.addEventListener('click', () => move(i, -1)); dn.addEventListener('click', () => move(i, 1));
-    ord.append(up, dn); head.append(ord, ed); blk.append(head);
+    blk.dataset.mid = m.id; head.title = 'Tieni premuto e trascina per cambiare l’ordine';
+    head.append(ed); blk.append(head);
     if (CT.open === 'm' + m.id) blk.append(macroForm(m, cats));
-    const moveC = async (j, d) => {
-      const ids = cats.map(c => c.id); [ids[j], ids[j + d]] = [ids[j + d], ids[j]];
+    const moveC = async ids => {
+      ids = ids.map(Number);
       const y = window.scrollY;
       try { await saveCatOrder(ids); say($('catMsg'), CT.cordOk ? 'Ordine salvato.' : 'Ordine salvato in questo browser. Per averlo su tutti i dispositivi esegui lo script “sql_ordine_categorie.sql”.', 'ok'); }
       catch (e) { say($('catMsg'), 'Ordine non salvato: ' + errText(e), 'err'); }
@@ -5689,20 +5689,18 @@ function renderCat() {
       const btn = el('button', null, 'ctname'); btn.type = 'button'; btn.setAttribute('aria-expanded', CT.open === c.id);
       btn.append(el('span', c.nome), el('small', (n ? num0.format(n) + (n === 1 ? ' movimento' : ' movimenti') : 'nessun movimento') + (b ? ' · ' + b + (b === 1 ? ' voce' : ' voci') + ' di budget' : ''), 'hint'));
       btn.addEventListener('click', () => { CT.open = CT.open === c.id ? null : c.id; renderCat(); });
-      const co = el('span', null, 'ctord'), cu = icoBtn('up'), cd = icoBtn('down');
-      cu.type = cd.type = 'button'; cu.setAttribute('aria-label', 'Sposta su ' + c.nome); cd.setAttribute('aria-label', 'Sposta giù ' + c.nome);
-      cu.disabled = j === 0; cd.disabled = j === cats.length - 1;
-      cu.addEventListener('click', () => moveC(j, -1)); cd.addEventListener('click', () => moveC(j, 1));
-      co.append(cu, cd);
-      row.append(btn, co);
+      row.dataset.cid = c.id; btn.title = 'Tocca per modificare; tieni premuto e trascina per cambiare l’ordine';
+      row.append(btn);
       if (CT.open === c.id) row.append(catForm(c, m));
       blk.append(row);
     });
     const add = el('button', '+ Nuova categoria', 'link ctadd'); add.type = 'button';
     add.addEventListener('click', () => { CT.open = 'nc' + m.id; renderCat(); });
     if (CT.open === 'nc' + m.id) blk.append(newCatForm(m)); else blk.append(add);
+    if (cats.length > 1) makeSortable(blk, 'cat_' + m.id, c => c.dataset.cid, null, { handle: '.ctname', grid: true, save: moveC });
     box.append(blk);
   });
+  if (macros.length > 1) makeSortable(box, 'macro_' + CT.side, c => c.dataset.mid, null, { handle: '.cthead', grid: true, save: move });
 }
 function field(label, node) { const w = el('label', null, 'fld'); w.append(el('span', label), node); return w; }
 function catForm(c, m) {
