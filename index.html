@@ -687,8 +687,11 @@ header .hdact { display: flex; align-items: center; gap: 0.75rem; }
    1) interruttore (Uscite/Entrate…) in alto; 2) riga dei filtri: Anno, Mese, poi gli altri, azioni a destra; 3) opzioni (caselle) sotto */
 .switch { max-width: 30rem; margin: 0 0 0.85rem; }
 .bar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.6rem 0.75rem; margin: 0 0 0.6rem; }
-.yrbar > details.anopts { margin: 0; padding-bottom: 0.55rem; }
-.yrbar > details.anopts[open] { flex-basis: 100%; padding-bottom: 0; }
+.yrbar > details.anopts { margin: 0; padding-bottom: 0.55rem; position: relative; }
+.yrbar { position: relative; z-index: 20; }
+.optpop { position: absolute; z-index: 30; top: -0.4rem; left: calc(100% + 0.5rem); width: max-content; max-width: min(44rem, calc(100vw - 16rem)); padding: 0.9rem 1rem 0.6rem; background: var(--surface); border: 1px solid var(--line); border-radius: 0.75rem; box-shadow: 0 0.8rem 1.8rem -0.8rem color-mix(in srgb, var(--ink) 35%, transparent); }
+.optpop > .bar { margin-bottom: 0.4rem; }
+@media (max-width: 47.99rem) { .yrbar > details.anopts { position: static; } .optpop { top: calc(100% + 0.2rem); left: 0; right: 0; width: auto; max-width: none; } }
 .yrbar .ctl.y select { min-width: 6.5rem; }
 .bar .ctl { display: flex; flex-direction: column; gap: 0.3rem; margin: 0; font-size: 0.8125rem; color: var(--muted); line-height: 1.2; }
 .bar .ctl > select, .bar .ctl > input, .bar .ctl > details { width: 100%; }
@@ -886,6 +889,15 @@ section.card h3, h2.ansech { -webkit-touch-callout: none; }
 .sorting { cursor: grabbing; }
 #anNav .tabchip, #setNav .tabchip, #insNav button, .bumode button { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 body.nosel { -webkit-user-select: none; user-select: none; }
+.loadpill { position: fixed; top: calc(0.6rem + env(safe-area-inset-top, 0px)); left: 50%; transform: translate(-50%, -0.5rem); z-index: 90; padding: 0.3rem 0.8rem; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); color: var(--muted); font-size: 0.8125rem; box-shadow: 0 0.3rem 0.8rem -0.4rem color-mix(in srgb, var(--ink) 30%, transparent); opacity: 0; pointer-events: none; transition: opacity 0.15s, transform 0.15s; }
+.loadpill.on { opacity: 1; transform: translate(-50%, 0); transition-delay: 0.25s; }   /* compare solo se il caricamento dura */
+@media (prefers-reduced-motion: reduce) { .loadpill { transition: none; } }
+.catchips { display: flex; flex-wrap: wrap; gap: 0.3rem 0.4rem; align-items: center; margin: 0.25rem 0 1rem; }
+.catchips:empty { display: none; }
+.catchips .cclab { font-size: 0.8125rem; color: var(--muted); margin-right: 0.2rem; }
+.catchips .chip.small { min-height: 2.25rem; padding: 0 0.6rem; font-size: 0.8125rem; }
+@media (pointer: coarse) { .catchips .chip.small { min-height: 2.75rem; } }
+#andCore.embedded > .andyr, #andCore.embedded > #andAnswer, #andCore.embedded > .kpis { display: none; }   /* in Entrate anno e numeri sono già in cima */
 .buwatch { margin: 0.25rem 0 1.5rem; }
 .buwatch h2 { margin: 0 0 0.25rem; }
 .buwatch .hint { margin: 0 0 0.6rem; }
@@ -1183,7 +1195,8 @@ details[open].more > summary::before { transform: rotate(45deg); }
         <button type="button" id="andE" aria-pressed="false">Entrate</button>
       </div>
       <p class="andebar" id="andEbar" hidden><button type="button" class="link" id="andBack">‹ Entrate</button> <strong>Entrate mese per mese</strong></p>
-      <div class="bar">
+      <div id="andCore">   <!-- il cuore di Uscite: in Analisi › Entrate lo stesso blocco mostra le entrate mese per mese -->
+      <div class="bar andyr">
         <label class="ctl y"><span>Anno</span><select id="annoSel"></select></label>
       </div>
       <details class="anopts" id="andOpts"><summary>Opzioni <span class="optn" id="andOptN"></span></summary>
@@ -1204,6 +1217,7 @@ details[open].more > summary::before { transform: rotate(45deg); }
       </div>
 
       <div class="legend" id="legend" aria-label="Serie dei grafici: tocca per nascondere o mostrare"></div>
+      <div class="catchips" id="catChipsAnd" aria-label="Categorie: tocca per togliere o rimettere una categoria"></div>
 
       <div class="dash">
         <section class="card span2">
@@ -1239,6 +1253,7 @@ details[open].more > summary::before { transform: rotate(45deg); }
       <div class="tablewrap"><table id="tbl"></table></div>
       <p class="ovlegend" id="oddLegend" hidden><span><i class="o">120</i> diverso dal solito: oltre il 40% in più o in meno rispetto al valore tipico e allo stesso mese dell’anno prima</span><span><i class="x">–</i> manca un’entrata che di solito c’è</span><span>Solo per le entrate ricorrenti (stipendi, buoni, premi); tieni il dito o il mouse sulla cella per il dettaglio.</span></p>
       <p class="hint">Importi in euro, per l’anno scelto. Tocca una macro-categoria per vedere le categorie.</p>
+      </div>   <!-- /andCore -->
     </div>
 
     <div id="viewPatrimonio" hidden>
@@ -1477,7 +1492,17 @@ function el(tag, text, cls) {
   if (cls) e.className = cls;
   return e;
 }
-function say(node, text, kind) { node.textContent = text || ''; node.className = 'msg' + (kind ? ' ' + kind : ''); }
+/* «Caricamento…» non entra nella pagina (spostava i grafici per un attimo): compare in una pillola fissa in alto */
+const LOADING = new Map();
+function loadPill() {
+  let p = document.getElementById('loadPill'); if (!p) { p = el('div', 'Caricamento…', 'loadpill'); p.id = 'loadPill'; p.setAttribute('role', 'status'); p.setAttribute('aria-live', 'polite'); document.body.append(p); }
+  p.classList.toggle('on', LOADING.size > 0);
+}
+function say(node, text, kind) {
+  if (text === 'Caricamento…') { node.textContent = ''; node.className = 'msg'; clearTimeout(LOADING.get(node)); LOADING.set(node, setTimeout(() => { LOADING.delete(node); loadPill(); }, 8000)); loadPill(); return; }
+  if (LOADING.has(node)) { clearTimeout(LOADING.get(node)); LOADING.delete(node); loadPill(); }
+  node.textContent = text || ''; node.className = 'msg' + (kind ? ' ' + kind : '');
+}
 function fillSelect(sel, items, keepValue) {
   const old = sel.value;
   sel.replaceChildren(...items.map(i => { const o = el('option', i.nome); o.value = i.id; return o; }));
@@ -2041,7 +2066,16 @@ async function fetchAllEntrateAgg() {
   });
   return [...m.values()];
 }
-function setAndSide(side) {
+/* il blocco di Uscite si sposta dentro Analisi › Entrate (e torna a casa quando si apre Uscite) */
+function andCoreHome() { const c = $('andCore'), v = $('viewAndamento'); if (c && c.parentElement !== v) { v.append(c); c.classList.remove('embedded'); } }
+function embedAndCore(body) {
+  const c = $('andCore'); if (!c || !body.isConnected) return;
+  const sec = el('section', null, 'ansec'); sec.id = 'an-entrmm'; sec.append(el('h2', 'Entrate mese per mese', 'ansech'), c); c.classList.add('embedded');
+  body.closest('#anBody') ? $('anBody').append(sec) : body.append(sec);
+  const y = $('anAnno') && $('anAnno').value; if (y && [...$('annoSel').options].some(o => o.value === y)) $('annoSel').value = y;
+  if (S.side !== 'entrata') { S.side = 'uscita'; setAndSide('entrata', true); } else if (!S.ready) loadAndamento(); else renderSpese();
+}
+function setAndSide(side, keepScreen) {
   if (S.side === side) return;
   S.side = side; S.ready = false; S.catAll = true; S.cats = new Set(); S.hidden = new Set(); expanded.clear();
   $('andU').setAttribute('aria-pressed', side === 'uscita'); $('andE').setAttribute('aria-pressed', side === 'entrata');
@@ -2049,7 +2083,7 @@ function setAndSide(side) {
   $('inclEscT').textContent = E ? 'Includi anche le entrate fuori dai totali' : 'Includi anche le spese fuori dai totali';
   $('kTotL').textContent = E ? 'Totale entrate' : 'Totale spese';
   $('andEbar').hidden = !E;
-  AN.screen = E ? 'entr' : 'and'; if (!$('viewAndamento').hidden) drawAnNav();   // da qui si torna alla schermata Entrate
+  if (!keepScreen) { AN.screen = E ? 'entr' : 'and'; if (!$('viewAndamento').hidden) drawAnNav(); }
   loadAndamento();
 }
 $('andU').addEventListener('click', () => setAndSide('uscita'));
@@ -2116,8 +2150,9 @@ function navCenter(nav) {
   requestAnimationFrame(() => { const a = nav.querySelector('[aria-pressed="true"]'); if (a && nav.scrollWidth > nav.clientWidth) nav.scrollLeft = Math.max(0, a.offsetLeft - (nav.clientWidth - a.offsetWidth) / 2); upd(); });
 }
 function goAn(id, sec) {
+  if (id !== 'entr') andCoreHome();
   AN.screen = id; AN.sec = sec || null;
-  if (id === 'and') { if (S.side === 'entrata') setAndSide('uscita'); setView('and'); if (sec) setTimeout(() => anScrollSec(sec), 900); return; }
+  if (id === 'and') { andCoreHome(); if (S.side === 'entrata') setAndSide('uscita', true); setView('and'); if (sec) setTimeout(() => anScrollSec(sec), 900); return; }
   if ($('viewAnalisi').hidden) { setView('ana'); return; }
   drawAnNav(); renderAnalisi(true); pushRoute('ana'); if (sec) anScrollSec(sec);
 }
@@ -2180,7 +2215,7 @@ function setView(v, fromRoute) {
   if (!fromRoute) pushRoute(v);
   if (v !== 'cat') window.scrollTo(0, 0);
   showCloseBanner();
-  if (v === 'and') loadAndamento();
+  if (v === 'and') { andCoreHome(); if (S.side === 'entrata') setAndSide('uscita', true); else loadAndamento(); }
   if (v === 'pat') loadPatrimonio();
   if (v === 'bud') loadBudget();
   if (v === 'ana') loadAnalisi();
@@ -2325,7 +2360,7 @@ function renderSpese() {
   const ser = buildSeries(rows, S.macros.size > 1 ? 'macro' : 'cat');
   const yRows = rows.filter(r => r.anno === year);
   drawKpis(tot, present, year);
-  drawLegend(ser, rows, year);
+  drawLegend(ser, rows, year); drawCatChips(year);
   S.args24 = [rows, ser, present]; draw24(rows, ser, present);
   drawMoM(tot, present, year);
   drawYears(tot, present);
@@ -2348,7 +2383,13 @@ async function drawAndRitmo() {
   const y = $('annoSel').value; if ([...$('anAnno').options].some(o => o.value === y)) $('anAnno').value = y;
   $('anEsc').checked = $('inclEsc').checked;
   const C = anCtx(); C.inAnd = true;
+  /* le scelte fatte sopra (macro-categorie, categorie, serie nascoste) valgono anche per il ritmo */
+  const catM = id => (meta.cats.find(c => c.id === id) || {}).macro_id;
+  const keepCat = id => S.macros.has(catM(id)) && (S.catAll || S.cats.has(id)) && !S.hidden.has('m' + catM(id)) && !S.hidden.has('c' + id);
+  const filtered = !(S.catAll && S.hidden.size === 0 && meta.macros.filter(m => m.tipo === 'uscita').every(m => S.macros.has(m.id)));
+  if (filtered) { C.sp = C.sp.filter(r => keepCat(r.cat)); C.spM = sumBy(C.sp, r => r.k); C.spMc = sumBy(C.sp.filter(r => !r.capq), r => r.k); C.keepCat = keepCat; }
   const sec = el('section', null, 'ansec'); sec.id = 'an-ritmo'; sec.append(el('h2', 'Ritmo dell’anno', 'ansech'));
+  if (filtered) sec.append(el('p', 'Solo le categorie scelte sopra.', 'hint'));
   box.replaceChildren(sec); scrRitmo(sec, C); sec.querySelectorAll('p.hint').forEach(p => hintify(p)); sortableCards(box, 'ritmo');
   const dash = sec.querySelector(':scope > .dash'), extra = dash ? [...dash.children].filter(c => c.matches('section.card')).slice(1) : [];
   void extra;   // tutti i grafici del ritmo restano in vista
@@ -2372,8 +2413,26 @@ function drawKpis(tot, present, year) {
   $('kDelta').textContent = prev > 0 ? (last ? 'gen–' + MESI_BREVI[last - 1].toLowerCase() + ': ' : '') + 'quest’anno ' + pct.format(totC / prev - 1) : '';
   /* la risposta in una frase, prima dei numeri */
   const E = S.side === 'entrata', hi = idx.length ? idx.reduce((a, i) => months[i] > months[a] ? i : a, idx[0]) : null;
-  $('andAnswer').replaceChildren();
-  if (hi != null && idx.length > 1) $('andAnswer').append(...ansEl('Il mese ' + (E ? 'più ricco' : 'più caro') + ' del ' + year + ' è stato ' + MESI[hi].toLowerCase() + ':', eur0.format(months[hi])).childNodes);
+  void hi; $('andAnswer').replaceChildren();
+  if (prev > 0 && last) { const d = totC - prev, bad = E ? d < -0.5 : d > 0.5;   // confronto con lo stesso periodo dell’anno prima
+    $('andAnswer').append(...ansEl('Da gennaio a ' + MESI[last - 1].toLowerCase() + ' ' + (E ? 'sono entrati' : 'avete speso') + (Math.abs(d) < 0.5 ? ' come nel ' + (year - 1) + ':' : ' rispetto al ' + (year - 1) + ' (' + pct.format(totC / prev - 1) + '):'), Math.abs(d) < 0.5 ? eur0.format(totC) : sgn0.format(d), Math.abs(d) < 0.5 ? '' : bad ? 'neg' : 'pos').childNodes); }
+}
+/* come le macro-categorie, anche le categorie si scelgono con un tocco (tutte quelle delle macro-categorie in vista) */
+function drawCatChips(year) {
+  const box = $('catChipsAnd'); if (!box) return;
+  const incl = $('inclEsc').checked, base = S.all.filter(r => (!r.da_escludere || incl) && S.macros.has(r.macro_id) && r.anno >= year - 1);
+  const ids = [...new Set(base.map(r => r.categoria_id))], cats = ids.map(id => meta.cats.find(c => c.id === id)).filter(Boolean).sort((a, b) => (macroRank(a.macro_id) - macroRank(b.macro_id)) || byCatOrd(a, b));   // raggruppate per macro-categoria, come la riga sopra
+  if (cats.length < 2) { box.replaceChildren(); return; }
+  const on = id => S.catAll || S.cats.has(id);
+  const setC = n => { if (ids.every(i => n.has(i))) { S.catAll = true; S.cats = new Set(); } else { S.catAll = false; S.cats = n; } renderSpese(); };
+  const all = el('button', 'Tutte', 'chip small'); all.type = 'button'; all.setAttribute('aria-pressed', S.catAll); all.addEventListener('click', () => setC(new Set(ids)));
+  box.replaceChildren(el('span', 'Categorie', 'cclab'), all, ...cats.map(c => {
+    const m = meta.macros.find(x => x.id === c.macro_id) || {}, b = el('button', null, 'chip small'); b.type = 'button'; b.setAttribute('aria-pressed', String(on(c.id))); b.title = mt(m.nome || '');
+    const sw = el('i', null, 'mcb'); sw.style.setProperty('--mc', macroCol(m.nome || ''));
+    b.append(sw, document.createTextNode(c.nome));
+    b.addEventListener('click', () => { const n = S.catAll ? new Set(ids) : new Set(S.cats); if (S.catAll) { n.clear(); n.add(c.id); } else { n.has(c.id) ? n.delete(c.id) : n.add(c.id); } if (!n.size) { setC(new Set(ids)); return; } setC(n); });   // con tutte attive, il primo tocco isola la categoria
+    return b;
+  }));
 }
 function drawLegend(ser, rows, year) {
   const live = new Set(rows.filter(r => r.anno >= year - 1).map(ser.keyOf));
@@ -4110,6 +4169,7 @@ function renderAnalisi(toTop) {
   }
 }
 function drawAnalisi() {
+  andCoreHome();   // prima di ridisegnare, il blocco delle entrate mese per mese torna al sicuro (sennò si perderebbe)
   anW = innerWidth;
   drawAnNav();
   document.querySelector('#viewAnalisi .checks').hidden = AN.screen === 'inv';
@@ -4248,11 +4308,8 @@ function scrEntrate(body, C) {
   const enY = en.filter(r => r.anno === Y), E = sum(enY.map(r => r.imp));
   if (!en.length) return noData(body, 'Non ci sono entrate nel database.');
   const person = r => / ale$/i.test(r.catNome) ? 'Ale' : / clo$/i.test(r.catNome) ? 'Clo' : 'Comune';
-  queueMicrotask(() => {   // l’andamento mese per mese delle entrate (per categoria) resta raggiungibile da qui
-    const go = el('button', 'Entrate mese per mese →', 'link andego'); go.type = 'button';
-    go.addEventListener('click', () => { AN.screen = 'and'; setAndSide('entrata'); setView('and'); AN.screen = 'entr'; drawAnNav(); });
-    const k = body.querySelector(':scope > .kpis'); if (k) k.after(go); else body.prepend(go);
-  });
+  /* in fondo a Entrate, i grafici mese per mese (lo stesso blocco di Uscite, sulle entrate) */
+  queueMicrotask(() => embedAndCore(body));
   const stip = sum(enY.filter(r => /stipend/i.test(r.macroNome)).map(r => r.imp));
   const nM = Math.max(1, C.lastOf(Y)), prevE = sum(en.filter(r => r.anno === Y - 1 && r.mese <= nM).map(r => r.imp));
   if (prevE) { const dE = E - prevE; body.append(ansEl(Math.abs(dE / prevE) < 0.02 ? 'Entrate come l’anno prima, nello stesso periodo:' : 'Rispetto allo stesso periodo del ' + (Y - 1) + ' sono entrati', Math.abs(dE / prevE) < 0.02 ? '≈ ' + eur0.format(prevE) : sgn0.format(dE), dE < -0.5 ? 'neg' : 'pos')); }
@@ -4297,7 +4354,7 @@ function scrRitmo(body, C) {
   const cum = (y, M) => { let a = 0; const l = C.lastOf(y); return range(0, 12).map(m => m < l ? (a += gv(M, y * 12 + m)) : null); };
   const cs = yrs.map(y => cum(y, spM)), cY = cs[0];
   const bud = Array(12).fill(0);
-  AN.voci.filter(v => v.anno === Y && isUscCat(v.categoria_id)).forEach(v => { const ms = (v.mesi || []).map(Number), a = Number(v.importo); ms.forEach(m => { bud[m - 1] += v.modalita === 'totale' ? a / ms.length : a; }); });
+  AN.voci.filter(v => v.anno === Y && isUscCat(v.categoria_id) && (!C.keepCat || C.keepCat(v.categoria_id))).forEach(v => { const ms = (v.mesi || []).map(Number), a = Number(v.importo); ms.forEach(m => { bud[m - 1] += v.modalita === 'totale' ? a / ms.length : a; }); });
   const hasBud = sum(bud) > 0.5; let b = 0; const bCum = bud.map(x => (b += x));
   // confronto col budget sulla stessa base della scheda Budget: solo le categorie che hanno una voce di budget
   const budCats = new Set(AN.voci.filter(v => v.anno === Y && isUscCat(v.categoria_id)).map(v => v.categoria_id));
@@ -4307,13 +4364,13 @@ function scrRitmo(body, C) {
   const spentR = lastR ? cY[lastR - 1] : 0, avg = lastR ? spentR / lastR : 0, proj = withBud ? cY[11] : spentR + avg * (12 - lastR), spent = cY[last - 1];
   const projL = withBud || !lastR ? range(0, 12).map(() => null) : range(0, 12).map(m => m < lastR - 1 ? null : spentR + avg * (m - lastR + 1));
   const prevSame = yrs.length > 1 && lastR ? cs[1][lastR - 1] : null;
-  const FC = lastR >= 1 && lastR < 12 && !withBud ? yearForecast(Y) : null;
+  const FC = lastR >= 1 && lastR < 12 && !withBud && !C.keepCat ? yearForecast(Y) : null;   // con una selezione la previsione è quella del ritmo delle sole categorie scelte
   const fine = lastR >= 12 ? spentR : FC ? FC.tot : proj;
   if (FC) range(lastR - 1, 12).forEach(m => { projL[m] = spentR + (FC.tot - spentR) * (m - lastR + 1) / (12 - lastR); });
   body.append(anKpis([
     ['Speso, ' + (lastR ? anPer(lastR) : 'finora'), eur0.format(spentR), prevSame != null ? 'anno prima ' + eur0.format(prevSame) + ' (' + deltaPct(spentR, prevSame) + ')' : (lastR ? '' : 'ancora nessuna spesa registrata')],
     ['Media al mese', lastR ? eur0.format(avg) : eur0.format(cY[11] / 12), lastR ? (prevSame != null ? 'anno prima ' + eur0.format(prevSame / lastR) : '') : 'dal budget'],
-    [lastR >= 12 ? 'Totale dell’anno' : 'Previsione di fine anno', eur0.format(fine), lastR >= 12 ? 'anno chiuso' : FC ? 'come nella scheda Budget' : withBud ? (lastR ? 'reale fino a ' + MESI[lastR - 1].toLowerCase() + ', poi budget' : 'tutto dal budget') : 'media dei mesi chiusi × 12, senza le voci in calendario che il Budget conta'],
+    [lastR >= 12 ? 'Totale dell’anno' : 'Previsione di fine anno', eur0.format(fine), lastR >= 12 ? 'anno chiuso' : FC ? 'come nella scheda Budget' : C.keepCat && !withBud ? 'al ritmo dei mesi chiusi, solo le categorie scelte' : withBud ? (lastR ? 'reale fino a ' + MESI[lastR - 1].toLowerCase() + ', poi budget' : 'tutto dal budget') : 'media dei mesi chiusi × 12, senza le voci in calendario che il Budget conta'],
     ['Budget annuale', hasBud ? eur0.format(sum(bud)) : '–', hasBud && lastR ? 'categorie a budget: speso ' + eur0.format(cB[lastR - 1]) + ' su ' + eur0.format(bCum[lastR - 1]) + ' previsti finora (' + sgn0.format(cB[lastR - 1] - bCum[lastR - 1]) + ')' : hasBud ? 'budget dell’anno' : 'nessuna voce di budget', '']
   ].filter((_, i) => !C.inAnd || i >= 2)));
   const dash = el('div', null, 'dash'); body.append(dash);
@@ -4960,12 +5017,7 @@ function scrCassa(body, C) {
   const c3 = anCard(dash, 'Voci concentrate (1–3 mesi)', { sub: 'Sono quelle che creano i picchi: valuta se anticiparle, dividerle o accantonare prima.' });
   if (spot.length) plainTable(c3.body, ['Voce', 'Mesi', 'Importo'], spot.slice(0, 15).map(x => [{ t: x.name, cls: 'wrap' }, x.mesi.map(m => MESI_BREVI[m - 1]).join(', '), num0.format(x.tot)]), { cls: 'list' });
   else noData(c3.body, 'Nessuna voce spot nel budget.');
-  const c4 = anCard(dash, 'Mese per mese', { span: true });
-  plainTable(c4.body, ['Mese', 'Entrate', 'Budget', 'Differenza', 'Liquidità', 'Voci principali'], range(0, 12).map(m => [MESI[m] + (m < last ? '' : '*'), num0.format(exp[m]), num0.format(bud[m]),
-    { t: sgnN(exp[m] - bud[m]), cls: exp[m] - bud[m] < -0.5 ? 'up' : '' }, { t: cum[m] == null ? '–' : num0.format(cum[m]) + (real[m] != null ? '' : ' (p)'), cls: cum[m] < 0 ? 'up' : '' },
-    { t: vm[m].sort((p, q) => q.v - p.v).slice(0, 3).map(x => x.name + ' ' + num0.format(x.v)).join(' · '), cls: 'wrap' }]), { cls: 'list' });
-  c4.main.append(el('p', '* entrate attese, stimate con il metodo scelto sopra. (p) = liquidità prevista; senza (p) è il saldo reale.', 'hint'));
-
+  /* la tabella «Mese per mese» non c’è più: i grafici sopra e sotto dicono le stesse cose */
   riconcilia(dash, C);
 }
 /* confronto tra saldi reali e movimenti registrati, con la quadratura di fine anno: non dipende dal budget */
@@ -5092,10 +5144,15 @@ function scrQuadratura(dash, C, X) {
 
 /* Investimenti: rendimento storico e simulazione fino al 2070 */
 AN.inv = { sel: null, p: null };
+const INV_TAX_RE = /capital\s*gain|plusvalen|tass[ae]\s+(sull[’']\s*)?investiment/i;
 function invHistory(sel) {
   const M = AN.pat, conti = M.conti.filter(c => sel.has(c.id)), V = k => sum(conti.map(c => c.vals.get(k) || 0));
   const flow = new Map();
   AN.tr.forEach(r => { const i = sel.has(r.a), o = sel.has(r.da); if (i === o) return; flow.set(r.k, (flow.get(r.k) || 0) + (i ? r.imp : -r.imp)); });
+  /* tasse sul guadagno: a gennaio la banca le preleva dall’investimento e voi le rimettete con un bonifico registrato come spesa
+     («capital gain», «plusvalenza»). Quel bonifico è denaro versato nell’investimento: lo conto come versamento, così il rendimento è al netto delle tasse */
+  INV_TAX_RE.lastHits = [];
+  AN.spReal.forEach(r => { if (INV_TAX_RE.test(r.nota)) { flow.set(r.k, (flow.get(r.k) || 0) + r.imp); INV_TAX_RE.lastHits.push(r); } });
   const start = M.months.find(k => V(k) > 0.5); if (start == null) return null;
   const ks = M.months.filter(k => k >= start);
   let base = V(start), growth = 1;
@@ -5133,7 +5190,8 @@ function scrInvestimenti(body, C) {
     ['Versamento medio', eur0.format(c12), 'al mese, ultimi 12 mesi']
   ]));
   const dash = el('div', null, 'dash'); body.append(dash);
-  const c1 = anCard(dash, 'Valore e capitale versato', { span: true, readout: true, note: 'Versamenti = trasferimenti registrati verso i conti scelti (meno quelli in uscita). Se alcuni versamenti non sono registrati, il guadagno risulta più alto del vero.' });
+  const taxN = (INV_TAX_RE.lastHits || []).length, taxT = sum((INV_TAX_RE.lastHits || []).map(r => r.imp));
+  const c1 = anCard(dash, 'Valore e capitale versato', { span: true, readout: true, note: (taxN ? 'Le tasse sul guadagno rimesse con un bonifico (' + taxN + (taxN === 1 ? ' spesa' : ' spese') + ' con nota «capital gain» o «plusvalenza», ' + eur0.format(taxT) + ') contano come versamenti: il rendimento è al netto delle tasse. ' : '') + 'Versamenti = trasferimenti registrati verso i conti scelti (meno quelli in uscita). Se alcuni versamenti non sono registrati, il guadagno risulta più alto del vero.' });
   c1.hdr.append(anLegend([{ name: 'Valore', sw: 'sw0', line: true }, { name: 'Capitale versato', sw: 'sw2', line: true }]));
   linesChart(c1.body, { labels: H.rows.map((r, i) => r.k % 12 === 0 || i === 0 ? MESI_BREVI[r.k % 12] + ' ' + String(Math.floor(r.k / 12)).slice(2) : ''), out: c1.out,
     series: [{ cls: 'ln0', vals: H.rows.map(r => r.v), mk: H.rows.length < 40 ? 'mk0' : null }, { cls: 'ln2', vals: H.rows.map(r => r.base) }],
@@ -5254,7 +5312,11 @@ function applyStaticOrders() {
 }
 applyStaticOrders();
 /* Anno e Opzioni sulla stessa riga: meno spazio prima dei contenuti (aperte, le opzioni vanno a capo sotto) */
-[['anOpts', 'anAnno'], ['andOpts', 'annoSel']].forEach(([d, sel]) => { const bar = $(sel) && $(sel).closest('.bar'); if (bar && $(d)) { bar.append($(d)); bar.classList.add('yrbar'); } });
+[['anOpts', 'anAnno'], ['andOpts', 'annoSel']].forEach(([d, sel]) => { const bar = $(sel) && $(sel).closest('.bar'); if (bar && $(d)) { bar.append($(d)); bar.classList.add('yrbar');
+  /* le opzioni si aprono in un pannello sopra la pagina (a destra su computer): i grafici sotto non si spostano */
+  const det = $(d), pop = el('div', null, 'optpop'); pop.append(...[...det.children].filter(c => c.tagName !== 'SUMMARY')); det.append(pop);
+  document.addEventListener('pointerdown', e => { if (det.open && !det.contains(e.target) && !document.documentElement.dataset.test) det.open = false; });   // si chiude toccando fuori
+  det.addEventListener('keydown', e => { if (e.key === 'Escape' && det.open) { det.open = false; det.querySelector('summary').focus(); } }); } });
 $('bkDue').addEventListener('click', () => { SET.sec = 'backup'; setView('cat'); });
 if (window.matchMedia && matchMedia('(min-width: 48rem)').matches) $('mvFilt').open = true;
 ['mvAnno', 'mvMese', 'mvConto', 'mvEsc'].forEach(id => $(id).addEventListener('change', () => { MV.shown = 100; renderMv(); }));
