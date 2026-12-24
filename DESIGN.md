@@ -6,13 +6,13 @@ Il riferimento è il quaderno dei conti di casa: carta calda, inchiostro bruno, 
 ## Colori (token in :root)
 | Token | Chiaro | Scuro | Uso |
 |---|---|---|---|
-| --bg | #f3eee4 | #1c1a17 | carta |
-| --surface | #fffcf5 | #25221e | card, tabelle, campi |
-| --ink | #2b2620 | #efe8dc | testo |
-| --muted | #6a6055 | #b1a696 | testo secondario (≥4,5:1) |
-| --line | #e2d9c9 | #3a352e | bordi |
+| --bg | #f5f3ee | #181919 | carta chiara, poco seppia |
+| --surface | #fffefb | #222423 | card, tabelle, campi |
+| --ink | #26241f | #eeede9 | testo |
+| --muted | #66615a | #a9a8a2 | testo secondario (≥4,5:1) |
+| --line | #e3ded4 | #353735 | bordi |
 | --accent | #3d6b55 | #93c3a6 | azioni, scheda attiva |
-| --ok / --danger | #2d6a3e / #a8392b | #8fd0a2 / #f0907f | sempre insieme a un segno (+, −, ✓) o a una parola |
+| --ok / --danger | #2d6a3e / #a8392b | #8fd0a2 / #f0907f | valori positivi e negativi rilevanti (scelta del proprietario), sempre col segno |
 | --c8…--c11 | verde, blu, viola, grigio caldo | versioni chiare | gradi di liquidità: liquidi, a breve, investimenti, vincolati |
 
 I colori delle macro-categorie vengono dal database e non si toccano.
