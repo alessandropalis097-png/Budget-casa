@@ -894,6 +894,8 @@ body.nosel { -webkit-user-select: none; user-select: none; }
 @media (prefers-reduced-motion: reduce) { .loadpill { transition: none; } }
 .catchips { display: flex; flex-wrap: wrap; gap: 0.3rem 0.4rem; align-items: center; margin: 0.25rem 0 1rem; }
 .catchips:empty { display: none; }
+.catchips .cctog { font-size: 0.875rem; font-weight: 600; color: var(--accent); text-decoration: none; min-height: 2.25rem; padding: 0 0.4rem 0 0; }
+.catchips .cctog::after { content: " ▸"; } .catchips .cctog[aria-expanded="true"]::after { content: " ▾"; }
 .catchips .cclab { font-size: 0.8125rem; color: var(--muted); margin-right: 0.2rem; }
 .catchips .chip.small { min-height: 2.25rem; padding: 0 0.6rem; font-size: 0.8125rem; }
 @media (pointer: coarse) { .catchips .chip.small { min-height: 2.75rem; } }
@@ -1216,8 +1218,10 @@ details[open].more > summary::before { transform: rotate(45deg); }
         <div><span>Stesso periodo anno prima</span><strong id="kPrev">–</strong><small id="kDelta"></small></div>
       </div>
 
+      <div id="andSel">   <!-- la scelta di macro-categorie e categorie: vale per tutta la schermata (in Entrate sta in cima) -->
       <div class="legend" id="legend" aria-label="Serie dei grafici: tocca per nascondere o mostrare"></div>
       <div class="catchips" id="catChipsAnd" aria-label="Categorie: tocca per togliere o rimettere una categoria"></div>
+      </div>
 
       <div class="dash">
         <section class="card span2">
@@ -2067,11 +2071,15 @@ async function fetchAllEntrateAgg() {
   return [...m.values()];
 }
 /* il blocco di Uscite si sposta dentro Analisi › Entrate (e torna a casa quando si apre Uscite) */
-function andCoreHome() { const c = $('andCore'), v = $('viewAndamento'); if (c && c.parentElement !== v) { v.append(c); c.classList.remove('embedded'); } }
+/* una scelta di macro-categorie o categorie vale per tutta la schermata: in Entrate si ridisegna tutto */
+function selChanged() { if ($('andCore').classList.contains('embedded')) renderAnalisi(); else renderSpese(); }
+function andCoreHome() {
+  const sl = $('andSel'), core = $('andCore'); if (sl && core && sl.parentElement !== core) core.querySelector('.kpis') ? core.querySelector('.kpis').after(sl) : core.prepend(sl); const c = $('andCore'), v = $('viewAndamento'); if (c && c.parentElement !== v) { v.append(c); c.classList.remove('embedded'); } }
 function embedAndCore(body) {
   const c = $('andCore'); if (!c || !body.isConnected) return;
   const sec = el('section', null, 'ansec'); sec.id = 'an-entrmm'; sec.append(el('h2', 'Entrate mese per mese', 'ansech'), c); c.classList.add('embedded');
   body.closest('#anBody') ? $('anBody').append(sec) : body.append(sec);
+  { const sl = $('andSel'), top = $('anBody').querySelector(':scope > section.ansec'); if (sl && top) { const ref = top.querySelector(':scope > .answer') || top.querySelector(':scope > .kpis'); ref ? ref.after(sl) : top.prepend(sl); } }   // la scelta sta in cima a Entrate, prima dei numeri
   const y = $('anAnno') && $('anAnno').value; if (y && [...$('annoSel').options].some(o => o.value === y)) $('annoSel').value = y;
   if (S.side !== 'entrata') { S.side = 'uscita'; setAndSide('entrata', true); } else if (!S.ready) loadAndamento(); else renderSpese();
 }
@@ -2424,9 +2432,14 @@ function drawCatChips(year) {
   const ids = [...new Set(base.map(r => r.categoria_id))], cats = ids.map(id => meta.cats.find(c => c.id === id)).filter(Boolean).sort((a, b) => (macroRank(a.macro_id) - macroRank(b.macro_id)) || byCatOrd(a, b));   // raggruppate per macro-categoria, come la riga sopra
   if (cats.length < 2) { box.replaceChildren(); return; }
   const on = id => S.catAll || S.cats.has(id);
-  const setC = n => { if (ids.every(i => n.has(i))) { S.catAll = true; S.cats = new Set(); } else { S.catAll = false; S.cats = n; } renderSpese(); };
+  const setC = n => { if (ids.every(i => n.has(i))) { S.catAll = true; S.cats = new Set(); } else { S.catAll = false; S.cats = n; } selChanged(); };
   const all = el('button', 'Tutte', 'chip small'); all.type = 'button'; all.setAttribute('aria-pressed', S.catAll); all.addEventListener('click', () => setC(new Set(ids)));
-  box.replaceChildren(el('span', 'Categorie', 'cclab'), all, ...cats.map(c => {
+  /* di norma solo le macro-categorie; le categorie si aprono per scegliere più nel dettaglio (aperte da sole se c’è una scelta attiva) */
+  if (S.catOpen == null) S.catOpen = false;
+  const open = S.catOpen || !S.catAll, tg = el('button', (open ? 'Nascondi le categorie' : 'Scegli le categorie') + (S.catAll ? '' : ' (' + S.cats.size + ' di ' + ids.length + ')'), 'link cctog'); tg.type = 'button';
+  tg.setAttribute('aria-expanded', open); tg.addEventListener('click', () => { S.catOpen = !open; if (!S.catOpen && !S.catAll) { S.catAll = true; S.cats = new Set(); selChanged(); return; } drawCatChips(year); });
+  if (!open) { box.replaceChildren(tg); return; }
+  box.replaceChildren(tg, all, ...cats.map(c => {
     const m = meta.macros.find(x => x.id === c.macro_id) || {}, b = el('button', null, 'chip small'); b.type = 'button'; b.setAttribute('aria-pressed', String(on(c.id))); b.title = mt(m.nome || '');
     const sw = el('i', null, 'mcb'); sw.style.setProperty('--mc', macroCol(m.nome || ''));
     b.append(sw, document.createTextNode(c.nome));
@@ -2441,7 +2454,7 @@ function drawLegend(ser, rows, year) {
     const b = el('button', null, 'chip'); b.type = 'button'; b.setAttribute('aria-pressed', !S.hidden.has(s.key));
     const sw = el('i', null, 'mcb'); sw.style.setProperty('--mc', s.col);
     b.append(sw, document.createTextNode(mt(s.name)));
-    b.addEventListener('click', () => { S.hidden.has(s.key) ? S.hidden.delete(s.key) : S.hidden.add(s.key); renderSpese(); });
+    b.addEventListener('click', () => { S.hidden.has(s.key) ? S.hidden.delete(s.key) : S.hidden.add(s.key); selChanged(); });
     return b;
   }));
 }
@@ -4178,6 +4191,10 @@ function drawAnalisi() {
   if (!AN.spReal || !AN.spReal.length) return;
   anYears();
   const C = anCtx();
+  if (AN.screen === 'entr' && S.side === 'entrata' && S.ready) {   // la scelta di macro-categorie e categorie fatta in cima vale per tutta la schermata
+    const allM = meta.macros.filter(m => m.tipo === 'entrata').every(m => S.macros.has(m.id));
+    if (!(S.catAll && S.hidden.size === 0 && allM)) { const keep = r => S.macros.has(r.macro) && (S.catAll || S.cats.has(r.cat)) && !S.hidden.has('m' + r.macro) && !S.hidden.has('c' + r.cat); C.en = C.en.filter(keep); C.enM = sumBy(C.en, r => r.k); C.selE = true; }
+  }
   const vY = [...C.virt].filter(k => k >= C.Y * 12 - 23 && k <= C.Y * 12 + 11).sort((a, b) => a - b);
   if (vY.length && AN.screen !== 'inv') body.append(el('p', 'Da ' + MESI[vY[0] % 12].toLowerCase() + ' ' + Math.floor(vY[0] / 12) + ' i numeri sono quelli del budget (previsione), perché non ci sono ancora dati registrati: nei grafici mese per mese sono in trasparenza.', 'hint anvirt'));
   const parts = { risp: [['risp', scrRisparmio], ['check', scrCheckup]], entr: [['entr', scrEntrate], ['cassa', scrCassa]], inv: [['inv', scrInvestimenti]], flussi: [['flussi', scrFlussi]],
