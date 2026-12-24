@@ -38,7 +38,7 @@ Funziona se registrare una spesa richiede pochi secondi, se chiudere il mese è 
   - nessuna categoria preselezionata;
   - nessuna funzione di movimenti ricorrenti;
   - Analisi su 6 schermate;
-  - i grafici secondari si nascondono sotto «Altri grafici», non si eliminano;
+  - tutti i grafici e i numeri restano in vista, senza menu che li nascondano; sezioni, grafici e schede si riordinano tenendoli premuti, e l'ordine vale su tutti i dispositivi (tabella preferenze);
   - una riga sbagliata blocca il salvataggio dell'intero mese.
 - Termini dell'app: macro-categoria, categoria, voce del budget, saldi, chiusura del mese, gradi di liquidità (liquidi, a breve, investimenti, vincolati).
 

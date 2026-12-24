@@ -693,7 +693,8 @@ header .hdact { display: flex; align-items: center; gap: 0.75rem; }
 .bar .ctl { display: flex; flex-direction: column; gap: 0.3rem; margin: 0; font-size: 0.8125rem; color: var(--muted); line-height: 1.2; }
 .bar .ctl > select, .bar .ctl > input, .bar .ctl > details { width: 100%; }
 .bar .ctl > select, .bar .ctl > input { min-height: 2.75rem; color: var(--ink); font-size: 1rem; background: var(--surface); }
-.bar .ctl.y { flex: 0 0 6.75rem; }
+.bar .ctl.y { flex: 0 0 6.75rem; min-width: 0; }
+.ctl.y select { width: 100%; }   /* il menu dell’anno non è mai più largo della sua colonna (iPhone) */
 .bar .ctl.m { flex: 0 0 11rem; }
 .bar .ctl.w { flex: 1 1 10.5rem; max-width: 16rem; }
 .bar .ctl.g { flex: 1 1 12rem; max-width: 24rem; }
@@ -865,17 +866,22 @@ summary .num.sub, .bm .sub { color: color-mix(in srgb, var(--ink) 78%, var(--mut
 .ax-text, .vlab, .sankey text, .sankey text.sub { font-size: 12px; }
 @media (max-width: 47.99rem) {
   /* telefono: Uscite/Entrate e Anno sulla stessa riga, meno controlli prima dei numeri */
-  .buhead { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 0.6rem; row-gap: 0.75rem; align-items: center; margin-bottom: 0.9rem; }
+  .buhead { display: grid; grid-template-columns: minmax(0, 1fr) 6.75rem; column-gap: 0.6rem; row-gap: 0.75rem; align-items: center; margin-bottom: 0.9rem; }
   .buhead > .bumode { margin: 0; }
   .buhead > .bumode { grid-column: 1 / -1; }
   .buhead > .seg.switch { margin: 0; }
-  .buhead > .bar { margin: 0; }
+  .buhead > .bar { margin: 0; min-width: 0; width: 100%; }
+  .buhead > .bar .ctl.y, .buhead > .bar .ctl.y select { width: 100% !important; min-width: 0 !important; }   /* larghezza fissa: su iPhone il menu non può più uscire dallo schermo */
+  .buhead > .seg.switch button { min-width: 0; padding-left: 0.4rem; padding-right: 0.4rem; }
   .buhead > .bar .ctl.y > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .buhead > .bar .end:empty, .buhead > .bar .end:has(> [hidden]:only-child) { display: none; }
 }
 .kpdisp.flash { animation: kpflash 0.9s ease-out; }
 .inlmod { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.6rem; margin-top: 0.6rem; font-size: 0.875rem; color: var(--muted); }
 .inlmod select { min-height: 2.75rem; font-size: 1rem; }
+section.card.dragging, section.ansec.dragging { position: relative; z-index: 5; box-shadow: 0 0.8rem 1.6rem -0.6rem color-mix(in srgb, var(--ink) 40%, transparent); outline: 2px solid color-mix(in srgb, var(--accent) 55%, transparent); outline-offset: 2px; border-radius: 0.75rem; }
+section.card h3, h2.ansech { -webkit-touch-callout: none; }
+.sorting section.card h3, .sorting h2.ansech { cursor: grabbing; }
 .tabchip.dragging { position: relative; z-index: 2; background: var(--surface) !important; box-shadow: 0 0.4rem 1rem -0.3rem color-mix(in srgb, var(--ink) 35%, transparent) !important; border-radius: 0.5rem; transform: scale(1.04); color: var(--accent) !important; }
 .sorting { cursor: grabbing; }
 #anNav .tabchip, #setNav .tabchip, #insNav button, .bumode button { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
@@ -1214,7 +1220,7 @@ details[open].more > summary::before { transform: rotate(45deg); }
           <div><svg class="fluid" id="cYearTot" viewBox="0 0 360 170" role="img" aria-label="Totale delle spese per anno"></svg></div>
         </section>
       </div>
-      <details class="altri" id="andAltri"><summary>Altri grafici (2)</summary>
+      <div class="morecards" id="andAltri">
       <div class="dash">
         <section class="card st">
           <div><h3 id="donutTitle">Composizione</h3></div>
@@ -1226,7 +1232,7 @@ details[open].more > summary::before { transform: rotate(45deg); }
           <p class="hint">La media conta solo i mesi chiusi, cioè con i saldi. L’anno con asterisco non è completo: la media è sui suoi mesi chiusi, il totale comprende anche quanto è già registrato nei mesi aperti.</p></div>
         </section>
       </div>
-      </details>
+      </div>
 
       <div id="andRitmo"></div>
       <h2>Dettaglio per macro-categoria e categoria</h2>
@@ -1260,14 +1266,14 @@ details[open].more > summary::before { transform: rotate(45deg); }
           <div><div class="donutwrap"><svg id="cPatDonut" viewBox="0 0 200 200" role="img" aria-label="Composizione del patrimonio per conto"></svg><ul class="dlist" id="patList"></ul></div></div>
         </section>
       </div>
-      <details class="altri" id="patAltri"><summary>Altri grafici (1)</summary>
+      <div class="morecards" id="patAltri">
       <div class="dash">
         <section class="card st span2">
           <div><h3>Dal patrimonio ai conti</h3></div>
           <div id="sankeyBox"><svg class="sankey" id="cSankey" role="img" aria-label="Flusso dal patrimonio ai gradi di liquidità e ai conti"></svg></div>
         </section>
       </div>
-      </details>
+      </div>
       <h2>Saldi per conto, ultimi 12 mesi</h2>
       <div class="tablewrap"><table id="patTbl"></table></div>
       <details class="cdsec" id="cdSec"><summary><span>Casa e debiti</span><small id="cdSum"></small></summary><div id="cdBody"></div></details>
@@ -1486,7 +1492,7 @@ async function showState(session) {
   if (session) {
     try {
       if (!metaLoaded) await loadMeta();
-      flushOutbox(); refreshCloseBanner();
+      flushOutbox(); refreshCloseBanner(); loadPrefs();
       await loadList();
       const rv = routeFromHash(); if (rv && rv !== 'ins') setView(rv, true);
     } catch (err) {
@@ -2343,9 +2349,9 @@ async function drawAndRitmo() {
   $('anEsc').checked = $('inclEsc').checked;
   const C = anCtx(); C.inAnd = true;
   const sec = el('section', null, 'ansec'); sec.id = 'an-ritmo'; sec.append(el('h2', 'Ritmo dell’anno', 'ansech'));
-  box.replaceChildren(sec); scrRitmo(sec, C); sec.querySelectorAll('p.hint').forEach(p => hintify(p));
+  box.replaceChildren(sec); scrRitmo(sec, C); sec.querySelectorAll('p.hint').forEach(p => hintify(p)); sortableCards(box, 'ritmo');
   const dash = sec.querySelector(':scope > .dash'), extra = dash ? [...dash.children].filter(c => c.matches('section.card')).slice(1) : [];
-  if (extra.length) { const d = el('details', null, 'altri'), inner = el('div', null, 'dash'); d.append(el('summary', 'Altri grafici (' + extra.length + ')'), inner); inner.append(...extra); dash.after(d); if (document.documentElement.dataset.test) d.open = true; }
+  void extra;   // tutti i grafici del ritmo restano in vista
 }
 
 function drawKpis(tot, present, year) {
@@ -3600,46 +3606,86 @@ const AN = { sp: [], en: [], tr: [], saldi: [], voci: [], conti: [], years: [], 
 const AN_SCREENS = [['risp', 'Risparmio'], ['and', 'Uscite'], ['entr', 'Entrate'], ['flussi', 'Flussi'], ['inv', 'Investimenti'], ['dett', 'Dettaglio spese']];
 /* ordine delle schede scelto da chi usa l’app (tenendo premuta una scheda e trascinandola); si ricorda su questo dispositivo */
 function savedOrder(key, ids) { try { const o = JSON.parse(localStorage.getItem('budget_casa_ord_' + key) || '[]'); if (Array.isArray(o)) { const keep = o.filter(x => ids.includes(x)); return [...keep, ...ids.filter(x => !keep.includes(x))]; } } catch (_) {} return ids.slice(); }
-function saveOrder(key, ids) { try { localStorage.setItem('budget_casa_ord_' + key, JSON.stringify(ids)); } catch (_) {} }
+function saveOrder(key, ids) {
+  try { localStorage.setItem('budget_casa_ord_' + key, JSON.stringify(ids)); } catch (_) {}
+  if (typeof db !== 'undefined' && PREFS_OK !== false) db.from('preferenze').upsert({ chiave: key, valore: ids, aggiornato: new Date().toISOString() }).then(r => { if (r && r.error) PREFS_OK = false; }, () => {});   // uguale su tutti i dispositivi
+}
+let PREFS_OK = null;
+/* all’avvio: le preferenze salvate sul database prevalgono su quelle del dispositivo */
+async function loadPrefs() {
+  try {
+    const r = await db.from('preferenze').select('chiave,valore');
+    if (r.error) { PREFS_OK = false; return; } PREFS_OK = true;
+    (r.data || []).forEach(x => { if (Array.isArray(x.valore)) try { localStorage.setItem('budget_casa_ord_' + x.chiave, JSON.stringify(x.valore)); } catch (_) {} });
+    applyStaticOrders();
+    if (typeof drawAnNav === 'function' && !$('anHead').hidden) drawAnNav();
+    if (!$('viewCategorie').hidden && typeof renderSetNav === 'function') renderSetNav();
+  } catch (_) { PREFS_OK = false; }
+}
 const anScreens = () => { const o = savedOrder('an', AN_SCREENS.map(x => x[0])); return o.map(id => AN_SCREENS.find(x => x[0] === id)); };
-/* tieni premuto (dito o mouse) e trascina: la scheda si sposta fra le altre; anche Alt + frecce da tastiera */
-function makeSortable(nav, key, idOf, onDone) {
+/* tieni premuto (dito o mouse) e trascina: schede, sezioni e grafici si spostano fra gli altri; anche Alt + frecce da tastiera.
+   opt.handle: dove si tiene premuto (es. il titolo di un grafico); opt.grid: elementi su più righe */
+function makeSortable(nav, key, idOf, onDone, opt = {}) {
   if (!nav || nav.dataset.sortable) return; nav.dataset.sortable = '1';
   let drag = null, timer = null, start = null, justDragged = 0;
   const items = () => [...nav.children].filter(c => idOf(c));
+  const itemOf = t => { const it = [...nav.children].find(c => c.contains(t)); if (!it || !idOf(it)) return null; if (opt.handle && !(t.closest(opt.handle) && it.contains(t.closest(opt.handle)))) return null; if (!opt.handle && !t.closest('button')) return null; return it; };
   const finish = commit => {
     clearTimeout(timer); timer = null;
     if (!drag) return;
     drag.el.classList.remove('dragging'); nav.classList.remove('sorting'); document.body.classList.remove('nosel');
-    if (commit) { saveOrder(key, items().map(idOf)); justDragged = Date.now(); onDone && onDone(); toast('Ordine delle schede salvato su questo dispositivo.'); }
+    if (commit && drag.moved) { saveOrder(key, items().map(idOf)); onDone && onDone(); toast(opt.msg || 'Ordine salvato: vale su tutti i dispositivi.'); }
+    if (commit) justDragged = Date.now();
     drag = null;
   };
   nav.addEventListener('pointerdown', e => {
-    const it = e.target.closest('button'); if (!it || !nav.contains(it) || !idOf(it) || e.button > 0) return;
+    if (e.button > 0) return; const it = itemOf(e.target); if (!it) return;
     start = { x: e.clientX, y: e.clientY, id: e.pointerId };
     clearTimeout(timer);
-    timer = setTimeout(() => { drag = { el: it }; it.classList.add('dragging'); nav.classList.add('sorting'); document.body.classList.add('nosel'); try { it.setPointerCapture(start.id); } catch (_) {} if (navigator.vibrate) try { navigator.vibrate(12); } catch (_) {} }, 420);
+    timer = setTimeout(() => { drag = { el: it, moved: false }; it.classList.add('dragging'); nav.classList.add('sorting'); document.body.classList.add('nosel'); try { nav.setPointerCapture(start.id); } catch (_) {} if (navigator.vibrate) try { navigator.vibrate(12); } catch (_) {} }, 450);
   });
   nav.addEventListener('pointermove', e => {
     if (!drag) { if (timer && start && Math.hypot(e.clientX - start.x, e.clientY - start.y) > 8) { clearTimeout(timer); timer = null; } return; }
     e.preventDefault();
-    const sibs = items().filter(c => c !== drag.el);
-    const after = sibs.find(c => { const r = c.getBoundingClientRect(); return e.clientX < r.left + r.width / 2; });
-    if (after) { if (drag.el.nextElementSibling !== after) nav.insertBefore(drag.el, after); } else if (nav.lastElementChild !== drag.el) nav.append(drag.el);
-    const nr = nav.getBoundingClientRect(); if (e.clientX > nr.right - 24) nav.scrollLeft += 8; else if (e.clientX < nr.left + 24) nav.scrollLeft -= 8;   // la barra scorre mentre trascini
+    const sibs = items().filter(c => c !== drag.el); let ref = null;
+    if (opt.grid) {
+      const hit = sibs.find(c => { const r = c.getBoundingClientRect(); return e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom; });
+      if (hit) { const r = hit.getBoundingClientRect(), wide = r.width > nav.clientWidth * 0.75, before = wide ? e.clientY < r.top + r.height / 2 : e.clientX < r.left + r.width / 2; ref = before ? hit : hit.nextElementSibling; if (ref === drag.el) ref = drag.el.nextElementSibling; if ((before ? hit.previousElementSibling : hit.nextElementSibling) === drag.el) ref = undefined; }
+      else ref = undefined;
+      if (ref !== undefined) { nav.insertBefore(drag.el, ref); drag.moved = true; }
+      if (e.clientY > innerHeight - 60) scrollBy(0, 12); else if (e.clientY < 60) scrollBy(0, -12);   // la pagina scorre mentre trascini vicino ai bordi
+    } else {
+      const after = sibs.find(c => { const r = c.getBoundingClientRect(); return e.clientX < r.left + r.width / 2; });
+      if (after) { if (drag.el.nextElementSibling !== after) { nav.insertBefore(drag.el, after); drag.moved = true; } } else if (nav.lastElementChild !== drag.el) { nav.append(drag.el); drag.moved = true; }
+      const nr = nav.getBoundingClientRect(); if (e.clientX > nr.right - 24) nav.scrollLeft += 8; else if (e.clientX < nr.left + 24) nav.scrollLeft -= 8;
+    }
   });
-  nav.addEventListener('touchmove', e => { if (drag) e.preventDefault(); }, { passive: false });   // su iPhone, mentre trascini la pagina non scorre
+  nav.addEventListener('touchmove', e => { if (drag) e.preventDefault(); }, { passive: false });   // su iPhone, mentre trascini la pagina non scorre da sola
   ['pointerup', 'pointercancel'].forEach(t => nav.addEventListener(t, () => finish(t === 'pointerup')));
-  nav.addEventListener('click', e => { if (Date.now() - justDragged < 350) { e.stopPropagation(); e.preventDefault(); } }, true);   // lasciando la scheda non si apre
-  nav.addEventListener('contextmenu', e => { if (e.target.closest('button')) e.preventDefault(); });
+  nav.addEventListener('click', e => { if (Date.now() - justDragged < 350) { e.stopPropagation(); e.preventDefault(); } }, true);   // lasciando la presa non si apre niente
+  nav.addEventListener('contextmenu', e => { if (itemOf(e.target)) e.preventDefault(); });
   nav.addEventListener('keydown', e => {
-    if (!e.altKey || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return;
-    const it = e.target.closest('button'); if (!it || !idOf(it)) return; e.preventDefault();
-    if (e.key === 'ArrowLeft' && it.previousElementSibling) nav.insertBefore(it, it.previousElementSibling); else if (e.key === 'ArrowRight' && it.nextElementSibling) nav.insertBefore(it.nextElementSibling, it);
-    it.focus(); saveOrder(key, items().map(idOf)); onDone && onDone();
+    if (!e.altKey || !['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) return;
+    const it = itemOf(e.target) || [...nav.children].find(c => c.contains(e.target)); if (!it || !idOf(it)) return; e.preventDefault();
+    const back = e.key === 'ArrowLeft' || e.key === 'ArrowUp';
+    if (back && it.previousElementSibling) nav.insertBefore(it, it.previousElementSibling); else if (!back && it.nextElementSibling) nav.insertBefore(it.nextElementSibling, it);
+    (e.target.focus ? e.target : it).focus(); saveOrder(key, items().map(idOf)); onDone && onDone();
   });
 }
-/* sezioni dentro le schermate: [id, nome, schermata] (le vecchie schermate, ora raccolte) */
+/* ordine salvato applicato a un contenitore; gli elementi nuovi restano in coda nel loro ordine */
+function applyOrder(box, key, idOf) {
+  if (!box) return; const kids = [...box.children].filter(c => idOf(c)); if (kids.length < 2) return;
+  const ord = savedOrder(key, kids.map(idOf)); ord.forEach(id => { const c = kids.find(k => idOf(k) === id); if (c) box.append(c); });
+  [...box.children].filter(c => !idOf(c)).forEach(c => box.append(c));
+}
+const cardId = c => { const h = c.matches && c.matches('section.card') && c.querySelector('h3'); return h ? fold(h.textContent.replace(/[0-9*–()]/g, '').replace(/\s+/g, ' ').trim()).slice(0, 60) : ''; };
+const secId = c => (c.matches && c.matches('section.ansec') && c.id) || '';
+/* in una schermata: sezioni (aree tematiche) e grafici in ogni sezione, nell’ordine scelto */
+function sortableCards(root, scope) {
+  if (!root) return;
+  root.querySelectorAll('.dash').forEach((d, i) => { const sec = d.closest('section.ansec'), k = 'card_' + scope + '_' + (sec ? sec.id : i); applyOrder(d, k, cardId); makeSortable(d, k, cardId, null, { handle: 'section.card h3', grid: true, msg: 'Ordine dei grafici salvato: vale su tutti i dispositivi.' }); [...d.children].forEach(c => { const h = c.querySelector && c.querySelector('h3'); if (h && cardId(c)) h.title = 'Tieni premuto il titolo per spostare il grafico'; }); });
+  const secs = [...root.children].filter(secId); if (secs.length > 1) { const k = 'sec_' + scope; applyOrder(root, k, secId); makeSortable(root, k, secId, null, { handle: 'h2.ansech', grid: true, msg: 'Ordine delle sezioni salvato: vale su tutti i dispositivi.' }); secs.forEach(x => { const h = x.querySelector(':scope > h2.ansech'); if (h) h.title = 'Tieni premuto per spostare la sezione'; }); }
+}/* sezioni dentro le schermate: [id, nome, schermata] (le vecchie schermate, ora raccolte) */
 const AN_SUB = [['check', 'Check-up', 'risp'], ['cassa', 'Entrate e budget', 'entr'], ['ritmo', 'Ritmo dell’anno', 'and'], ['var', 'Variazioni', 'dett'], ['stag', 'Stagionalità', 'dett'], ['conc', 'Concentrazione', 'dett']];
 const kf = v => Math.abs(v) < 0.5 ? '0' : (v < -0.5 ? '−' : '') + kfmt(Math.abs(v));
 const sgn0 = withMinus(new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0, useGrouping: 'always', signDisplay: 'exceptZero' }));
@@ -4052,7 +4098,7 @@ function topSeries(rows, keyFn, nameFn, n = 7) {
 function renderAnalisi(toTop) {
   const y0 = window.scrollY, hold = $('anBody');
   hold.style.minHeight = hold.offsetHeight + 'px';   // la pagina non si accorcia mentre ridisegno, quindi non torna in cima
-  try { drawAnalisi(); } finally {
+  try { drawAnalisi(); sortableCards($('anBody'), AN.screen); } finally {
     hold.style.minHeight = '';
     const navTop = $('anHead').getBoundingClientRect().top + window.scrollY - 8;
     window.scrollTo(0, toTop ? Math.min(y0, navTop) : y0);
@@ -4081,10 +4127,7 @@ function drawAnalisi() {
   const KEEP = { risp: 1, check: 0, flussi: 1, inv: 1, entr: 1, cassa: 1, var: 1, stag: 0, conc: 0 };
   body.querySelectorAll('section.ansec').forEach(sec => {
     const dash = sec.querySelector(':scope > .dash'), n = KEEP[sec.id.slice(3)] ?? 1; if (!dash) return;
-    const extra = [...dash.children].filter(c => c.matches('section.card')).slice(n); if (!extra.length) return;
-    const d = el('details', null, 'altri'), sm = el('summary', 'Altri grafici (' + extra.length + ')'), inner = el('div', null, 'dash');
-    if (document.documentElement.dataset.test) d.open = true;
-    d.append(sm, inner); inner.append(...extra); dash.after(d);
+    return;   // tutto in vista: l’ordine dei grafici lo sceglie chi usa l’app (tieni premuto il titolo e trascina)
   });
   if (AN.screen === 'risp') {   // il giudizio sintetico (Check-up) subito dopo i numeri del risparmio; i grafici del Check-up restano in fondo
     const r = $('an-risp'), c = $('an-check'), rk = r && r.querySelector(':scope > .kpis'), ck = c && c.querySelector(':scope > .kpis');
@@ -4894,7 +4937,7 @@ function scrCassa(body, C) {
   ]));
   { /* in primo piano solo le tre risposte (entrate, margine, liquidità): gli altri numeri, con basi diverse, sotto «Altri numeri» */
     const kp = body.lastElementChild, sec = [...kp.children].filter(d => /^(Uscite a budget|Mesi con budget|Mese più pesante)/.test((d.querySelector('span') || {}).textContent || ''));
-    if (sec.length) { const det = el('details', null, 'altri'), k2 = el('div', null, 'kpis'); det.append(el('summary', 'Altri numeri (' + sec.length + ')'), k2); k2.append(...sec); kp.after(det); }
+    void sec;   // tutti i numeri restano in vista
   }
   const dash = el('div', null, 'dash'); body.append(dash);
   const tipM = m => MESI[m] + ': entrate ' + (m < last ? 'registrate ' : 'attese ') + eur0.format(exp[m]) + ', budget ' + eur0.format(bud[m]) + ' (' + sgn0.format(exp[m] - bud[m]) + ')' + (cum[m] != null ? ', liquidità a fine mese ' + eur0.format(cum[m]) + (real[m] != null ? ' (saldo reale)' : ' (prevista)') : '')
@@ -5193,13 +5236,18 @@ const byName = (a, b) => a.nome.localeCompare(b.nome, 'it');
 $('tabMov').addEventListener('click', () => setView('mov'));
 $('closeGo').addEventListener('click', () => goSaldi());
 document.querySelectorAll('#app p.hint:not([id])').forEach(p => hintify(p));
-/* anche le sotto-schede fisse (Inserisci, Budget) si spostano tenendole premute */
-[['insNav', 'ins'], ['bumodeNav', 'bum']].forEach(([id, key]) => {
-  const nav = id === 'bumodeNav' ? document.querySelector('.bumode') : $(id); if (!nav) return;
-  const btns = [...nav.querySelectorAll(':scope > button')]; const ord = savedOrder(key, btns.map(b => b.id));
-  ord.forEach(bid => { const b = $(bid); if (b) nav.append(b); }); btns.forEach(b => { b.title = 'Tieni premuto per spostare la scheda'; });
-  makeSortable(nav, key, b => b.id);
-});
+/* anche le sotto-schede fisse (Inserisci, Budget) e i grafici di Uscite e Patrimonio si spostano tenendoli premuti */
+function applyStaticOrders() {
+  [['insNav', 'ins'], ['bumodeNav', 'bum']].forEach(([id, key]) => {
+    const nav = id === 'bumodeNav' ? document.querySelector('.bumode') : $(id); if (!nav) return;
+    const btns = [...nav.querySelectorAll(':scope > button')]; const ord = savedOrder(key, btns.map(b => b.id));
+    ord.forEach(bid => { const b = $(bid); if (b) nav.append(b); }); btns.forEach(b => { b.title = 'Tieni premuto per spostare la scheda'; });
+    makeSortable(nav, key, b => b.id);
+  });
+  ['andAltri', 'patAltri'].forEach(id => { const w = $(id); if (!w) return; const inner = w.querySelector(':scope > .dash'), prev = w.previousElementSibling; if (inner && prev && prev.classList.contains('dash')) { prev.append(...inner.children); w.remove(); } });   // un’unica griglia di grafici
+  sortableCards($('viewAndamento'), 'and'); sortableCards($('viewPatrimonio'), 'pat');
+}
+applyStaticOrders();
 /* Anno e Opzioni sulla stessa riga: meno spazio prima dei contenuti (aperte, le opzioni vanno a capo sotto) */
 [['anOpts', 'anAnno'], ['andOpts', 'annoSel']].forEach(([d, sel]) => { const bar = $(sel) && $(sel).closest('.bar'); if (bar && $(d)) { bar.append($(d)); bar.classList.add('yrbar'); } });
 $('bkDue').addEventListener('click', () => { SET.sec = 'backup'; setView('cat'); });
@@ -7196,7 +7244,7 @@ function initGrid() {
   if (restored) say($('gMsg'), 'Ho ripristinato la bozza che non avevi ancora salvato.', 'ok');
 }
 if (document.documentElement.dataset.test) document.querySelectorAll('details.altri').forEach(d => { d.open = true; });
-$('patAltri').addEventListener('toggle', () => { if ($('patAltri').open && typeof renderPat === 'function' && P.model && !$('viewPatrimonio').hidden) renderPat(); });   // il diagramma si disegna sulla larghezza vera
+   // il diagramma si disegna sulla larghezza vera
 /* tabelle e grafici che scorrono: aggancio alle colonne intere e sfumatura dove ci sono altri mesi */
 function wrapEdges(w) {
   const t = w.querySelector('th:first-child, td:first-child');
