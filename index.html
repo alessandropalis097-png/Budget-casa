@@ -4526,6 +4526,7 @@ function heatTable(host, cols, rows, o = {}) {
     body.append(tr);
   });
   t.append(body); wrap.append(t); host.append(wrap);
+  if (cols.length > 2 && /^\d{4}\*?$/.test(String(cols[cols.length - 1]).trim())) requestAnimationFrame(() => { if (wrap.scrollWidth > wrap.clientWidth + 4) wrap.scrollLeft = wrap.scrollWidth; });   // anni in colonna: si apre sull’anno più recente
   return t;
 }
 /* tabella semplice: head [testi], rows [[celle]] dove cella = testo o {t, cls} */
@@ -4540,6 +4541,7 @@ function plainTable(host, head, rows, o = {}) {
     body.append(tr);
   });
   t.append(body); wrap.append(t); host.append(wrap);
+  if (/^\d{4}\*?$/.test(String((head[head.length - 1] && head[head.length - 1].textContent) || head[head.length - 1]).trim())) requestAnimationFrame(() => { if (wrap.scrollWidth > wrap.clientWidth + 4) wrap.scrollLeft = wrap.scrollWidth; });   // colonne per anno: si apre sull’anno più recente
   return t;
 }
 /* serie per categoria (o altro raggruppamento): le prime 7 per totale + "Altre" */
