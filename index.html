@@ -2574,9 +2574,9 @@ function renderSpese() {
   const yRows = vis.filter(r => r.anno === year);
   drawKpis(tot, present, year);
   drawLegend(ser, rows, year); drawCatChips(year);
-  S.args24 = [rows, ser, present]; draw24(rows, ser, present);
+  S.args24 = [rows, ser, present, year]; draw24(rows, ser, present, year);
   drawMoM(tot, present, year);
-  drawYears(tot, present);
+  drawYears(tot, present, year);
   drawDonut(yRows, ser, year);
   drawTable(aggregate(yRows, true));
   drawAndRitmo();
@@ -2805,11 +2805,12 @@ function ttArcs(svg, arcs, items, total, extra) {
   arcs.forEach((a, i) => { const x = items[i]; a.dataset.k = 'a' + i; a.setAttribute('aria-label', x.name + ': ' + eur0.format(x.v) + ', ' + pct0.format(x.v / total)); TT.bind(a, () => ({ t: x.name, tc: x.col, head: eur0.format(x.v), rows: [{ n: 'Quota sul totale', v: pct1.format(x.v / total), c: false }, ...(extra ? extra(x) : [])] }), { hl: on => TT.hlK(svg, ['a' + i], on) }); });
 }
 
-function draw24(rows, ser, present) {
+function draw24(rows, ser, present, year) {
   const plot = $('c24'), axis = $('c24axis');
   plot.replaceChildren(); axis.replaceChildren();
   $('read24').textContent = '';
-  const end = Math.max(...present), start = end - 23, byM = new Map();
+  const lastK = Math.max(...present), end = year && year * 12 + 11 < lastK ? year * 12 + 11 : lastK, start = end - 23, byM = new Map();   // anno passato: i 24 mesi finiscono a dicembre di quell’anno (scelta dell’utente)
+  { const h = $('c24scroll').closest('section, .card, article')?.querySelector('h3'); const sc = h && h.closest('section.card'); if (sc && !sc.dataset.cid) sc.dataset.cid = cardKey('Ultimi 24 mesi, fino a oggi'); if (h) h.textContent = end < lastK ? '24 mesi, ' + (Math.floor(start / 12) === Math.floor(end / 12) - 1 && start % 12 === 0 ? Math.floor(start / 12) + ' e ' + Math.floor(end / 12) : MESI[start % 12].toLowerCase().slice(0, 3) + ' ' + Math.floor(start / 12) + ' – dic ' + Math.floor(end / 12)) : 'Ultimi 24 mesi, fino a oggi'; }
   for (const r of rows) {
     const k = r.anno * 12 + r.mese - 1;
     if (k < start || k > end) continue;
@@ -2857,6 +2858,7 @@ function monthTip(k, byM, ser, total, prev) {
 /* mese su mese: l’anno scelto e i due precedenti */
 function drawMoM(tot, present, year) {
   const ys = [year, year - 1, year - 2], svg = $('cMoM');
+  { const h = $('momLegend').parentElement.querySelector('h3'), sc = h && h.closest('section.card'); if (sc && !sc.dataset.cid) sc.dataset.cid = cardKey('Mese su mese, ultimi 3 anni'); if (h) h.textContent = 'Mese su mese, ' + (year - 2) + '–' + year; }   // il titolo dice gli anni mostrati
   svg.replaceChildren();
   $('momLegend').replaceChildren(...ys.map((yr, i) => {
     const b = el('button', null, 'chip'); b.type = 'button'; b.setAttribute('aria-pressed', !S.yearsOff.has(yr));
@@ -2895,8 +2897,8 @@ function drawMoM(tot, present, year) {
 }
 
 /* totale e media mensile per anno */
-function drawYears(tot, present) {
-  const years = [...new Set([...present].map(k => Math.floor(k / 12)))].sort((a, b) => a - b);
+function drawYears(tot, present, upTo) {
+  const years = [...new Set([...present].map(k => Math.floor(k / 12)))].filter(y => !upTo || y <= upTo).sort((a, b) => a - b);   // fino all’anno scelto
   const totals = years.map(yr => sum(Array.from({ length: 12 }, (_, m) => tot.get(yr * 12 + m) || 0)));
   /* media sui soli mesi chiusi (con i saldi): un mese registrato a metà non va contato come mese intero */
   const ck = S.closedK, closedM = yr => Array.from({ length: 12 }, (_, m) => m).filter(m => present.has(yr * 12 + m) && (ck == null || yr * 12 + m <= ck));
@@ -4151,7 +4153,8 @@ function applyOrder(box, key, idOf) {
   const ord = savedOrder(key, kids.map(idOf)); ord.forEach(id => { const c = kids.find(k => idOf(k) === id); if (c) box.append(c); });
   [...box.children].filter(c => !idOf(c)).forEach(c => box.append(c));
 }
-const cardId = c => { const h = c.matches && c.matches('section.card') && c.querySelector('h3'); return h ? fold(h.textContent.replace(/[0-9*–()]/g, '').replace(/\s+/g, ' ').trim()).slice(0, 60) : ''; };
+const cardKey = t => fold(String(t).replace(/[0-9*–()]/g, '').replace(/\s+/g, ' ').trim()).slice(0, 60);
+const cardId = c => { if (c.dataset && c.dataset.cid) return c.dataset.cid; const h = c.matches && c.matches('section.card') && c.querySelector('h3'); return h ? cardKey(h.textContent) : ''; };   // data-cid: titolo che cambia con l’anno ma ordine salvato che resta
 const secId = c => (c.matches && c.matches('section.ansec') && c.id) || '';
 /* in una schermata: sezioni (aree tematiche) e grafici in ogni sezione, nell’ordine scelto */
 function sortableCards(root, scope) {
@@ -4336,7 +4339,7 @@ function patTot(k, grades) {
 function anCard(dash, title, o = {}) {
   // intestazione e contenuto in due righe di griglia: nelle schede affiancate i grafici partono alla stessa altezza
   const s = el('section', null, 'card an' + (o.span ? ' span2' : '')), hdr = el('div', null, 'chd'), main = el('div', null, 'cmain');
-  hdr.append(el('h3', title));
+  hdr.append(el('h3', title)); if (o.idTitle) s.dataset.cid = cardKey(o.idTitle);
   if (o.sub) { const sp = el('p', o.sub, 'hint csub'); hdr.append(sp); hintify(sp); }
   const body = el('div', null, 'cv'); main.append(body);
   let out = null;
@@ -4709,7 +4712,8 @@ function scrRisparmio(body, C) {
   const dash = el('div', null, 'dash'); body.append(dash);
 
   const end = Math.min(endK, Y * 12 + 11), k24 = range(end - 23, end + 1);
-  const c1 = anCard(dash, 'Entrate, uscite e risparmio, ultimi 24 mesi', { span: true, readout: true });
+  const per24 = end < endK ? (Y - 1) + ' e ' + Y : 'ultimi 24 mesi';   // anno passato: i due anni interi
+  const c1 = anCard(dash, 'Entrate, uscite e risparmio, ' + per24, { span: true, readout: true, idTitle: 'Entrate, uscite e risparmio, ultimi 24 mesi' });
   c1.hdr.append(anLegend([{ name: 'Entrate', sw: 'bg2' }, { name: 'Uscite', sw: 'bg3' }, { name: 'Risparmio del mese', sw: 'bgI', line: true }]));
   barsChart(c1.body, { ghost: i => C.virt.has(k24[i]), labels: yrLabels(k24), series: [{ cls: 'f2', vals: k24.map(k => gv(enM, k)) }, { cls: 'f3', vals: k24.map(k => gv(spC, k)) }],
     lines: [{ cls: 'lnI', mk: 'mkI', vals: k24.map(k => C.present.has(k) ? gv(enM, k) - gv(spM, k) : null) }], out: c1.out, labelW: 30,
@@ -4723,7 +4727,7 @@ function scrRisparmio(body, C) {
   linesChart(c2.body, { labels: MESI_BREVI.map(m => m[0]), series: yrs.map((y, i) => ({ cls: 'ln' + i, mk: 'mk' + i, vals: cs[i] })), out: c2.out,
     tip: m => MESI[m] + ': ' + yrs.map((y, i) => y + ' ' + (cs[i][m] == null ? '–' : sgn0.format(cs[i][m]))).join(' · ') });
 
-  const ys = [...C.dataYears].reverse();
+  const ys = C.dataYears.filter(y => y <= C.Y).reverse();
   const yE = y => sum(range(y * 12, y * 12 + 12).map(k => gv(enM, k))), yU = y => sum(range(y * 12, y * 12 + 12).map(k => gv(spM, k)));
   const yUc = y => sum(range(y * 12, y * 12 + 12).map(k => gv(spC, k)));   // uscite di cassa, per la tabella
   const rate = ys.map(y => yE(y) > 0 ? (yE(y) - yU(y)) / yE(y) : 0);
@@ -4734,7 +4738,7 @@ function scrRisparmio(body, C) {
   /* con la quota capitale come risparmio, anche il patrimonio conta il debito rimborsato (i saldi dei conti da soli non lo vedono) */
   const gSel = [0, 1, 2, 3].filter(g => !P.off.has(g));   // gli stessi gradi di liquidità scelti in Patrimonio (deciso dall’utente il 26/12)
   const capOn = C.capM.size > 0, dP = k => { const a = patTot(k, gSel), b = patTot(k - 1, gSel); return a == null || b == null ? null : a - b + gv(C.capM, k); };
-  const c4 = anCard(dash, 'Risparmio e variazione del patrimonio, ultimi 24 mesi', { span: true, readout: true,
+  const c4 = anCard(dash, 'Risparmio e variazione del patrimonio, ' + per24, { idTitle: 'Risparmio e variazione del patrimonio, ultimi 24 mesi', span: true, readout: true,
     note: 'Patrimonio = i gradi di liquidità scelti nella scheda Patrimonio. Se il patrimonio cresce più del risparmio, la differenza viene da rendimenti, interessi e rivalutazioni (o da movimenti non registrati); se cresce meno, da perdite o da spese non registrate.' });
   c4.hdr.append(anLegend([{ name: 'Risparmio (entrate − uscite)', sw: 'bg7' }, { name: capOn ? 'Variazione del patrimonio + debito rimborsato' : 'Variazione del patrimonio', sw: 'bg0' }, { name: 'Differenza (rendimenti o non registrati)', sw: 'bg4', line: true }]));
   barsChart(c4.body, { ghost: i => C.virt.has(k24[i]), labels: yrLabels(k24), labelW: 30, out: c4.out,
@@ -4772,7 +4776,7 @@ function scrEntrate(body, C) {
   const dash = el('div', null, 'dash'); body.append(dash);
   const ser = topSeries(en, r => r.cat, k => (meta.cats.find(c => c.id === k) || {}).nome || '?');
   const leg = anLegend(ser.list.map(x => ({ name: x.name, sw: x.sw })));
-  const ys = [...C.dataYears].reverse();
+  const ys = C.dataYears.filter(y => y <= C.Y).reverse();
   const c1 = anCard(dash, 'Entrate per anno e categoria', { span: true, readout: true, note: 'L’anno con asterisco è parziale.' });
   c1.hdr.append(leg);
   const byY = ser.list.map(x => ys.map(y => sum(en.filter(r => r.anno === y && ser.of(r) === x.key).map(r => r.imp))));
@@ -4918,7 +4922,7 @@ function scrVariazioni(body, C) {
 function scrStagionalita(body, C) {
   C = { ...C, sp: C.sp.filter(r => !r.capq), spM: C.spMc };   // schermata sulle spese: sempre uscite di cassa
   const { Y, last, spM, sp } = C;
-  const ys = [...C.dataYears];
+  const ys = C.dataYears.filter(y => y <= C.Y);
   const full = ys.filter(y => range(0, 12).every(m => C.presentReal.has(y * 12 + m)));   // solo anni completi di dati reali
   const idx = range(0, 12).map(m => full.length ? sum(full.map(y => { const t = sum(range(0, 12).map(i => gv(spM, y * 12 + i))); return t ? gv(spM, y * 12 + m) / (t / 12) * 100 : 0; })) / full.length : 0);
   const hi = idx.indexOf(Math.max(...idx)), lo = idx.indexOf(Math.min(...idx));
@@ -4971,7 +4975,7 @@ function pareto(host, items, out) {
 /* ---------- Flussi: da dove arrivano i soldi e dove vanno, anno per anno (Sankey) ---------- */
 function scrFlussi(body, C) {
   const { Y } = C, sp = C.sp.filter(r => !r.capq), en = C.en;   // uscite di cassa
-  const years = [...new Set([...sp, ...en].map(r => r.anno))].sort((a, b) => a - b);
+  const years = [...new Set([...sp, ...en].map(r => r.anno))].filter(y => y <= C.Y).sort((a, b) => a - b);   // fino all’anno scelto
   if (!years.length) return noData(body, 'Non ci sono ancora movimenti da mostrare.');
   const yOf = (rows, y) => rows.filter(r => Array.isArray(y) ? y.includes(r.anno) : r.anno === y);
   const mesiOf = y => new Set([...yOf(sp, y), ...yOf(en, y)].map(r => r.mese)).size;
@@ -5279,7 +5283,7 @@ function scrCheckup(body, C) {
   body.append(el('p', 'Periodo: ' + anPer(last) + ' ' + Y + '. Sono regole pratiche molto diffuse, non obiettivi su misura. Necessità e desideri si decidono categoria per categoria, in fondo alla pagina.'
     + (AN.natEdit.size ? ' Stai vedendo anche ' + AN.natEdit.size + (AN.natEdit.size === 1 ? ' modifica non salvata.' : ' modifiche non salvate.') : ''), 'hint'));
   const dash = el('div', null, 'dash'); body.append(dash);
-  const ys = [...C.dataYears].reverse(), all = ys.map(y => yr(y, C.lastOf(y)));
+  const ys = C.dataYears.filter(y => y <= C.Y).reverse(), all = ys.map(y => yr(y, C.lastOf(y)));
   const c1 = anCard(dash, 'Regola 50/30/20 per anno', { span: true, readout: true, sub: 'Quota delle entrate andata in necessità, desideri e risparmio. Linee tratteggiate a 50% e 80%: le necessità dovrebbero stare sotto la prima, necessità + desideri sotto la seconda.' });
   c1.hdr.append(anLegend([{ name: 'Necessità', sw: 'bgN0' }, { name: 'Desideri', sw: 'bgN1' }, { name: 'Escluse', sw: 'bgN7' }, { name: 'Risparmio', sw: 'bg2' }]));
   const P = (x, k) => x.E > 0 ? x[k] / x.E : 0;
