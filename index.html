@@ -3464,7 +3464,7 @@ function refreshBudget() {
   $('buInfo').textContent = last >= 12 ? 'Anno chiuso: la previsione coincide con il consuntivo.'
     : last === 0 ? 'Nessun mese chiuso in questo anno: la previsione è il budget, o quanto è già registrato se è di più.'
     : 'Mesi chiusi (con i saldi): gennaio–' + MESI[last - 1].toLowerCase() + '.';
-  $('buInfo2').textContent = last > 0 && last < 12 ? 'Previsione = speso dei mesi chiusi + stima dei mesi restanti (o quanto è già registrato, se è di più), con minimo il budget annuale. «Oltre / sotto» confronta con il budget solo le categorie che ne hanno uno; le altre sono contate in «Senza budget».' : '';
+  $('buInfo2').textContent = last > 0 && last < 12 ? 'Previsione = speso dei mesi chiusi + stima dei mesi restanti (o quanto è già registrato, se è di più), con minimo il budget annuale. «Oltre / sotto» confronta tutta la spesa con il budget: le categorie senza budget contano come budget 0, quindi quello che spendono è sforamento.' : '';
   $('buHow').querySelector('.more').hidden = !$('buInfo2').textContent;
   const E = BU.side === 'entrata', inc = sum(BU.catsE.map(c => sum(catMonths(c.id)))), incReg = sum([...BU.smE.values()].map(sum));
   $('buUscOnly').hidden = E;
@@ -7260,7 +7260,7 @@ function markRow(i) {
   q('contoId').classList.toggle('bad', !empty && !r.contoId && seen('contoId'));
   ['cat', 'importo', 'contoId'].forEach(n => { const f = q(n); if (f) { if (f.classList.contains('bad')) f.setAttribute('aria-invalid', 'true'); else f.removeAttribute('aria-invalid'); } });
   const cid = resolveCat(r.cat), v = parseImporto(r.importo);
-  const dup = !empty && cid && v !== null && (G.month || []).some(x => x.categoria_id === cid && Math.abs(Number(x.importo) - v) < 0.005);
+  const dup = isDupRow(r);
   row.classList.toggle('dup', !!dup);
   let tag = row.querySelector('.duptag');
   if (dup && !tag) { tag = el('span', 'Già registrata? C’è una riga uguale in questo mese', 'duptag'); row.append(tag); } else if (!dup && tag) tag.remove();
@@ -7271,6 +7271,7 @@ function markRow(i) {
 function markAll() { G.rows.forEach((_, i) => markRow(i)); }
 const dec3 = v => /,\d{3,}/.test(String(v));   // 12,345: più di due decimali, come rifiuta il tastierino
 function rowBad(r) { return !resolveCat(r.cat) || parseImporto(r.importo) === null || dec3(r.importo) || !r.contoId; }
+function isDupRow(r) { if (rowIsEmpty(r)) return false; const cid = resolveCat(r.cat), v = parseImporto(r.importo); return !!(cid && v !== null && (G.month || []).some(x => x.categoria_id === cid && Math.abs(Number(x.importo) - v) < 0.005)); }
 function summary() {
   { const gm = $('gMsg'); if (gm && gm.classList.contains('err') && /^Non salvato: /.test(gm.textContent) && !G.rows.some(r => !rowIsEmpty(r) && rowBad(r))) say(gm, ''); }   // righe corrette: l’avviso in alto non resta a dire il falso
   let n = 0, tot = 0, bad = 0;
@@ -7282,6 +7283,7 @@ function summary() {
   }
   $('gSum').textContent = n ? n + (n === 1 ? ' riga, ' : ' righe, ') + euro.format(tot) + (bad ? ' finora' : '') : 'Nessuna riga';
   if (bad) $('gSum').append(el('span', bad + (bad === 1 ? ' riga' : ' righe') + (G.tried ? ' da correggere' : ' da completare'), G.tried ? 'gbad' : 'gpend'));   // prima di salvare è solo un promemoria, non un errore
+  { const nd = G.rows.filter(isDupRow).length; if (nd) $('gSum').append(el('span', nd + (nd === 1 ? ' forse già registrata' : ' forse già registrate'), 'gpend')); }   // i doppioni si vedono anche nella barra
   $('gSalva').disabled = !n;
 }
 function draft() {
@@ -7493,7 +7495,7 @@ function gSaldi(box, rows, y, m) {
   const tot = () => { const v = sum(lines.map(l => evalExpr(l.importo) || 0)), p = sum([...new Map(lines.filter(l => String(l.importo).trim() && l.conto_id).map(l => [l.conto_id, l.prev || 0])).values()]); const any = lines.some(l => String(l.importo).trim()), estT = sum([...new Map(lines.filter(l => l.conto_id && l.est != null).map(l => [l.conto_id, l.est])).values()]);
     if (!any && estT) { sumEl.textContent = 'Stima di fine mese di tutti i conti ' + eur0.format(estT); return; }   // campi vuoti: non un «0 €», ma la stima
     if (!any) { sumEl.textContent = 'Ancora nessun saldo inserito'; return; }
-    sumEl.textContent = 'Totale di tutti i conti ' + eur0.format(v) + (p ? ' (' + sgn0.format(v - p) + ' sul mese prima)' : ''); const vin = sum(lines.filter(l => l.conto_id && P.off.has(gr(l.conto_id))).map(l => evalExpr(l.importo) || 0)); if (vin > 0.5 && v - vin > 0.5) sumEl.append(el('small', ' · in Patrimonio ' + eur0.format(v - vin) + ' (senza i conti dei gradi esclusi, ' + eur0.format(vin) + ')', 'hint')); };
+    sumEl.textContent = 'Totale di tutti i conti ' + eur0.format(v) + (p ? ' (' + sgn0.format(v - p) + ' sul mese prima)' : ''); const vin = sum(lines.filter(l => l.conto_id && P.off.has(gr(l.conto_id))).map(l => evalExpr(l.importo) || 0)); if (vin > 0.5 && v - vin > 0.5) sumEl.append(el('small', ' · in Patrimonio ' + eur0.format(v - vin) + ' · esclusi ' + [...new Set(lines.filter(l => l.conto_id && P.off.has(gr(l.conto_id))).map(l => contoNome(l.conto_id)))].join(', ') + ' (' + eur0.format(vin) + ')', 'hint')); };
   const draw = () => list.replaceChildren(...lines.flatMap((l, i) => {
     const grp = l.conto_id ? lines.filter(z => z.conto_id === l.conto_id) : [l], first = grp[0] === l, lastG = grp[grp.length - 1] === l && grp.length > 1;
     const row = el('div', null, 'sline'), c = contoSelect(l.conto_id), nt = el('input'), im = el('input'), x = icoBtn('x', 'c-del');
@@ -7597,9 +7599,10 @@ function gSaldi(box, rows, y, m) {
     say($('gMsg'), (cur.length ? 'Saldi di ' : 'Salvati i saldi di ') + MESI[m - 1].toLowerCase() + ' ' + y + (cur.length ? ' aggiornati' : '') + ': ' + out.length + (out.length === 1 ? ' conto' : ' conti') + (cur.length && tolti > 0 ? ', ' + tolti + ' tolt' + (tolti === 1 ? 'o' : 'i') : '') + ', totale ' + euro.format(sum(out.map(x => x.importo))) + '.', 'ok');
     /* se alcuni conti restano senza saldo, il confronto col mese prima si fa solo sui conti salvati: altrimenti sembra un crollo */
     const savedC = new Set(out.map(x => x.conto_id));
-    const pTot = sum([...new Map(lines.filter(l => l.prev != null && l.conto_id && (!vuoti.length || savedC.has(l.conto_id))).map(l => [l.conto_id, l.prev])).values()]);
+    const inG = id => !P.off.has(gr(id));   // come in Patrimonio e Analisi: solo i gradi di liquidità scelti
+    const pTot = sum([...new Map(lines.filter(l => l.prev != null && l.conto_id && inG(l.conto_id) && (!vuoti.length || savedC.has(l.conto_id))).map(l => [l.conto_id, l.prev])).values()]);
     try { localStorage.removeItem(DK); } catch (_) {}
-    monthClosed(y, m, sum(out.map(x => x.importo)), prev.length ? pTot : null, vuoti.length, early);
+    monthClosed(y, m, sum(out.filter(x => inG(x.conto_id)).map(x => x.importo)), prev.length ? pTot : null, vuoti.length, early);
     if (cur.length && newIds.length === out.length) toast('Saldi di ' + MESI[m - 1].toLowerCase() + ' sostituiti.', { action: 'Annulla', onAction: async () => {   // rimette i saldi di prima
       const old = cur.map(r => { const o = { ...r }; delete o.id; return o; });
       const a = await db.from('saldi').insert(old); if (a.error) { toast('Non sono riuscito ad annullare: ' + errText(a.error), { err: true }); return; }
@@ -7819,6 +7822,8 @@ $('gSalva').addEventListener('click', async () => {
     $('gSum').textContent = 'Non salvato'; $('gSum').append(el('span', why.length === 1 ? why[0].replace(/:.*/, '') + ' da correggere' : why.length + ' righe da correggere', 'gbad'));
     say($('gMsg'), 'Non salvato: ' + (why.length === 1 ? 'una riga da correggere' : why.length + ' righe da correggere') + ', vedi sotto.', 'err'); return;   // il dettaglio e la correzione stanno sotto la riga
   }
+  { const nd = rows.filter(isDupRow).length, sig = nd + '|' + rows.length;   // righe forse doppie: una sola conferma, poi si salva
+    if (nd && G.dupOk !== sig) { G.dupOk = sig; const t = (nd === 1 ? 'Una riga sembra già registrata' : nd + ' righe sembrano già registrate') + ' (stessa categoria e importo nel mese). Se sono giuste, tocca di nuovo «Salva tutto».'; say($('gMsg'), t); toast(t, { action: 'Salva comunque', onAction: () => $('gSalva').click() }); return; } }
   const payload = rows.map(r => ({
     anno, mese,
     categoria_id: resolveCat(r.cat),
