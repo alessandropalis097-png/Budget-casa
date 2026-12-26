@@ -79,6 +79,7 @@ header { display: flex; justify-content: space-between; align-items: center; mar
 button, input, select { font: inherit; color: inherit; }
 button { cursor: pointer; }
 :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.kpis small > span { display: block; } .kpis small > span + span { margin-top: 0.1rem; }
 .link { background: none; border: 0; color: var(--accent); padding: 0.5rem; text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--accent) 40%, transparent); text-underline-offset: 0.2em; }   /* un solo stile per le azioni a parole */
 
 .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 0.75rem; padding: 1.1rem; }
@@ -4323,7 +4324,7 @@ function anKpis(list) {
   list.forEach(([lab, val, small, cls]) => {
     const neg = cls == null && /^\s*[−-]\s*\d/.test(String(val));   // regola unica: un valore negativo è sempre in rosso
     const x = el('div'); x.append(el('span', lab), el('strong', val, cls || (neg ? 'neg' : '')));
-    if (small) x.append(el('small', small));
+    if (small) { const sm = el('small'); String(small).split(' · ').forEach(t => sm.append(el('span', t))); x.append(sm); }   // un dato per riga: niente frasi fitte di cifre
     d.append(x);
   });
   return d;
@@ -4631,9 +4632,9 @@ function scrRisparmio(body, C) {
   }
   const per = anPer(last);
   body.append(anKpis([
-    ['Risparmio, ' + per, sgn0.format(R), [E > 0 ? pct0.format(R / E) + ' delle entrate' : '', Q ? 'di cui quota capitale ' + eur0.format(Q) : '', hasPrev ? 'stesso periodo ' + (Y - 1) + ' ' + sgn0.format(Rp) + (Ep > 0 ? ' (' + pct0.format(Rp / Ep) + ')' : '') : ''].filter(Boolean).join(' · '), R >= 0 ? 'pos' : 'neg'],
-    ['Entrate', eur0.format(E), hasPrev ? 'stesso periodo ' + (Y - 1) + ' ' + eur0.format(Ep) : ''],
-    ['Uscite', eur0.format(U), hasPrev ? 'stesso periodo ' + (Y - 1) + ' ' + eur0.format(Up) : '']
+    ['Risparmio, ' + per, sgn0.format(R), [E > 0 ? pct0.format(R / E) + ' delle entrate' : '', Q ? 'di cui quota capitale ' + eur0.format(Q) : '', hasPrev ? per + ' ' + (Y - 1) + ': ' + sgn0.format(Rp) + (Ep > 0 ? ' (' + pct0.format(Rp / Ep) + ')' : '') : ''].filter(Boolean).join(' · '), R >= 0 ? 'pos' : 'neg'],
+    ['Entrate', eur0.format(E), hasPrev ? per + ' ' + (Y - 1) + ': ' + eur0.format(Ep) : ''],
+    ['Uscite', eur0.format(U), hasPrev ? per + ' ' + (Y - 1) + ': ' + eur0.format(Up) : '']
   ]));
   /* spese una tantum (categorie «Acquisto …», es. l’auto): dico quanto pesano, così un anno con un grande acquisto non sembra un anno andato male */
   const ksS = new Set(ks), spotR = C.sp.filter(r => ksS.has(r.k) && !r.capq && /^acquisto\b/i.test(r.catNome || ''));
@@ -4668,19 +4669,20 @@ function scrRisparmio(body, C) {
 
   /* risparmio contro variazione del patrimonio: la differenza approssima rendimenti e movimenti non registrati */
   /* con la quota capitale come risparmio, anche il patrimonio conta il debito rimborsato (i saldi dei conti da soli non lo vedono) */
-  const capOn = C.capM.size > 0, dP = k => { const a = patTot(k), b = patTot(k - 1); return a == null || b == null ? null : a - b + gv(C.capM, k); };
+  const gSel = [0, 1, 2, 3].filter(g => !P.off.has(g));   // gli stessi gradi di liquidità scelti in Patrimonio (deciso dall’utente il 26/12)
+  const capOn = C.capM.size > 0, dP = k => { const a = patTot(k, gSel), b = patTot(k - 1, gSel); return a == null || b == null ? null : a - b + gv(C.capM, k); };
   const c4 = anCard(dash, 'Risparmio e variazione del patrimonio, ultimi 24 mesi', { span: true, readout: true,
-    note: 'Patrimonio = tutti i conti, vincolati compresi (qui non conta il filtro dei gradi della scheda Patrimonio). Se il patrimonio cresce più del risparmio, la differenza viene da rendimenti, interessi e rivalutazioni (o da movimenti non registrati); se cresce meno, da perdite o da spese non registrate.' });
+    note: 'Patrimonio = i gradi di liquidità scelti nella scheda Patrimonio. Se il patrimonio cresce più del risparmio, la differenza viene da rendimenti, interessi e rivalutazioni (o da movimenti non registrati); se cresce meno, da perdite o da spese non registrate.' });
   c4.hdr.append(anLegend([{ name: 'Risparmio (entrate − uscite)', sw: 'bg7' }, { name: capOn ? 'Variazione del patrimonio + debito rimborsato' : 'Variazione del patrimonio', sw: 'bg0' }, { name: 'Differenza (rendimenti o non registrati)', sw: 'bg4', line: true }]));
   barsChart(c4.body, { ghost: i => C.virt.has(k24[i]), labels: yrLabels(k24), labelW: 30, out: c4.out,
     series: [{ cls: 'f7', vals: k24.map(k => C.present.has(k) ? gv(enM, k) - gv(spM, k) : 0) }, { cls: 'f0', vals: k24.map(k => dP(k) || 0) }],
     lines: [{ cls: 'lnc', mk: 'mkc', vals: k24.map(k => dP(k) == null || !C.present.has(k) ? null : dP(k) - (gv(enM, k) - gv(spM, k))) }],
     tip: i => { const k = k24[i], r = gv(enM, k) - gv(spM, k), d = dP(k); return MESI[k % 12] + ' ' + Math.floor(k / 12) + ': risparmio ' + sgn0.format(r) + ', patrimonio ' + (d == null ? 'n.d.' : sgn0.format(d) + ', differenza ' + sgn0.format(d - r)); } });
 
-  const c5 = anCard(dash, 'Riepilogo per anno', { span: true, note: 'Var. patrimonio: tutti i conti, vincolati compresi. * = anno parziale.' });
+  const c5 = anCard(dash, 'Riepilogo per anno', { span: true, note: 'Var. patrimonio: i gradi di liquidità scelti nella scheda Patrimonio. * = anno parziale.' });
   plainTable(c5.body, ['Anno', 'Entrate', 'Uscite', ...(capOn ? ['Quota capitale'] : []), 'Risparmio', 'Tasso', capOn ? 'Var. patrimonio + debito rimborsato' : 'Var. patrimonio', 'Differenza'], ys.slice().reverse().map(y => {
     const e = yE(y), u = yUc(y), r = e - yU(y), l = C.lastOf(y), kEnd = y * 12 + l - 1;
-    const p1 = patTot(kEnd), p0 = patTot(y * 12 - 1);
+    const p1 = patTot(kEnd, gSel), p0 = patTot(y * 12 - 1, gSel);
     const dp = p1 != null && p0 != null ? p1 - p0 + sum(range(y * 12, kEnd + 1).map(k => gv(C.capM, k))) : null;
     return [y + (l < 12 ? '*' : ''), num0.format(e), num0.format(u), ...(capOn ? [num0.format(yU(y) === u ? 0 : u - yU(y))] : []), { t: sgnN(r), cls: r < 0 ? 'up' : 'down' }, e > 0 ? pct0.format(r / e) : '–',
       dp == null ? '–' : { t: sgnN(dp), cls: dp < 0 ? 'up' : 'down' }, dp == null ? '–' : { t: sgnN(dp - r), cls: dp - r < -0.5 ? 'up' : dp - r > 0.5 ? 'down' : '' }];   // tutte le colonne col segno: rosso sotto zero, verde sopra
@@ -4699,7 +4701,7 @@ function scrEntrate(body, C) {
   const nM = Math.max(1, C.lastOf(Y)), prevE = sum(en.filter(r => r.anno === Y - 1 && r.mese <= nM).map(r => r.imp));
   if (prevE) { const dE = E - prevE; body.append(ansEl(Math.abs(dE / prevE) < 0.02 ? 'Entrate come l’anno prima, nello stesso periodo:' : 'Rispetto allo stesso periodo del ' + (Y - 1) + ' sono entrati', Math.abs(dE / prevE) < 0.02 ? '≈ ' + eur0.format(prevE) : sgn0.format(dE), dE < -0.5 ? 'neg' : 'pos')); }
   body.append(anKpis([
-    ['Entrate ' + Y + (C.lastOf(Y) < 12 ? ', ' + anPer(C.lastOf(Y)) : ''), eur0.format(E), prevE ? 'stesso periodo anno prima ' + eur0.format(prevE) : ''],   // il periodo detto: la ciambella sotto conta anche i mesi a budget
+    ['Entrate ' + Y + (C.lastOf(Y) < 12 ? ', ' + anPer(C.lastOf(Y)) : ''), eur0.format(E), prevE ? (C.lastOf(Y) < 12 ? anPer(C.lastOf(Y)) + ' ' : '') + (Y - 1) + ': ' + eur0.format(prevE) : ''],   // il periodo detto: la ciambella sotto conta anche i mesi a budget
     ['Media al mese', eur0.format(E / nM), 'su ' + nM + (nM === 1 ? ' mese' : ' mesi')],
     ['Stipendi, premi e buoni', E ? pct0.format(stip / E) : '–', eur0.format(stip)],
     ['Entrate una tantum', E ? pct0.format((E - stip) / E) : '–', eur0.format(E - stip)]
@@ -4749,8 +4751,8 @@ function scrRitmo(body, C) {
   const fine = lastR >= 12 ? spentR : FC ? FC.tot : proj;
   if (FC) range(lastR - 1, 12).forEach(m => { projL[m] = spentR + (FC.tot - spentR) * (m - lastR + 1) / (12 - lastR); });
   body.append(anKpis([
-    ['Speso, ' + (lastR ? anPer(lastR) : 'finora'), eur0.format(spentR), prevSame != null ? 'anno prima ' + eur0.format(prevSame) + ' (' + deltaPct(spentR, prevSame) + ')' : (lastR ? '' : 'ancora nessuna spesa registrata')],
-    ['Media al mese', lastR ? eur0.format(avg) : eur0.format(cY[11] / 12), lastR ? (prevSame != null ? 'anno prima ' + eur0.format(prevSame / lastR) : '') : 'dal budget'],
+    ['Speso, ' + (lastR ? anPer(lastR) : 'finora'), eur0.format(spentR), prevSame != null ? anPer(lastR) + ' ' + (Y - 1) + ': ' + eur0.format(prevSame) + ' (' + deltaPct(spentR, prevSame) + ')' : (lastR ? '' : 'ancora nessuna spesa registrata')],
+    ['Media al mese', lastR ? eur0.format(avg) : eur0.format(cY[11] / 12), lastR ? (prevSame != null ? (Y - 1) + ': ' + eur0.format(prevSame / lastR) : '') : 'dal budget'],
     [lastR >= 12 ? 'Totale dell’anno' : 'Previsione di fine anno', eur0.format(fine), lastR >= 12 ? 'anno chiuso' : FC ? 'come nella scheda Budget' : C.keepCat && !withBud ? 'al ritmo dei mesi chiusi, solo le categorie scelte' : withBud ? (lastR ? 'reale fino a ' + MESI[lastR - 1].toLowerCase() + ', poi budget' : 'tutto dal budget') : 'media dei mesi chiusi × 12, senza le voci in calendario che il Budget conta'],
     ['Budget (solo categorie a budget)', hasBud ? eur0.format(sum(bud)) : '–', hasBud && lastR ? 'categorie a budget: speso ' + eur0.format(cB[lastR - 1]) + ' su ' + eur0.format(bCum[lastR - 1]) + ' previsti finora (' + sgn0.format(cB[lastR - 1] - bCum[lastR - 1]) + ')' : hasBud ? 'budget dell’anno' : 'nessuna voce di budget', '']
   ].filter((_, i) => !C.inAnd || i >= 2)));
