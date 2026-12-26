@@ -1186,7 +1186,7 @@ details[open].more > summary::before { transform: rotate(45deg); }
 /* Saldi sul telefono: due righe per conto (nome e campo, poi la stima), più fitte */
 @media (max-width: 40rem) {
   .sline { grid-template-columns: minmax(0, 1fr) 7.5rem auto; row-gap: 0.1rem; padding: 0.35rem 0; }
-  .sline .sprev { grid-column: 1 / -1; margin: 0; line-height: 1.2; }
+  .sline .sprev { grid-column: 2 / -1; justify-content: flex-end; margin: 0; line-height: 1.2; } .sline .sname { grid-row: span 2; align-self: start; padding-top: 0.6rem; }   /* «Usa la stima» sotto il campo a cui si riferisce */
   .sline .sname { gap: 0.1rem; } .sline .sname strong { line-height: 1.2; }
 }
 @media (max-width: 40rem) {
