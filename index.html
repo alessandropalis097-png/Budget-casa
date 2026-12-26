@@ -79,6 +79,10 @@ header { display: flex; justify-content: space-between; align-items: center; mar
 button, input, select { font: inherit; color: inherit; }
 button { cursor: pointer; }
 :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.anjump { display: flex; gap: 0.4rem; overflow-x: auto; scrollbar-width: none; padding: 0.1rem 0 0.75rem; align-items: center; -webkit-mask-image: linear-gradient(90deg, #000 88%, transparent); mask-image: linear-gradient(90deg, #000 88%, transparent); }
+.anjump::-webkit-scrollbar { display: none; }
+.anjump .ajl { flex: none; font-size: 0.8125rem; color: var(--muted); }
+.anjump .ajb { flex: none; min-height: 2.25rem; padding: 0 0.75rem; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--ink); font-size: 0.8125rem; white-space: nowrap; }
 .kpis small > span { display: block; } .kpis small > span + span { margin-top: 0.1rem; }
 .link { background: none; border: 0; color: var(--accent); padding: 0.5rem; text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--accent) 40%, transparent); text-underline-offset: 0.2em; }   /* un solo stile per le azioni a parole */
 
@@ -4552,11 +4556,24 @@ function topSeries(rows, keyFn, nameFn, n = 7) {
 function renderAnalisi(toTop) {
   const y0 = window.scrollY, hold = $('anBody');
   hold.style.minHeight = hold.offsetHeight + 'px';   // la pagina non si accorcia mentre ridisegno, quindi non torna in cima
-  try { drawAnalisi(); sortableCards($('anBody'), AN.screen); } finally {
+  try { drawAnalisi(); sortableCards($('anBody'), AN.screen); anJump(); } finally {
     hold.style.minHeight = '';
     const navTop = $('anHead').getBoundingClientRect().top + window.scrollY - 8;
     window.scrollTo(0, toTop ? Math.min(y0, navTop) : y0);
   }
+}
+/* telefono: in cima alla schermata un indice dei riquadri, per arrivare a un grafico senza scorrere tutta la pagina (i grafici restano tutti visibili) */
+function anJump() {
+  const body = $('anBody'); body.querySelector('.anjump')?.remove();
+  if (!matchMedia('(max-width: 40rem)').matches) return;
+  const cards = [...body.querySelectorAll('section.card')].filter(c => c.querySelector('h3') && c.offsetParent !== null);
+  if (cards.length < 5) return;
+  const nav = el('nav', null, 'anjump'); nav.setAttribute('aria-label', 'Vai a un riquadro');
+  nav.append(el('span', 'Vai a', 'ajl'));
+  cards.forEach(c => { const t = c.querySelector('h3').textContent.replace(/,\s*\d{4}.*$/, '').trim(), b = el('button', t.length > 28 ? t.slice(0, 26) + '…' : t, 'ajb'); b.type = 'button'; b.title = t;
+    b.addEventListener('click', () => { const y = c.getBoundingClientRect().top + window.scrollY - 12; window.scrollTo({ top: y, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); c.classList.add('flash'); setTimeout(() => c.classList.remove('flash'), 1400); });
+    nav.append(b); });
+  body.prepend(nav);
 }
 function drawAnalisi() {
   andCoreHome();   // prima di ridisegnare, il blocco delle entrate mese per mese torna al sicuro (sennò si perderebbe)
