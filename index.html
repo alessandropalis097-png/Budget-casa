@@ -2850,9 +2850,13 @@ function drawMoM(tot, present, year) {
   }
   MESI_BREVI.forEach((n, m) => svg.append(sv('text', { x: x(m), y: H - 8, 'text-anchor': 'middle', class: 'ax-text' }, n[0])));
   for (const i of [...shown].reverse()) {
-    let d = '';
-    vals[i].forEach((v, m) => { if (v === null) { d += ' '; return; } d += (d.trim() === '' || d.endsWith(' ') ? 'M' : 'L') + x(m).toFixed(1) + ' ' + y(v).toFixed(1); });
+    let d = '', dOp = '', lastPt = null;
+    const isOp = m => S.closedK != null && ys[i] * 12 + m > S.closedK;
+    vals[i].forEach((v, m) => { if (v === null) { d += ' '; lastPt = null; return; } const pt = x(m).toFixed(1) + ' ' + y(v).toFixed(1);
+      if (isOp(m)) { dOp += (lastPt ? 'M' + lastPt + ' L' : (dOp ? ' L' : 'M')) + pt; lastPt = pt; return; }
+      d += (d.trim() === '' || d.endsWith(' ') ? 'M' : 'L') + pt; lastPt = pt; });
     svg.append(sv('path', { d: d.trim(), class: 'ln ln' + i }));
+    if (dOp) svg.append(sv('path', { d: dOp, class: 'ln ln' + i, 'stroke-dasharray': '4 4', opacity: 0.7 }));   // mese ancora aperto: tratto, non un calo vero
     vals[i].forEach((v, m) => { if (v !== null) { const op = S.closedK != null && ys[i] * 12 + m > S.closedK; svg.append(sv('circle', { cx: x(m), cy: y(v), r: i === 0 ? 3.2 : 2.4, class: 'mk' + i + (op ? ' mkopen' : '') })); } });   // cerchio vuoto = mese aperto
   }
   const SWC = ['var(--ink)', 'var(--muted)', 'var(--yr2)'];   // gli stessi colori delle linee
@@ -4443,7 +4447,9 @@ function linesChart(host, o) {
   const x = i => L + (i + 0.5) * iw / n;
   /* etichette dell’asse orizzontale: mai accavallate (se serve una sì e una no) e mai tagliate ai bordi */
   { const lw = Math.max(1, ...o.labels.map(t => String(t).length)) * 6.6 + 6, step = Math.max(1, Math.ceil(lw / (iw / n)));
-    o.labels.forEach((t, i) => { if (i % step && i !== n - 1) return; if (i === n - 1 && i % step && (n - 1) % step < step / 2 + 0.01 && n > step) return;
+    const ne = o.labels.map((t, i) => String(t) ? i : -1).filter(i => i >= 0), sparse = ne.length < n / 2;
+    let keep = null; if (sparse) { keep = new Set(); let lastX = -1e9; ne.forEach(i => { if (x(i) - lastX >= lw) { keep.add(i); lastX = x(i); } }); const li = ne[ne.length - 1]; if (li != null && !keep.has(li)) { const ks = [...keep]; const prev = ks[ks.length - 1]; if (prev != null && prev !== ne[0] && x(li) - x(prev) < lw) keep.delete(prev); keep.add(li); } }   // etichette già diradate (es. anni): si tolgono quelle che si toccano, mai la prima e l’ultima
+    o.labels.forEach((t, i) => { if (sparse) { if (!keep.has(i)) return; } else { if (i % step && i !== n - 1) return; if (i === n - 1 && i % step && (n - 1) % step < step / 2 + 0.01 && n > step) return; }
       const tw = String(t).length * 6.6, xi = x(i), anc = xi - tw / 2 < L - 2 ? 'start' : xi + tw / 2 > W - 2 ? 'end' : 'middle';
       s.append(sv('text', { x: anc === 'start' ? Math.max(xi - 4, L) : anc === 'end' ? W - 2 : xi, y: H - 5, 'text-anchor': anc, class: 'ax-text' }, t)); }); }
   [...o.series].reverse().forEach(l => {
@@ -4784,19 +4790,19 @@ function scrRitmo(body, C) {
     ['Speso, ' + (lastR ? anPer(lastR) : 'finora'), eur0.format(spentR), prevSame != null ? anPer(lastR) + ' ' + (Y - 1) + ': ' + eur0.format(prevSame) + ' (' + deltaPct(spentR, prevSame) + ')' : (lastR ? '' : 'ancora nessuna spesa registrata')],
     ['Media al mese', lastR ? eur0.format(avg) : eur0.format(cY[11] / 12), lastR ? (prevSame != null ? (Y - 1) + ': ' + eur0.format(prevSame / lastR) : '') : 'dal budget'],
     [lastR >= 12 ? 'Totale dell’anno' : 'Previsione di fine anno', eur0.format(fine), lastR >= 12 ? 'anno chiuso' : FC ? 'come nella scheda Budget' : C.keepCat && !withBud ? 'al ritmo dei mesi chiusi, solo le categorie scelte' : withBud ? (lastR ? 'reale fino a ' + MESI[lastR - 1].toLowerCase() + ', poi budget' : 'tutto dal budget') : 'media dei mesi chiusi × 12, senza le voci in calendario che il Budget conta'],
-    ['Budget (solo categorie a budget)', hasBud ? eur0.format(sum(bud)) : '–', hasBud && lastR ? 'categorie a budget: speso ' + eur0.format(cB[lastR - 1]) + ' su ' + eur0.format(bCum[lastR - 1]) + ' previsti finora (' + sgn0.format(cB[lastR - 1] - bCum[lastR - 1]) + ')' : hasBud ? 'budget dell’anno' : 'nessuna voce di budget', '']
+    ['Budget dell’anno', hasBud ? eur0.format(sum(bud)) : '–', hasBud && lastR ? 'speso ' + eur0.format(spentR) + ' su ' + eur0.format(bCum[lastR - 1]) + ' previsti finora (' + sgn0.format(spentR - bCum[lastR - 1]) + ')' : hasBud ? 'budget dell’anno' : 'nessuna voce di budget', '']
   ].filter((_, i) => !C.inAnd || i >= 2)));
   const dash = el('div', null, 'dash'); body.append(dash);
-  const c1 = anCard(dash, 'Spesa cumulata da inizio anno', { span: true, readout: true, note: 'Il budget si confronta con la spesa delle sole categorie che hanno una voce di budget, come nella scheda Budget. La linea della previsione arriva al numero della scheda Budget.' });
+  const c1 = anCard(dash, 'Spesa cumulata da inizio anno', { span: true, readout: true, note: 'Il budget si confronta con tutta la spesa: le categorie senza budget contano come budget 0, come nella scheda Budget. La linea della previsione arriva al numero della scheda Budget.' });
   const leg = yrs.map((y, i) => ({ name: String(y), sw: 'sw' + i }));
-  if (hasBud) leg.push({ name: 'Spesa nelle categorie a budget', sw: 'bg4', line: true }, { name: 'Budget ' + Y, dash: 'var(--c4)' });
+  if (hasBud) leg.push({ name: 'Budget ' + Y, dash: 'var(--c4)' });
   if (projL.some(v => v != null)) leg.push({ name: 'Previsione', dash: 'var(--accent)' });
   c1.hdr.append(anLegend(leg));
   const series = yrs.map((y, i) => ({ cls: 'ln' + i, mk: 'mk' + i, vals: cs[i], r: i ? 2.2 : 3 }));
-  if (hasBud) series.push({ cls: 'lnC', vals: cB }, { cls: 'lnB', vals: bCum });
+  if (hasBud) series.push({ cls: 'lnB', vals: bCum });
   if (projL.some(v => v != null)) series.push({ cls: 'lnP', vals: projL });
   linesChart(c1.body, { H: 250, labels: MESI_BREVI.map(m => m[0]), series, out: c1.out,
-    tip: m => MESI[m] + ': ' + yrs.map((y, i) => y + ' ' + (cs[i][m] == null ? '–' : eur0.format(cs[i][m]))).join(' · ') + (hasBud ? ' · categorie a budget ' + (cB[m] == null ? '–' : eur0.format(cB[m])) + ' · budget ' + eur0.format(bCum[m]) : '') + (projL[m] != null && m >= last ? ' · previsione ' + eur0.format(projL[m]) : '') });
+    tip: m => MESI[m] + ': ' + yrs.map((y, i) => y + ' ' + (cs[i][m] == null ? '–' : eur0.format(cs[i][m]))).join(' · ') + (hasBud ? ' · budget ' + eur0.format(bCum[m]) : '') + (projL[m] != null && m >= last ? ' · previsione ' + eur0.format(projL[m]) : '') });
 
   const c2 = anCard(dash, 'Per macro-categoria: ' + Y + ' contro ' + (Y - 1), { span: true, sub: 'Spesa cumulata da inizio anno; linea tratteggiata = anno prima, stesso periodo. Percentuale = variazione sullo stesso periodo.' });
   const grid = el('div', null, 'mini'); c2.body.append(grid);
@@ -7878,7 +7884,6 @@ function wrapEdges(w) {
     if (i < 0) return;
     let to = w.scrollLeft + xs[i] - edge;
     if (to > max + 0.5 && i > 0) to = w.scrollLeft + xs[i - 1] - edge;
-    if (max - to < 28) to = max;   // a un passo dalla fine: fino in fondo, così l’ultima colonna non resta tagliata
     if (Math.abs(to - w.scrollLeft) > 1) w.scrollLeft = Math.max(0, to);
   };
   if (!w.dataset.edges) {
