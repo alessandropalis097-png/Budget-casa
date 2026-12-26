@@ -79,6 +79,7 @@ header { display: flex; justify-content: space-between; align-items: center; mar
 button, input, select { font: inherit; color: inherit; }
 button { cursor: pointer; }
 :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.tfold { padding: 0.35rem 0; min-height: 2.75rem; font-weight: 600; text-decoration: none; }
 .anjump { display: flex; gap: 0.4rem; overflow-x: auto; scrollbar-width: none; padding: 0.1rem 0 0.75rem; align-items: center; -webkit-mask-image: linear-gradient(90deg, #000 88%, transparent); mask-image: linear-gradient(90deg, #000 88%, transparent); }
 .anjump::-webkit-scrollbar { display: none; }
 .anjump .ajl { flex: none; font-size: 0.8125rem; color: var(--muted); }
@@ -4594,13 +4595,26 @@ function topSeries(rows, keyFn, nameFn, n = 7) {
 function renderAnalisi(toTop) {
   const y0 = window.scrollY, hold = $('anBody');
   hold.style.minHeight = hold.offsetHeight + 'px';   // la pagina non si accorcia mentre ridisegno, quindi non torna in cima
-  try { drawAnalisi(); sortableCards($('anBody'), AN.screen); anJump(); } finally {
+  try { drawAnalisi(); sortableCards($('anBody'), AN.screen); anFold(); anJump(); } finally {
     hold.style.minHeight = '';
     const navTop = $('anHead').getBoundingClientRect().top + window.scrollY - 8;
     window.scrollTo(0, toTop ? Math.min(y0, navTop) : y0);
   }
 }
 /* telefono: in cima alla schermata un indice dei riquadri, per arrivare a un grafico senza scorrere tutta la pagina (i grafici restano tutti visibili) */
+/* telefono: i riquadri fatti solo di tabella partono chiusi (i grafici restano sempre aperti); la scelta si ricorda */
+function anFold() {
+  if (!matchMedia('(max-width: 40rem)').matches) return;
+  $('anBody').querySelectorAll('section.card').forEach(c => {
+    if (!c.querySelector('.tablewrap') || c.querySelector('svg') || c.querySelector('.tfold')) return;
+    const key = 'budget_casa_tab_' + cardId(c); let open = false; try { open = localStorage.getItem(key) === '1'; } catch (_) {}
+    const parts = [...c.querySelectorAll('.cmain > .cv, .cmain > .hint:not(.readout)')];
+    const n = c.querySelectorAll('tbody tr').length, b = el('button', null, 'tfold link'); b.type = 'button';
+    const set = o => { open = o; parts.forEach(x => { x.hidden = !o; }); b.textContent = o ? 'Nascondi la tabella' : 'Mostra la tabella' + (n ? ' (' + n + (n === 1 ? ' riga)' : ' righe)') : ''); b.setAttribute('aria-expanded', String(o)); try { localStorage.setItem(key, o ? '1' : '0'); } catch (_) {} };
+    b.addEventListener('click', () => set(!open));
+    c.querySelector('.cmain').prepend(b); open ? set(true) : (parts.forEach(x => { x.hidden = true; }), b.textContent = 'Mostra la tabella' + (n ? ' (' + n + (n === 1 ? ' riga)' : ' righe)') : ''), b.setAttribute('aria-expanded', 'false'));
+  });
+}
 function anJump() {
   const body = $('anBody'); body.querySelector('.anjump')?.remove();
   if (!matchMedia('(max-width: 40rem)').matches) return;
