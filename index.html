@@ -5749,7 +5749,7 @@ function scrInvestimenti(body, C) {
       ['Nel ' + P.end + ', in euro di oggi', eur0.format(f.v / defl(f.t)), 'tra ' + eur0.format(lo[lo.length - 1].v / defl(f.t)) + ' e ' + eur0.format(hi[hi.length - 1].v / defl(f.t)) + ', con rendimento ' + String(Math.round((P.rate - 2) * 10) / 10).replace('.', ',') + '–' + String(Math.round((P.rate + 2) * 10) / 10).replace('.', ',') + '% e inflazione ' + String(P.infl).replace('.', ',') + '%'],
       ['Valore nominale nel ' + P.end, eur0.format(f.v), 'netto di tasse e bollo, scenario centrale'],
       ['Tasse a gennaio ' + (Math.floor(first.k / 12) + 1), eur0.format(first.due), 'sul risultato del ' + Math.floor(first.k / 12) + ' (stima)'],
-      ['Tasse e bollo totali', eur0.format(f.taxes + f.due), 'fino al ' + P.end],
+      ['Tasse e bollo totali', eur0.format(f.taxes + f.due), 'fino al ' + P.end + (f.due > 0.5 ? ', comprese le tasse di gennaio ' + (P.end + 1) + ' (' + eur0.format(f.due) + ')' : '')],   // la tabella sotto si ferma a dicembre: la differenza è detta qui
       ['Totale versato', eur0.format(f.base), 'compreso il capitale attuale'],
       ['Di cui rendimenti', eur0.format(f.v - f.base), f.v > 0 ? pct0.format((f.v - f.base) / f.v) + ' del valore finale' : '']
     ]));
@@ -5759,7 +5759,7 @@ function scrInvestimenti(body, C) {
       series: [{ cls: 'ln0', vals: mid.map(x => x.v) }, { cls: 'lnS', vals: lo.map(x => x.v) }, { cls: 'lnS', vals: hi.map(x => x.v) }, { cls: 'lnc', vals: mid.map(x => x.v / defl(x.t)) }, { cls: 'ln2', vals: mid.map(x => x.base) }],
       tip: i => { const x = mid[i]; return (i === 0 ? 'Oggi' : 'Fine ' + Math.floor(x.k / 12)) + ': valore ' + eur0.format(x.v) + ' (' + eur0.format(lo[i].v) + ' – ' + eur0.format(hi[i].v) + '), versato ' + eur0.format(x.base) + ', in euro di oggi ' + eur0.format(x.v / defl(x.t)); } });
     const rows = mid.filter((x, i) => i > 0 && (Math.floor(x.k / 12) % 5 === 0 || i === mid.length - 1));
-    plainTable(simT, ['Anno', 'Versato', 'Valore', 'Rendimenti netti', 'Tasse e bollo (cumulati)', 'In euro di oggi', 'Forchetta ±2 punti'], rows.map(x => {
+    plainTable(simT, ['Anno', 'Versato', 'Valore', 'Rendimenti netti', 'Tasse e bollo (cumulati)', 'In euro di oggi', 'Forchetta ±2 punti (nominale)'], rows.map(x => {
       const i = mid.indexOf(x);
       return [String(Math.floor(x.k / 12)), num0.format(x.base), num0.format(x.v), num0.format(x.v - x.base), num0.format(x.taxes), num0.format(x.v / defl(x.t)), num0.format(lo[i].v) + ' – ' + num0.format(hi[i].v)];
     }));
@@ -5884,7 +5884,7 @@ function renderMv() {
   $('mvFiltN').textContent = nf ? nf + (nf === 1 ? ' attivo' : ' attivi') : '';
   const nome = { spese: ['uscita', 'uscite'], entrate: ['entrata', 'entrate'], trasferimenti: ['trasferimento', 'trasferimenti'], saldi: ['saldo', 'saldi'] }[MV.tipo];
   const per = $('mvAnno').value ? (($('mvMese').value ? MESI[+$('mvMese').value - 1].toLowerCase() + ' ' : '') + $('mvAnno').value) : 'tutti gli anni';
-  $('mvSum').textContent = rows.length ? num0.format(rows.length) + ' ' + nome[rows.length === 1 ? 0 : 1] + ' · ' + per + ' · totale ' + euro.format(tot) + (nEsc ? ' (escluse ' + nEsc + ' fuori dai totali)' : '') : ((MV.data[MV.tipo] || []).length ? 'Nessun movimento con questi filtri' : '');
+  $('mvSum').textContent = rows.length ? num0.format(rows.length) + ' ' + nome[rows.length === 1 ? 0 : 1] + ' · ' + per + ' · totale ' + euro.format(tot) + (nEsc ? ' (' + nEsc + ' fuori dai totali, non contat' + (nEsc === 1 ? 'a' : 'e') + ')' : '') : ((MV.data[MV.tipo] || []).length ? 'Nessun movimento con questi filtri' : '');
   $('mvNew').setAttribute('aria-pressed', MV.adding); $('mvGridBtn').setAttribute('aria-pressed', MV.grid);
   const top = $('mvTop'); top.replaceChildren();
   if (MV.adding) {
@@ -7742,7 +7742,7 @@ async function refreshMonthInfo() {
   if (G.tipo !== t0 || parseInt($('gAnno').value, 10) !== a || parseInt($('gMese').value, 10) !== m) return;   // nel frattempo si è cambiato tipo o mese
   const nome = t0 === 'spese' ? 'uscite' : 'entrate';
   $('gInfo').textContent = error ? '' : (count
-    ? 'Già ' + num0.format(count) + ' ' + nome + ' a ' + MESI[m - 1].toLowerCase() + ' (elenco in fondo): segnaliamo le righe doppie.'
+    ? 'Ti avvisiamo se scrivi una riga già registrata (l’elenco del mese è in fondo).'
     : 'Nessuna ' + (t0 === 'spese' ? 'uscita' : 'entrata') + ' ancora per ' + MESI[m - 1].toLowerCase() + ' ' + a + '.');   // una riga sola sul telefono: più spazio per le righe da inserire
 }
 
