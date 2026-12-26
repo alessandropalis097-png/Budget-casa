@@ -4923,7 +4923,7 @@ function scrVariazioni(body, C) {
     .filter(x => Math.abs(x.v) > 0.5).sort((a, b) => b.v - a.v);
   /* in grande la differenza totale; da dove viene sta subito sotto, nelle schede */
   const upT = tN > tP, big = upT ? ms[0] : ms[ms.length - 1];
-  body.append(ansEl((last >= 12 ? 'Nell’anno' : 'Da gennaio a ' + MESI[last - 1].toLowerCase()) + ' abbiamo speso ' + (Math.abs(tN - tP) < 0.5 ? 'come nel ' + (Y - 1) + ':' : (upT ? 'più' : 'meno') + ' del ' + (Y - 1) + ' (' + deltaPct(tN, tP) + '):'), sgn0.format(tN - tP), tN > tP ? 'neg' : 'pos'));
+  body.append(ansEl(big && Math.sign(big.v) === (upT ? 1 : -1) ? 'Cosa è cambiato rispetto al ' + (Y - 1) + ' (' + per + ')? Soprattutto ' + mt(big.name) + '. In tutto:' : 'Cosa è cambiato rispetto al ' + (Y - 1) + ' (' + per + ')? In tutto:', sgn0.format(tN - tP), tN > tP ? 'neg' : 'pos'));   // non la stessa frase di Uscite: qui la domanda è «dove»
   body.append(anKpis([
     ...(big && Math.sign(big.v) === (upT ? 1 : -1) ? [['Soprattutto da ' + mt(big.name), sgn0.format(big.v), eur0.format(big.a) + ' → ' + eur0.format(big.b), big.v > 0 ? 'neg' : 'pos']] : []),
     ['Al mese', sgn0.format((tN - tP) / last), 'in media', tN > tP ? 'neg' : 'pos']
