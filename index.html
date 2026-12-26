@@ -5340,6 +5340,17 @@ function scrCassa(body, C) {
         pl.bL[mm] = openMix(vu, AN.spReal, shS, k).liq;
         pl.eL[mm] = mt === 'bud' ? openMix(ve, AN.enReal, shE, k).liq : Math.max(pl.eL[mm], sum(AN.enReal.filter(r => r.k === k && !r.esc && liqIds.has(r.conto)).map(r => r.imp)));
       }
+      /* uscite senza budget: escono lo stesso dai conti. Si tolgono «a ritmo», come nella previsione di Budget:
+         media dei mesi chiusi dell’anno (o degli ultimi 12 mesi se l’anno non ne ha), sulla parte pagata dai conti liquidi (scelta dell’utente, 26/12) */
+      const withB = new Set(vu.map(v => v.categoria_id)), closedY = range(0, 12).map(m => y * 12 + m).filter(k => k <= C.realEndK);
+      const win = closedY.length ? closedY : range(C.realEndK - 11, C.realEndK + 1);
+      const nobRows = AN.spReal.filter(r => !r.esc && isUscCat(r.cat) && !withB.has(r.cat));
+      const rh = new Map(); nobRows.filter(r => win.includes(r.k)).forEach(r => rh.set(r.cat, (rh.get(r.cat) || 0) + r.imp / win.length));
+      pl.nob = Array(12).fill(0);
+      for (let mm = 0; mm < 12; mm++) {
+        const k = y * 12 + mm; if (k <= C.realEndK) continue;
+        rh.forEach((v, c) => { const realL = sum(nobRows.filter(r => r.k === k && r.cat === c && liqIds.has(r.conto)).map(r => r.imp)); const add = Math.max(0, v * shS(c) - realL); pl.bL[mm] += add; pl.nob[mm] += add; });   // nei mesi aperti il già registrato è nel calcolo sopra: si aggiunge solo quel che manca
+      }
       planCache.set(y, pl);
     }
     return planCache.get(y);
@@ -5389,7 +5400,7 @@ function scrCassa(body, C) {
   const dash = el('div', null, 'dash'); body.append(dash);
   const tipM = m => MESI[m] + ': entrate ' + (m < last ? 'registrate ' : 'attese ') + eur0.format(exp[m]) + ', budget ' + eur0.format(bud[m]) + ' (' + sgn0.format(exp[m] - bud[m]) + ')' + (cum[m] != null ? ', liquidità a fine mese ' + eur0.format(cum[m]) + (real[m] != null ? ' (saldo reale)' : ' (prevista)') : '')
     + (vm[m].length ? ' — ' + vm[m].sort((p, q) => q.v - p.v).slice(0, 3).map(x => x.name + ' ' + eur0.format(x.v)).join(', ') : '');
-  const c1 = anCard(dash, 'Entrate attese e uscite delle categorie a budget, ' + Y, { span: true, readout: true, sub: 'Le spese senza budget non sono comprese qui: il margine previsto qui sopra invece le conta tutte. Barre: entrate e uscite a budget del mese (sfondo rosso = budget oltre le entrate). Linea continua: saldo reale dei conti liquidi (grado 3) a fine mese, come nel Patrimonio. Linea tratteggiata: previsione dall’ultimo saldo, con entrate attese, uscite a budget e accantonamenti, contando solo ciò che passa dai conti liquidi.' });
+  const c1 = anCard(dash, 'Entrate attese e uscite delle categorie a budget, ' + Y, { span: true, readout: true, sub: 'Le barre mostrano solo le categorie a budget; la liquidità prevista toglie anche le spese senza budget, al ritmo dei mesi chiusi. Barre: entrate e uscite a budget del mese (sfondo rosso = budget oltre le entrate). Linea continua: saldo reale dei conti liquidi (grado 3) a fine mese, come nel Patrimonio. Linea tratteggiata: previsione dall’ultimo saldo, con entrate attese, uscite a budget e accantonamenti, contando solo ciò che passa dai conti liquidi.' });
   c1.hdr.append(anLegend([{ name: 'Entrate (registrate o attese)', sw: 'bg2' }, { name: 'Uscite a budget', sw: 'bg4' }, { name: 'Liquidità reale', sw: 'bgI', line: true }, { name: 'Liquidità prevista', dash: 'var(--ink)' }]));
   const bars = barsChart(c1.body, { H: 250, labels: MESI_BREVI.map(t => ({ t, force: true })), labelW: 18, out: c1.out, tip: tipM,
     series: [{ cls: 'f2', vals: exp }, { cls: 'f4', vals: bud }], lines: [{ cls: 'lnI', mk: 'mkI', vals: real }, { cls: 'lnIP', mk: 'mkI', vals: proj }] });
