@@ -1472,7 +1472,7 @@ details[open].more > summary::before { transform: rotate(45deg); }
       <h2>Previsione per categoria</h2>
       <details class="howto" id="buHow"><summary><span class="hint" id="buInfo"></span> <span class="more">Come funziona</span></summary><p class="hint" id="buInfo2"></p></details>
       <div class="tablewrap"><table id="buSum"></table></div>
-      <p class="hint">Tocca una macro-categoria per vedere le categorie. «–» nella seconda colonna: nessun budget.</p>
+      <p class="hint">Tocca una macro-categoria per vedere le categorie. Le categorie senza budget contano come budget 0.</p>
       <div class="tblhead"><h2>Uscite e budget per mese</h2><span class="vlinks"><button type="button" id="ovAll">Apri tutte</button><button type="button" id="ovNone">Chiudi tutte</button></span></div>
       <p class="ovlegend"><span><i class="c cf"></i> da inizio anno si è speso più del budget</span><span><i class="c cm"></i> oltre il budget del mese</span><span class="hint">Tocca una cella per i dettagli del mese.</span></p>
       <div class="tablewrap"><table id="buOver"></table></div>
@@ -3418,7 +3418,7 @@ function budgetAgg() {
     const mesi = Array(12).fill(0); cats.forEach(c => c.mesi.forEach((x, i) => { mesi[i] += x; }));
     const tot = sum(cats.map(c => c.tot)), forecast = sum(cats.map(c => c.forecast)), hasB = c => c.tot > 0.004;
     const fcB = sum(cats.filter(hasB).map(c => c.forecast)), nob = sum(cats.filter(c => !hasB(c)).map(c => c.forecast));   // le categorie senza budget non sono uno sforamento
-    return { id: m.id, nome: m.nome, mesi, tot, spent: sum(cats.map(c => c.spent)), forecast, fcB, nob, over: fcB - tot,
+    return { id: m.id, nome: m.nome, mesi, tot, spent: sum(cats.map(c => c.spent)), forecast, fcB, nob, over: forecast - tot,   /* senza budget = budget 0: conta nello scostamento (scelta dell’utente, 26/12) */
       cats: cats.filter(c => c.tot > 0.004 || c.spent > 0.004 || c.forecast > 0.004).sort((a, b) => Math.max(b.tot, b.forecast) - Math.max(a.tot, a.forecast)) };
   });
   const months = Array(12).fill(0); macros.forEach(m => m.mesi.forEach((x, i) => { months[i] += x; }));
@@ -3472,18 +3472,18 @@ function refreshBudget() {
     const m = expE - A.forecast; $('bkDelta').textContent = sgn0.format(m); $('bkDelta').className = m < -0.5 ? 'neg' : m > 0.5 ? 'pos' : '';
     $('bkDeltaP').textContent = 'entrate attese meno tutte le uscite previste (' + eur0.format(A.forecast) + ')';
   } else {
-    const d = A.fcB - A.tot;   // in testa la risposta a «siamo in linea?»: lo scostamento sulle categorie a budget
+    const d = A.forecast - A.tot;   // in testa la risposta a «siamo in linea?»: tutte le uscite contro il budget (senza budget = budget 0)
     $('bkL1').textContent = d > 0.5 ? 'Oltre il budget, a fine anno' : d < -0.5 ? 'Sotto il budget, a fine anno' : 'In linea col budget';
     $('bkBud').textContent = eur0.format(Math.abs(d)).replace(/[-−]/, '');
     $('bkBud').className = d > 0.5 ? 'neg' : d < -0.5 ? 'pos' : '';
-    $('bkBudP').textContent = (A.tot > 0 ? pct.format(A.fcB / A.tot - 1) + ' · ' : '') + 'previsti ' + eur0.format(A.fcB) + ' su ' + eur0.format(A.tot) + ' di budget. Tutte le uscite a fine anno: ' + eur0.format(A.forecast) + (A.nob > 0.5 ? ', di cui ' + eur0.format(A.nob) + ' in categorie senza budget' : '') + '.';
+    $('bkBudP').textContent = (A.tot > 0 ? pct.format(A.forecast / A.tot - 1) + ' · ' : '') + 'previsti ' + eur0.format(A.forecast) + ' su ' + eur0.format(A.tot) + ' di budget' + (A.nob > 0.5 ? ', di cui ' + eur0.format(A.nob) + ' in categorie senza budget (budget 0)' : '') + '.';
     if (A.tot < 0.5) { $('bkL1').textContent = 'Nessun budget per il ' + BU.anno; $('bkBud').textContent = '–'; $('bkBud').className = ''; $('bkBudP').textContent = A.forecast > 0.5 ? 'Uscite previste a fine anno: ' + eur0.format(A.forecast) + '. Il budget si imposta in Pianifica.' : 'Il budget si imposta in Pianifica, anche copiando le voci dell’anno prima.'; }   // niente «in linea» su un budget che non c’è
     $('bkL2').textContent = 'Tutte le uscite a fine anno'; $('bkPrev').textContent = eur0.format(A.forecast);
     $('bkL3').textContent = 'Budget dell’anno'; $('bkDelta').textContent = eur0.format(A.tot); $('bkDelta').className = '';
     $('bkDeltaP').textContent = 'solo le categorie con una voce';
     $('bkPrevP').textContent = A.nob > 0.5 ? 'di cui ' + eur0.format(A.nob) + ' senza budget' : 'nessuna categoria senza budget';
     $('bkPrev').parentElement.hidden = true; $('bkDelta').parentElement.hidden = true;   // un solo numero in testa: il resto sta nella riga sotto
-    $('buPlanSum').textContent = 'Budget dell’anno ' + eur0.format(A.tot) + ' · previsione di fine anno ' + eur0.format(A.forecast) + ' (' + eur0.format(A.fcB) + ' nelle categorie a budget).';
+    $('buPlanSum').textContent = 'Budget dell’anno ' + eur0.format(A.tot) + ' · previsione di fine anno ' + eur0.format(A.forecast) + (A.nob > 0.5 ? ' (di cui ' + eur0.format(A.nob) + ' in categorie senza budget).' : '.');
   }
   BU.catsE.forEach(c => {
     const t = document.querySelector('[data-cat-total="' + c.id + '"]'), reg = sum(BU.smE.get(c.id) || []);
@@ -3509,19 +3509,19 @@ function refreshBudget() {
 function drawBudgetWatch(A, E) {
   const box = $('buWatch'), ul = $('buWatchL');
   if (E) return drawIncomeWatch();
-  const cats = E ? [] : A.macros.flatMap(m => m.cats.filter(c => c.tot > 0.004).map(c => ({ c, m, d: c.forecast - c.tot })));
-  const over = cats.filter(x => x.d > 0.5).sort((p, q) => q.d - p.d), dTot = A.fcB - A.tot;
+  const cats = E ? [] : A.macros.flatMap(m => m.cats.map(c => ({ c, m, d: c.forecast - c.tot })));   // anche le categorie senza budget (budget 0)
+  const over = cats.filter(x => x.d > 0.5).sort((p, q) => q.d - p.d), dTot = A.forecast - A.tot;
   box.hidden = E || !cats.length;
   if (box.hidden) return;
   const top = over.slice(0, 3);
   $('buWatchT').textContent = top.length ? 'Cosa guardare' : 'Tutto in linea';
   $('buWatchP').textContent = top.length
     ? (top.length === 1 ? 'Una categoria spiega il ' : 'Queste ' + top.length + ' categorie spiegano il ') + pct0.format(Math.min(1, sum(top.map(x => x.d)) / Math.max(dTot, sum(top.map(x => x.d))))) + ' dello scostamento. Tocca per vedere come è stimata.'
-    : 'Nessuna categoria con budget è prevista oltre il suo budget a fine anno.';
+    : 'Nessuna categoria è prevista oltre il suo budget a fine anno.';
   ul.replaceChildren(...top.map(({ c, m, d }) => {
     const li = el('li'), b = el('button', null, 'wbtn'); b.type = 'button';
     b.style.setProperty('--mc', macroCol(m.nome));
-    b.append(el('span', c.nome, 'wn'), el('strong', '+' + num0.format(d), 'neg'), el('small', 'previsti ' + num0.format(c.forecast) + ' su ' + num0.format(c.tot) + ' di budget · ' + mt(m.nome)));
+    b.append(el('span', c.nome, 'wn'), el('strong', '+' + num0.format(d), 'neg'), el('small', 'previsti ' + num0.format(c.forecast) + (c.tot > 0.004 ? ' su ' + num0.format(c.tot) + ' di budget' : ', senza budget') + ' · ' + mt(m.nome)));
     b.addEventListener('click', () => {
       BU.expSum.add(m.id); drawBudgetSummary(A);
       const tr = [...$('buSum').querySelectorAll('tr.mcat')].find(r => r.firstElementChild && r.firstElementChild.firstChild && r.firstElementChild.firstChild.textContent === c.nome);
@@ -3554,7 +3554,7 @@ function drawBudgetSummary(A) {
   const body = el('tbody');
   const n0 = v => v > 0.004 ? num0.format(v) : '–';
   const row = (label, model, b, sp, f, cls, warn, fB, spBud) => {
-    const tr = el('tr', null, cls), nob = b <= 0.004 && f > 0.5, d = (fB != null ? fB : f) - b, first = el('td');
+    const tr = el('tr', null, cls), nob = false, d = f - b, first = el('td');   // senza budget = budget 0: lo scostamento c’è anche lì
     if (typeof label === 'string') first.textContent = label; else first.append(label);
     if (model) first.append(el('small', MODELLI[model], 'fbsub modsub'));
     const mc = el('td', model ? MODELLI[model] + (warn ? ' · aggiungi voci' : '') : '', 'mod'); if (warn) mc.title = 'Spesa irregolare e nessuna voce di budget: la stima è poco affidabile';
@@ -3566,16 +3566,14 @@ function drawBudgetSummary(A) {
     tr.append(first, dc, fc, el('td', n0(b)), sc, mc); return tr;
   };
   const cB = A.macros.flatMap(m => m.cats).filter(c => c.tot > 0.004), spB = sum(cB.map(c => c.spent));
-  body.append(row('Totale a budget', '', A.tot, spB, A.fcB, 'tot', false));
-  if (A.nob > 0.5) body.append(row('Senza budget', '', 0, A.spent - spB, A.nob, 'tot nobt', false));
-  body.append(row('Tutte le uscite', '', A.tot, A.spent, A.forecast, 'tot', false, A.fcB));
-  [1, 3, 5].forEach(i => { body.lastChild.children[i].textContent = i === 5 ? '' : '–'; body.lastChild.children[i].className = ''; });
+  body.append(row('Tutte le uscite', '', A.tot, A.spent, A.forecast, 'tot', false));
+  if (A.nob > 0.5) { body.append(row('di cui con budget', '', A.tot, spB, A.fcB, 'tot nobt', false)); body.append(row('di cui senza budget', '', 0, A.spent - spB, A.nob, 'tot nobt', false)); }
   A.macros.filter(m => m.cats.length).forEach(m => {
     const open = BU.expSum.has(m.id), b = el('button', mt(m.nome), 'mbtn');
     b.type = 'button'; b.setAttribute('aria-expanded', open);
     b.addEventListener('click', () => { open ? BU.expSum.delete(m.id) : BU.expSum.add(m.id); drawBudgetSummary(A); });
     const col = macroCol(m.nome);
-    body.append(paint(row(b, '', m.tot, m.spent, m.forecast, 'macro mrow', false, m.fcB, sum(m.cats.filter(c => c.tot > 0.004).map(c => c.spent))), col));
+    body.append(paint(row(b, '', m.tot, m.spent, m.forecast, 'macro mrow', false), col));
     if (open) m.cats.forEach(c => body.append(paint(row(c.nome, c.model, c.tot, c.spent, c.forecast, 'cat mcat', c.warn), col)));
   });
   t.append(body); t.classList.toggle('noopen', !A.macros.some(m => BU.expSum.has(m.id) && m.cats.length));   // «Come è stimata» solo con una macro aperta
@@ -4625,7 +4623,7 @@ function scrRisparmio(body, C) {
     const card = el('section', null, 'brief'); card.append(el('h3', MESI[kE % 12] + ' ' + Y + ' in breve'));
     const row = (q, v, cls, sub, go) => { const d = el('div', null, 'brow'); d.append(el('span', q), el('strong', v, cls || '')); if (sub) d.append(el('small', sub, 'hint')); if (go) { const b = el('button', go[0] + ' ›', 'link brgo'); b.type = 'button'; b.addEventListener('click', go[1]); d.append(b); } card.append(d); };   // ogni risposta rimanda alla sua schermata, dove il numero vive
     row('Abbiamo risparmiato a ' + MESI[kE % 12].toLowerCase() + '?', (Rm >= 0 ? 'Sì, ' : 'No, ') + eur0.format(Math.abs(Rm)).replace(/[-−]/, ''), Rm >= 0 ? 'pos' : 'neg', gv(enM, kE) > 0 ? pct0.format(Math.abs(Rm) / gv(enM, kE)) + ' delle entrate del mese' : '');
-    if (F && F.bud > 0.5) { const d = F.fcB - F.bud; row('L’anno è in linea col budget?', d > 0.5 ? 'No, ' + eur0.format(d) + ' oltre' : 'Sì' + (d < -0.5 ? ', ' + eur0.format(-d) + ' sotto' : ''), d > 0.5 ? 'neg' : 'pos', 'nella previsione di fine anno', ['Apri Budget', () => setView('bud')]); }
+    if (F && F.bud > 0.5) { const d = F.tot - F.bud; row('L’anno è in linea col budget?', d > 0.5 ? 'No, ' + eur0.format(d) + ' oltre' : 'Sì' + (d < -0.5 ? ', ' + eur0.format(-d) + ' sotto' : ''), d > 0.5 ? 'neg' : 'pos', 'nella previsione di fine anno', ['Apri Budget', () => setView('bud')]); }
     if (p1 != null && p0 != null) { const p12 = patTot(kE - 12, gOn), d = p1 - p0, st = Math.abs(d) < Math.max(50, Math.abs(p0) * 0.01); row('Come va il patrimonio?', (st ? 'Stabile nel mese, ' : d > 0 ? 'Cresce nel mese, ' : 'Cala nel mese, ') + sgn0.format(d), st ? '' : d > 0 ? 'pos' : 'neg', 'totale ' + eur0.format(p1) + (p12 != null ? ' · in 12 mesi ' + sgn0.format(p1 - p12) : ''), ['Apri Patrimonio', () => setView('pat')]); }
     if (byC.length) row('Dove abbiamo speso di più?', byC[0][0], 'txt', eur0.format(byC[0][1]) + (byC[1] ? ' · poi ' + byC[1][0] + ' ' + eur0.format(byC[1][1]) : ''));
     body.append(card);
