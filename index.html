@@ -344,6 +344,7 @@ details.paste { margin-top: 1rem; }
 @media (max-width: 40rem) and (pointer: coarse) { html:not([data-test]) details.paste { display: none; } }   /* sul telefono non si incolla da Excel: meno ingombro prima di «Salva tutto» */
 details.paste summary { cursor: pointer; font-weight: 600; padding: 0.4rem 0; }
 details.paste textarea { width: 100%; min-height: 7rem; padding: 0.6rem; background: var(--field); border: 1px solid var(--line); border-radius: 0.5rem; margin: 0.5rem 0; font-size: 0.9375rem; }
+.grow.gsaving { opacity: 0.6; transition: opacity .15s; }
 .gbar { box-shadow: 0 -0.75rem 1rem -0.75rem color-mix(in srgb, var(--ink) 16%, transparent); }   /* le righe che scorrono sotto la barra non sembrano tagliate */
 .gbar { position: sticky; bottom: 0; display: flex; gap: 1rem; align-items: center; justify-content: space-between; background: var(--bg); padding: 0.75rem 0 0.75rem; border-top: 1px solid var(--line); margin-top: 1rem; }
 .gbar span { font-variant-numeric: tabular-nums; font-weight: 600; }
@@ -1841,7 +1842,11 @@ function moveCat(d) {
   $('catQ').setAttribute('aria-activedescendant', items[catAct].id); items[catAct].scrollIntoView({ block: 'nearest' });
 }
 $('catQ').addEventListener('focus', () => { $('catQ').select(); openCatList(); });
-$('catQ').addEventListener('input', openCatList);
+$('catQ').addEventListener('input', () => {   // scrivere nella ricerca vuol dire cambiare categoria: quella di prima non resta scelta di nascosto
+  const cur = catPool().find(x => x.id === +$('categoria').value), q = $('catQ').value.trim().toLowerCase();
+  if (cur && q && cur.nome.toLowerCase() !== q) { $('categoria').value = ''; $('catChips').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', 'false')); }
+  openCatList();
+});
 $('catQ').addEventListener('keydown', e => {
   if (e.key === 'ArrowDown') { e.preventDefault(); if ($('catList').hidden) openCatList(); moveCat(1); }
   else if (e.key === 'ArrowUp') { e.preventDefault(); moveCat(-1); }
@@ -1850,7 +1855,7 @@ $('catQ').addEventListener('keydown', e => {
     if (!$('catList').hidden && items.length) { e.preventDefault(); setCat(items[Math.max(0, catAct)].dataset.id); closeCatList(); singolaDraft(); }
   } else if (e.key === 'Escape') { setCat($('categoria').value); closeCatList(); }
 });
-$('catQ').addEventListener('blur', () => setTimeout(() => { closeCatList(); setCat($('categoria').value); }, 120));
+$('catQ').addEventListener('blur', () => setTimeout(() => { closeCatList(); setCat($('categoria').value, !$('categoria').value && !!$('catQ').value.trim()); }, 120));   // una ricerca senza scelta resta scritta: al salvataggio si chiede di scegliere
 
 /* riepilogo dei dettagli chiusi: mese scelto, nota, esclusione */
 function moreSum() {
@@ -2061,10 +2066,11 @@ $('importo').addEventListener('focus', e => { if (e.target.dataset.raw !== undef
 $('importo').addEventListener('blur', e => { const t = e.target; collapseImporto(t, t.dataset.raw !== undefined ? t.dataset.raw : t.value); if (!$('importoHint').classList.contains('bad')) $('importoHint').textContent = ''; });
 $('form').addEventListener('submit', async e => {
   e.preventDefault();
+  if ($('salva').disabled) return;   // salvataggio già in corso (rete lenta): il tastierino non deve farne partire un secondo
   if (tipo === 'trasferimenti' || tipo === 'saldi') return saveTrSaldo();
   const importo = parseImporto($('importo').dataset.raw !== undefined ? $('importo').dataset.raw : $('importo').value);
   if (importo === null) { $('importo').focus(); const raw = $('importo').dataset.raw !== undefined ? $('importo').dataset.raw : $('importo').value, rv = String(raw).trim() ? evalExpr(raw) : null;   // prima il fuoco, poi il messaggio: il fuoco azzerava l’avviso
-    $('importoHint').textContent = rv !== null && rv <= 0 ? 'Serve un importo maggiore di zero.' : 'Scrivi l’importo (anche come formula, per esempio 12,50+8).'; $('importoHint').classList.add('bad'); document.querySelector('#form .amount').classList.add('bad'); say($('msg'), ''); return; }
+    $('importoHint').textContent = rv !== null && rv <= 0 ? 'Serve un importo maggiore di zero.' : (typeof isFormula === 'function' && String($('importo').value).trim() && isFormula(String($('importo').value))) ? 'Formula non valida: controlla parentesi, operazioni e divisioni per zero.' : 'Scrivi l’importo (anche come formula, per esempio 12,50+8).'; $('importoHint').classList.add('bad'); document.querySelector('#form .amount').classList.add('bad'); say($('msg'), ''); return; }
   { const raw = String($('importo').dataset.raw !== undefined ? $('importo').dataset.raw : $('importo').value);   // stessi controlli della griglia: tre decimali e importi molto alti
     const warn = t => { $('importo').focus(); $('importoHint').textContent = t; $('importoHint').classList.add('bad'); document.querySelector('#form .amount').classList.add('bad'); say($('msg'), ''); };
     if (dec3(raw)) return warn('Massimo due decimali: per mille euro scrivi 1234 oppure 1.234.');
@@ -7046,7 +7052,7 @@ async function bkRestore(mode, del, btn) {
   const show = () => {
     if (!cur) { disp.textContent = ''; return; }
     const v = cur.value, r = isFormula(v) ? evalExpr(v) : null;
-    disp.textContent = ''; if (isFormula(v)) disp.append(el('span', r !== null ? '= ' + euro.format(Math.round(r * 100) / 100) : 'formula da completare', r !== null ? 'kpres' : 'kpres pend'));
+    disp.textContent = ''; if (isFormula(v)) disp.append(el('span', r !== null ? '= ' + euro.format(Math.round(r * 100) / 100) : /[÷\/]\s*0(?![\d,.])/.test(v) ? 'divisione per zero' : 'formula da completare', r !== null ? 'kpres' : 'kpres pend'));
     if (doneBtn) { const sv = canSave(), nx = canNext(); doneBtn.textContent = sv ? 'Salva' : nx ? 'Avanti' : 'Fatto'; doneBtn.setAttribute('aria-label', sv ? 'salva ' + (cur.id === 'importo' ? kpWhat() : '') : nx ? 'riga successiva' : 'fatto'); doneBtn.classList.toggle('save', !!sv || !!nx); }
     if (cur.id === 'importo') { const w = kpWhat(); if (w) { const sp = el('span', w, 'kpwhat'); disp.prepend(sp); } }
     else if (cur.closest('#gRows .grow')) { const gr = cur.closest('.grow'), r = G.rows[+gr.dataset.i] || {}, cid = resolveCat(r.cat || ''), sl = gr.querySelector('[data-f="contoId"]'); const t = [cid ? catInfo(cid).nome : 'scegli la categoria', sl && sl.value ? sl.options[sl.selectedIndex].text : 'scegli il conto'].join(' · '); disp.prepend(el('span', t, 'kpwhat')); }   // griglia: categoria e conto della riga, tocca per cambiare il conto
@@ -7061,7 +7067,7 @@ async function bkRestore(mode, del, btn) {
     pre = false; cur.classList.remove('kppre');
     if (digit && /,\d{2}$/.test(cur.value) && v !== ',') { disp.replaceChildren(el('span', 'Massimo due decimali', 'kperr')); return; }
     if (v === ',' && /,\d*$/.test(cur.value)) return;
-    cur.value += v; try { cur.setSelectionRange(cur.value.length, cur.value.length); } catch (_) {} fire(); };
+    cur.value += v; try { cur.setSelectionRange(cur.value.length, cur.value.length); } catch (_) {} cur.scrollLeft = cur.scrollWidth; fire(); };   // formule lunghe: si vede sempre l’ultima cifra scritta
   const back = () => { if (!cur) return; pre = false; cur.classList.remove('kppre'); cur.value = cur.value.slice(0, -1); fire(); };
   const equal = () => { if (!cur) return; pre = false; cur.classList.remove('kppre'); const r = evalExpr(cur.value); if (r === null) { disp.replaceChildren(el('span', 'Formula non valida', 'kperr')); cur.classList.add('bad'); return; } cur.value = fmtImporto(Math.round(r * 100) / 100); fire(); };
   let doneBtn = null;
@@ -7840,7 +7846,10 @@ $('gSalva').addEventListener('click', async () => {
   $('gSalva').disabled = true;
   say($('gMsg'), 'Salvataggio di ' + payload.length + ' righe…');
   const tipo0 = G.tipo, sent = new Set(rows);   // le righe scritte mentre il salvataggio è in corso non vanno perse
+  const locked = [...$('gRows').children]; if (locked.some(x => x.contains(document.activeElement))) document.activeElement.blur();
+  locked.forEach(x => { x.inert = true; x.classList.add('gsaving'); });   // le righe che stanno partendo non si modificano a metà, la correzione andrebbe persa, ma se ne possono aggiungere di nuove
   const { error } = await db.from(tipo0).insert(payload);
+  locked.forEach(x => { x.inert = false; x.classList.remove('gsaving'); });
   if (error) { $('gSalva').disabled = false; say($('gMsg'), 'Non è stato salvato nulla: ' + errText(error), 'err'); toast('Non salvato: ' + errText(error) + (isNet(error) ? ' Le righe restano anche sul telefono.' : ''), { err: true, action: 'Riprova', onAction: () => $('gSalva').click() }); return; }   // il messaggio in alto può essere fuori vista
   const left = (G.drafts[tipo0] || []).filter(r => !sent.has(r) && !rowIsEmpty(r));
   const next = left.length ? [...left, ...freshRows(Math.max(1, gN() - left.length))] : freshRows(gN());
