@@ -4273,6 +4273,13 @@ function anVirtual() {
     const c = catInfo(cid);
     (usc ? sp : en).push({ anno: Math.floor(k / 12), mese: k % 12 + 1, k, imp: b - reg, cat: cid, catNome: c.nome, macro: c.macroId, macroNome: c.macro, conto: null, nota: reg ? 'budget (resto)' : 'budget', esc: false, virt: true });
   });
+  /* anno in corso, categorie di spesa senza budget: i mesi che mancano «a ritmo» (media dei mesi chiusi), come nella previsione di Budget */
+  { const y = Math.floor(spEnd / 12), nC = spEnd - y * 12 + 1, withB = new Set([...plan.keys()].filter(kk => kk.startsWith('uscita|') && Math.floor(+kk.split('|')[1] / 12) === y).map(kk => +kk.split('|')[2]));
+    if (nC > 0 && nC < 12) {
+      const tot = new Map(); AN.spReal.filter(r => !r.esc && r.anno === y && r.k <= spEnd && !withB.has(r.cat)).forEach(r => tot.set(r.cat, (tot.get(r.cat) || 0) + r.imp));
+      tot.forEach((t, cid) => { const avg = t / nC; if (avg < 0.5) return; const c = catInfo(cid);
+        for (let k = spEnd + 1; k <= y * 12 + 11; k++) { const reg = sum(AN.spReal.filter(r => r.k === k && r.cat === cid && !r.esc).map(r => r.imp)); if (avg - reg >= 0.5) sp.push({ anno: y, mese: k % 12 + 1, k, imp: avg - reg, cat: cid, catNome: c.nome, macro: c.macroId, macroNome: c.macro, conto: null, nota: 'stima a ritmo', esc: false, virt: true }); } });
+    } }
   AN.spVirt = sp; AN.enVirt = en; AN.realEnd = spEnd; AN.enEnd = enEnd;
   AN.spOpen = AN.spReal.filter(r => r.k > spEnd); AN.enOpen = AN.enReal.filter(r => r.k > enEnd);
 }
@@ -4439,7 +4446,13 @@ function barsChart(host, o) {
   }
   const refs = o.refs || (o.ref != null ? [o.ref] : []);
   refs.forEach(r => { max = Math.max(max, r); });
-  const y = yAxis(s, min, max, L, R, T, ih, W, o.fmt);
+  /* un mese isolato molto fuori scala (es. un acquisto o un trasferimento eccezionale) non deve schiacciare tutti gli altri:
+     la scala segue gli altri mesi e quella barra esce dal grafico con la sua cifra */
+  const ext = Array.from({ length: n }, (_, i) => { let p = 0, q = 0; ser.forEach(x => { const v = x.vals[i] || 0; if (o.stacked) { if (v >= 0) p += v; else q += v; } else { p = Math.max(p, v); q = Math.min(q, v); } }); return Math.max(p, -q); });
+  const srt = [...ext].sort((a, b) => b - a), q80 = srt[Math.floor(srt.length * 0.2)] || 0, inl = srt.filter(v => v <= 4 * q80);   // fuori scala: oltre 4 volte l’80° percentile, al massimo 2 mesi su 10
+  const capV = n >= 8 && !o.noCap && q80 > 0 && srt[0] > 4 * q80 && srt.length - inl.length <= Math.max(1, Math.floor(n / 10)) && inl.length ? inl[0] * 1.15 : 0;
+  if (capV) { max = Math.min(max, capV); min = Math.max(min, -capV); refs.forEach(r => { max = Math.max(max, r); }); }
+  const y0 = yAxis(s, min, max, L, R, T, ih, W, o.fmt), y = capV ? v => y0(Math.max(min, Math.min(max, v))) : y0;
   refs.forEach(r => { s.append(sv('line', { x1: L, x2: W - R, y1: y(r), y2: y(r), class: 'ref' })); });
   const refLab = () => { if (o.refFmt && W >= 480) refs.forEach(r => s.append(sv('text', { x: L + 3, y: y(r) - 3, class: 'ax-text reflab' }, o.refFmt(r)))); };   // le linee di riferimento dicono il loro valore, sopra le barre
   const pad = Math.min(8, bw * 0.16), ng = o.stacked ? 1 : ser.length, gw = (bw - 2 * pad) / ng;
@@ -4469,6 +4482,8 @@ function barsChart(host, o) {
     s.append(sv('path', { d: linePath(l.vals, x, y), class: 'ln ' + l.cls }));
     if (l.mk) l.vals.forEach((v, i) => { if (v != null) s.append(sv('circle', { cx: x(i), cy: y(v), r: 2.6, class: l.mk })); });
   });
+  if (capV) ext.forEach((e, i) => { if (e <= capV * 1.001) return; const neg = ser.some(x => (x.vals[i] || 0) < -capV), cx = L + i * bw + bw / 2, v = neg ? Math.min(...ser.map(x => x.vals[i] || 0)) : Math.max(...ser.map(x => x.vals[i] || 0));
+    s.append(sv('text', { x: Math.min(W - R - 2, Math.max(L + 2, cx)), y: neg ? T + ih - 2 : T + 8, 'text-anchor': cx > W - 40 ? 'end' : cx < L + 30 ? 'start' : 'middle', class: 'ax-text' }, (v < 0 ? '−' : '') + kfmt(Math.abs(v)) + (neg ? ' ↓' : ' ↑'))); });
   hitAreas(s, n, L, bw, H, o.tip, o.out, 'band');
   return s;
 }
@@ -4687,6 +4702,14 @@ function drawAnalisi() {
       const h = c.querySelector(':scope > .ansech'), al = c.querySelector(':scope > details.altri > summary');
       if (h && al && ![...c.children].some(x => x !== h && !x.matches('details.altri, .dash:empty') && x.offsetParent !== null && !x.matches('.dash'))) { al.textContent = 'Check-up nel tempo (' + al.textContent.replace(/\D+/g, '') + ')'; h.remove(); }
       else if (h) h.textContent = 'Check-up nel tempo';
+    }
+  }
+  if (AN.screen === 'entr') {   // la risposta «a fine anno come stiamo?» (margine, liquidità più bassa) subito dopo i numeri delle entrate
+    const r = $('an-entr'), c = $('an-cassa'), rk = r && r.querySelector(':scope > .kpis'), ck = c && c.querySelector(':scope > .kpis');
+    if (rk && ck) {
+      const top = el('div', null, 'cktop'); top.id = 'an-cassa-top'; top.append(el('h3', 'A fine anno', 'ansubh'), ck);
+      const go = el('button', 'Come è calcolata ›', 'link brgo'); go.type = 'button'; go.addEventListener('click', () => c.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })); top.append(go);
+      (r.querySelector(':scope > .ctxline') || rk).after(top);
     }
   }
   body.querySelectorAll('p.hint').forEach(p => hintify(p));
