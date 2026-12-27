@@ -80,6 +80,7 @@ button, input, select { font: inherit; color: inherit; }
 button { cursor: pointer; }
 :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 .budnote { border-left: 3px dashed var(--c4); padding: 0.4rem 0.75rem; margin: 0 0 0.75rem; }
+@media (max-width: 40rem) { .tablewrap:has(> #buOver) { -webkit-mask-image: none !important; mask-image: none !important; } #buOver th:last-child, #buOver td:last-child { position: sticky; right: 0; z-index: 1; background: var(--surface); box-shadow: -8px 0 8px -8px color-mix(in srgb, var(--ink) 30%, transparent); } }   /* il totale dell’anno resta sempre in vista */
 .tfold { padding: 0.35rem 0; min-height: 2.75rem; font-weight: 600; text-decoration: none; }
 .anjump { display: flex; gap: 0.4rem; overflow-x: auto; scrollbar-width: none; padding: 0.1rem 0 0.75rem; align-items: center; -webkit-mask-image: linear-gradient(90deg, #000 88%, transparent); mask-image: linear-gradient(90deg, #000 88%, transparent); }
 .anjump::-webkit-scrollbar { display: none; }
@@ -2364,7 +2365,7 @@ function navCenter(nav) {
 function goAn(id, sec) {
   if (id !== 'entr') andCoreHome();
   AN.screen = id; AN.sec = sec || null;
-  if (id === 'and') { andCoreHome(); if (S.side === 'entrata') setAndSide('uscita', true); setView('and'); if (sec) setTimeout(() => anScrollSec(sec), 900); return; }
+  if (id === 'and') { { const y = $('anAnno').value; if (y && [...$('annoSel').options].some(o => o.value === y)) $('annoSel').value = y; } andCoreHome(); if (S.side === 'entrata') setAndSide('uscita', true); setView('and'); if (sec) setTimeout(() => anScrollSec(sec), 900); return; }
   if ($('viewAnalisi').hidden) { setView('ana'); return; }
   drawAnNav(); renderAnalisi(true); pushRoute('ana'); if (sec) anScrollSec(sec);
 }
@@ -2476,7 +2477,7 @@ async function loadAndamento() {
     if (!S.ready && S.side === 'entrata') S.all.forEach(r => expanded.add(r.macro_id));   // entrate: poche macro, le apro subito
     if (!S.ready) { S.macros = new Set(S.all.map(r => r.macro_id)); S.ready = true; }
     const years = [...new Set(S.all.map(r => r.anno))].sort((a, b) => b - a);
-    const keep = parseInt($('annoSel').value, 10);
+    const keep = parseInt(($('anAnno') && $('anAnno').value) || $('annoSel').value, 10);   // l’anno scelto in Analisi vale anche qui
     $('annoSel').replaceChildren(...years.map(y => { const o = el('option', String(y)); o.value = y; return o; }));
     $('annoSel').value = years.includes(keep) ? keep : years[0];
     say($('andMsg'), '');
@@ -4787,8 +4788,9 @@ function scrRisparmio(body, C) {
   const yE = y => sum(range(y * 12, y * 12 + 12).map(k => gv(enM, k))), yU = y => sum(range(y * 12, y * 12 + 12).map(k => gv(spM, k)));
   const yUc = y => sum(range(y * 12, y * 12 + 12).map(k => gv(spC, k)));   // uscite di cassa, per la tabella
   const rate = ys.map(y => yE(y) > 0 ? (yE(y) - yU(y)) / yE(y) : 0);
-  const c3 = anCard(dash, 'Tasso di risparmio per anno', { note: 'Risparmio diviso entrate. L’anno con asterisco è parziale.' });
-  barsChart(c3.body, { H: 190, labels: ys.map(y => ({ t: y + (C.lastOf(y) < 12 ? '*' : ''), force: true })), series: [{ cls: 'fOk', negCls: 'fBad', vals: rate }], fmt: v => pct0.format(v), vlab: i => pct0.format(rate[i]), labelW: 10 });
+  const yPrev = y => [...C.virt].some(k => Math.floor(k / 12) === y);   // anni con mesi presi dal budget: previsione, non consuntivo
+  const c3 = anCard(dash, 'Tasso di risparmio per anno', { note: 'Risparmio diviso entrate. * = anno parziale; prev. = con mesi presi dal budget (barra chiara).' });
+  barsChart(c3.body, { H: 190, labels: ys.map(y => ({ t: y + (yPrev(y) ? ' prev.' : C.lastOf(y) < 12 ? '*' : ''), force: true })), series: [{ cls: 'fOk', negCls: 'fBad', vals: rate }], ghost: i => yPrev(ys[i]), fmt: v => pct0.format(v), vlab: i => pct0.format(rate[i]), labelW: 10 });
 
   /* risparmio contro variazione del patrimonio: la differenza approssima rendimenti e movimenti non registrati */
   /* con la quota capitale come risparmio, anche il patrimonio conta il debito rimborsato (i saldi dei conti da soli non lo vedono) */
@@ -7981,10 +7983,20 @@ function wrapEdges(w) {
     let to = w.scrollLeft + xs[i] - edge;
     if (to > max + 0.5 && i > 0) to = w.scrollLeft + xs[i - 1] - edge;
     if (Math.abs(to - w.scrollLeft) > 1) w.scrollLeft = Math.max(0, to);
+    requestAnimationFrame(markCut);
+  };
+  /* con l’ultima colonna fissa a destra (Budget per mese su telefono) la colonna che ci finisce sotto a metà si sbiadisce: niente cifre mozzate che sembrano vere */
+  const markCut = () => {
+    const tr0 = w.querySelector('tr'), ths = tr0 ? [...tr0.children] : [], lastTh = ths[ths.length - 1];
+    if (!lastTh || getComputedStyle(lastTh).position !== 'sticky') return;
+    const wr = w.getBoundingClientRect(), lo = ths[0].getBoundingClientRect().right - 1, hi = lastTh.getBoundingClientRect().left + 1;
+    const cut = ths.map((th, i) => { if (i === 0 || i === ths.length - 1) return false; const r = th.getBoundingClientRect(); return r.left < lo || r.right > hi; });
+    w.querySelectorAll('tr').forEach(tr => [...tr.children].forEach((c, i) => { c.style.opacity = cut[i] ? '0.18' : ''; }));
   };
   if (!w.dataset.edges) {
     w.dataset.edges = '1'; let tmr = null;
     w.addEventListener('scroll', () => { upd(); clearTimeout(tmr); tmr = setTimeout(snap, 160); }, { passive: true });
+    requestAnimationFrame(markCut);
   }
   snap(); upd();
 }
