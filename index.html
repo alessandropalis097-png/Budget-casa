@@ -542,6 +542,8 @@ td.bcol { color: var(--muted); font-weight: 400; }
 .ovlegend { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; margin: 0.5rem 0 0; font-size: 0.875rem; color: var(--muted); }
 .ovlegend span { display: inline-flex; align-items: center; gap: 0.4rem; }
 .ovlegend i { display: inline-block; min-width: 2.4rem; padding: 0.05rem 0.35rem; border: 1px solid var(--line); border-radius: 3px; font-style: normal; text-align: right; font-variant-numeric: tabular-nums; color: var(--ink); }
+.ovlegend i.c.g1, .ovlegend i.c.g2, .ovlegend i.c.g3 { box-shadow: none !important; margin-right: 2px; } .ovlegend i.c.g1 { background: color-mix(in srgb, var(--danger) 7%, var(--surface)) !important; } .ovlegend i.c.g2 { background: color-mix(in srgb, var(--danger) 16%, var(--surface)) !important; } .ovlegend i.c.g3 { background: color-mix(in srgb, var(--danger) 28%, var(--surface)) !important; }
+.ovlegend .tri { color: var(--danger); font-size: 0.7em; } .ovlegend .nobl { font-style: italic; color: var(--muted); }
 .ovlegend i.c.cf { background: color-mix(in srgb, var(--danger) 12%, var(--surface)) !important; box-shadow: none !important; } .ovlegend i.c.cm { background: transparent !important; }
 .ovlegend i.c { background: color-mix(in srgb, var(--danger) 20%, var(--surface)); box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--danger) 70%, transparent); min-width: 1.6rem; height: 1.1rem; border-color: color-mix(in srgb, var(--danger) 35%, var(--line)); }
 .ovlegend i.m { color: var(--danger); font-weight: 700; }
@@ -1117,7 +1119,10 @@ details[open].anopts > summary::before, details[open].altri > summary::before, d
 }
 /* sforamento cumulato: oltre al fondo, una riga sotto (non solo colore) */
 td.ov-cum { background: color-mix(in srgb, var(--danger) 8%, var(--surface)); box-shadow: none; }
-td.ov-mon { box-shadow: inset 0 -3px 0 color-mix(in srgb, var(--danger) 80%, transparent); }   /* oltre il budget del mese: filo rosso sotto; solo cumulato: fondo tenue */
+td.ov-mon { box-shadow: none !important; } td.ov-mon::after { content: "▲"; font-size: 0.55em; color: var(--danger); margin-left: 0.2em; vertical-align: 0.35em; }   /* oltre il budget del mese: un triangolino, non solo un colore */
+td.ov-cum.ov-g1 { background: color-mix(in srgb, var(--danger) 7%, var(--surface)) !important; } td.ov-cum.ov-g2 { background: color-mix(in srgb, var(--danger) 16%, var(--surface)) !important; } td.ov-cum.ov-g3 { background: color-mix(in srgb, var(--danger) 28%, var(--surface)) !important; }
+@media (prefers-color-scheme: dark) { td.ov-cum.ov-g1 { background: color-mix(in srgb, var(--danger) 12%, var(--surface)) !important; } td.ov-cum.ov-g2 { background: color-mix(in srgb, var(--danger) 26%, var(--surface)) !important; } td.ov-cum.ov-g3 { background: color-mix(in srgb, var(--danger) 42%, var(--surface)) !important; } }
+td.nob { font-style: italic; color: var(--muted); }   /* oltre il budget del mese: filo rosso sotto; solo cumulato: fondo tenue */
 @media (prefers-color-scheme: dark) { td.ov-cum { background: color-mix(in srgb, var(--danger) 24%, var(--surface)); } }
 td.ov-cum.ov-first, td.ov-cum.ov-mon:last-child { background: color-mix(in srgb, var(--danger) 18%, var(--surface)); box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--danger) 70%, transparent); }   /* la calma vince sull’allarme: un solo segno forte */
 .kpis strong { font-size: clamp(1.1rem, 5vw, 1.5rem); }
@@ -1503,7 +1508,7 @@ details[open].more > summary::before { transform: rotate(45deg); }
       <div class="tablewrap"><table id="buSum"></table></div>
       <p class="hint">Tocca una macro-categoria per vedere le categorie. Le categorie senza budget contano come budget 0.</p>
       <div class="tblhead"><h2>Uscite e budget per mese</h2><span class="vlinks"><button type="button" id="ovAll">Apri tutte</button><button type="button" id="ovNone">Chiudi tutte</button></span></div>
-      <p class="ovlegend"><span><i class="c cf"></i> da inizio anno si è speso più del budget</span><span><i class="c cm"></i> oltre il budget del mese</span><span class="hint">Tocca una cella per i dettagli del mese.</span></p>
+      <p class="ovlegend"><span><i class="c g1"></i><i class="c g2"></i><i class="c g3"></i> da inizio anno oltre il budget: fino al 10%, fino al 50%, oltre</span><span><b class="tri">▲</b> oltre il budget del mese</span><span><i class="nobl">corsivo</i> categorie senza budget (contano come budget 0 nei totali)</span><span class="hint">Tocca una cella per i dettagli del mese.</span></p>
       <div class="tablewrap"><table id="buOver"></table></div>
       </div>
       </div>
@@ -2574,13 +2579,17 @@ function renderSpese() {
   const tot = new Map();
   vis.forEach(r => { const k = r.anno * 12 + r.mese - 1; tot.set(k, (tot.get(k) || 0) + Number(r.totale)); });
   const ser = buildSeries(rows, S.macros.size > 1 ? 'macro' : 'cat');
-  const yRows = vis.filter(r => r.anno === year);
+  /* anno in corso: composizione, tabella e «per anno» contano i mesi chiusi, come i riquadri e il ritmo (il mese aperto è detto nel riquadro del totale) */
+  const cutK = S.closedK, openY = cutK != null && year * 12 + 11 > cutK && [...present].some(k => k > cutK && Math.floor(k / 12) === year);
+  const yRows = vis.filter(r => r.anno === year && (!openY || r.anno * 12 + r.mese - 1 <= cutK));
+  const totC = openY ? new Map([...tot].filter(([k]) => k <= cutK)) : tot;
   drawKpis(tot, present, year);
   drawLegend(ser, rows, year); drawCatChips(year);
   S.args24 = [rows, ser, present, year]; draw24(rows, ser, present, year);
   drawMoM(tot, present, year);
-  drawYears(tot, present, year);
+  drawYears(totC, new Set([...present].filter(k => !openY || k <= cutK)), year);
   drawDonut(yRows, ser, year);
+  { const h = $('donutTitle'), sc = h.closest('section.card'); if (sc && !sc.dataset.cid) sc.dataset.cid = cardKey('Composizione'); if (openY) h.textContent += ', gen–' + MESI_BREVI[cutK % 12].toLowerCase(); }
   drawTable(aggregate(yRows, true));
   drawAndRitmo();
   requestAnimationFrame(() => { if ($('andCore').offsetParent) anFold(); });   // telefono: tabelle larghe apribili a richiesta
@@ -2622,8 +2631,8 @@ function drawKpis(tot, present, year) {
   const totC = sum(closed.map(i => months[i])), totO = sum(open.map(i => months[i]));
   const last = closed.length ? closed[closed.length - 1] + 1 : 0;
   const prev = sum(Array.from({ length: last }, (_, i) => tot.get((year - 1) * 12 + i) || 0));
-  $('kTot').textContent = eur0.format(total);
-  $('kTotS').textContent = totO > 0.5 ? 'di cui ' + eur0.format(totO) + ' ' + (open.length === 1 ? 'a ' + MESI[open[0]].toLowerCase() + ' (mese aperto)' : 'nei mesi aperti') : (idx.length ? (idx.length >= 12 ? 'anno intero' : 'gen–' + MESI_BREVI[idx[idx.length - 1]].toLowerCase()) : '');   // ogni scheda ha la sua riga sotto
+  $('kTot').textContent = eur0.format(totO > 0.5 && closed.length ? totC : total);   // stesso periodo di tutta la schermata: i mesi chiusi; il mese aperto è detto a parte
+  $('kTotS').textContent = totO > 0.5 && closed.length ? 'gen–' + MESI_BREVI[closed[closed.length - 1]].toLowerCase() + ' · +' + eur0.format(totO) + ' ' + (open.length === 1 ? 'a ' + MESI[open[0]].toLowerCase() + ', in corso' : 'nei mesi aperti') : totO > 0.5 ? 'di cui ' + eur0.format(totO) + ' nei mesi aperti' : (idx.length ? (idx.length >= 12 ? 'anno intero' : 'gen–' + MESI_BREVI[idx[idx.length - 1]].toLowerCase()) : '');   // ogni scheda ha la sua riga sotto
   $('kAvg').textContent = closed.length ? eur0.format(totC / closed.length) : (idx.length ? eur0.format(total / idx.length) : '–');
   $('kAvgS').textContent = closed.length ? 'sui ' + closed.length + (closed.length === 1 ? ' mese chiuso' : ' mesi chiusi') : (idx.length ? 'su ' + idx.length + ' mesi registrati' : '');
   $('kPrev').textContent = prev > 0 ? eur0.format(prev) : '–';
@@ -3824,7 +3833,7 @@ function drawBudgetMonths() {
    rosa = speso cumulato fino al mese > budget cumulato fino al mese (nei mesi futuri conta lo speso a oggi);
    rosso grassetto = spesa del mese > budget del mese (solo mesi chiusi) */
 function overCells(bud, sp, spT) {
-  const last = BU.last, out = [], nob = false, t = sp;   // senza budget = budget 0 (scelta dell’utente): ogni riga si confronta con il suo budget, anche se è 0
+  const last = BU.last, out = [], nob = sum(bud) <= 0.004, t = sp;   // righe senza budget: un solo segno neutro (corsivo), il «budget 0» resta nei totali e nelle previsioni (scelta dell’utente, 27/12)
   let cumB = 0, cumS = 0, crossed = false;
   for (let m = 0; m < 12; m++) {
     cumB += bud[m]; cumS += t[m];   // anche quanto è già registrato nei mesi aperti: sono soldi spesi davvero
@@ -3832,7 +3841,7 @@ function overCells(bud, sp, spT) {
     if (m >= last && sp[m] > 0.004) td.classList.add('openm');   // mese non ancora chiuso: speso parziale
     if (nob) td.classList.add('nob');
     else {
-      if (cumS > cumB + 0.004 && (m < last || sp[m] > 0.004)) { td.classList.add('ov-cum'); if (!crossed) td.classList.add('ov-first'); crossed = true; } else if (cumS <= cumB + 0.004) crossed = false;   // segno forte solo nel mese in cui si supera il budget: poi una tinta leggera   // i mesi futuri senza spese restano neutri
+      if (cumS > cumB + 0.004 && (m < last || sp[m] > 0.004)) { const r = cumB > 0.004 ? (cumS - cumB) / cumB : 1; td.classList.add('ov-cum', r <= 0.1 ? 'ov-g1' : r <= 0.5 ? 'ov-g2' : 'ov-g3'); if (!crossed) td.classList.add('ov-first'); crossed = true; } else if (cumS <= cumB + 0.004) crossed = false;   // tre gradini: fino al 10%, fino al 50%, oltre   // segno forte solo nel mese in cui si supera il budget: poi una tinta leggera   // i mesi futuri senza spese restano neutri
       if (m < last && t[m] > bud[m] + 0.004) td.classList.add('ov-mon');
     }
     TT.bind(td, { t: MESI[m] + (m >= last ? ' (mese aperto)' : ''), rows: [{ n: 'Budget del mese', v: eur0.format(bud[m]), c: false }, { n: 'Speso nel mese', v: eur0.format(sp[m]), c: false, cur: true },
@@ -3841,7 +3850,7 @@ function overCells(bud, sp, spT) {
   }
   const bt = sum(bud), st = sum(sp);
   const tb = cell(bt); tb.classList.add('bcol');
-  const ts = cell(st); if (!nob && sum(t) > bt + 0.004) ts.classList.add('ov-cum', 'ov-mon');
+  const ts = cell(st); if (!nob && sum(t) > bt + 0.004) { const r = bt > 0.004 ? (sum(t) - bt) / bt : 1; ts.classList.add('ov-cum', r <= 0.1 ? 'ov-g1' : r <= 0.5 ? 'ov-g2' : 'ov-g3'); }
   ts.title = nob ? 'Speso ' + eur0.format(st) + ': categoria senza budget' : 'Speso ' + eur0.format(st) + ' su budget annuale ' + eur0.format(bt);
   out.push(tb, ts);
   return out;
@@ -4602,6 +4611,16 @@ function plainTable(host, head, rows, o = {}) {
   return t;
 }
 /* serie per categoria (o altro raggruppamento): le prime 7 per totale + "Altre" */
+/* classi di colore create al volo (fill per i grafici, background per i campioni della legenda) */
+const DYN = new Map();
+function dynCls(col) { if (DYN.has(col)) return DYN.get(col); const n = 'dy' + DYN.size; DYN.set(col, n); let st = $('dynCols'); if (!st) { st = document.createElement('style'); st.id = 'dynCols'; document.head.append(st); } st.textContent += '.' + n + '{fill:' + col + '}.bg' + n + '{background:' + col + '}'; return n; }
+/* tavolozza delle entrate, uguale in tutta la schermata: ogni categoria prende una gradazione del colore della sua macro-categoria
+   (lo stesso dei pulsanti e della composizione); blu, arancio e grigio restano per le persone (Ale, Clo, Comune) */
+function macroShades(list, catOf) {
+  const per = new Map();
+  list.forEach(x => { if (x.key === '_altre') { x.cls = dynCls(GRIGIO); x.sw = 'bg' + x.cls; return; } const c = catOf(x.key), m = c ? c.macro : '', i = per.get(m) || 0; per.set(m, i + 1); const cl = dynCls(shade(macroCol(m), i)); x.cls = cl; x.sw = 'bg' + cl; });
+  return list;
+}
 function topSeries(rows, keyFn, nameFn, n = 7) {
   const tot = new Map(); rows.forEach(r => { const k = keyFn(r); tot.set(k, (tot.get(k) || 0) + r.imp); });
   const sorted = [...tot.entries()].sort((a, b) => b[1] - a[1]);
@@ -4833,6 +4852,7 @@ function scrEntrate(body, C) {
   ]));
   const dash = el('div', null, 'dash'); body.append(dash);
   const ser = topSeries(en, r => r.cat, k => (meta.cats.find(c => c.id === k) || {}).nome || '?');
+  macroShades(ser.list, k => catInfo(k));   // stessi colori dei pulsanti e della composizione (scelta dell’utente, 27/12)
   const leg = anLegend(ser.list.map(x => ({ name: x.name, sw: x.sw })));
   const ys = C.dataYears.filter(y => y <= C.Y).reverse();
   const c1 = anCard(dash, 'Entrate per anno e categoria', { span: true, readout: true, note: 'L’anno con asterisco è parziale.' });
