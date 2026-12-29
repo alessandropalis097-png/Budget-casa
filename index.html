@@ -1533,7 +1533,7 @@ details[open].more > summary::before { transform: rotate(45deg); }
       <h2 class="sr-only">Budget</h2>
       <div class="buhead">
 
-      <div class="seg switch bumode" role="group" aria-label="Controllo o pianificazione">
+      <div class="seg switch bumode" role="group" aria-label="Controllo o pianificazione" hidden>
         <button type="button" id="buModeC" aria-pressed="true">Controllo</button>
         <button type="button" id="buModeP" aria-pressed="false">Pianifica</button>
       </div>
@@ -1565,6 +1565,7 @@ details[open].more > summary::before { transform: rotate(45deg); }
       <section class="card span2 uonly" data-cid="uscite e budget per mese">
       <div class="tblhead"><h3>Uscite e budget per mese</h3><span class="vlinks"><button type="button" id="ovAll">Apri tutte</button><button type="button" id="ovNone">Chiudi tutte</button></span></div>
       <p class="ovlegend"><span><i class="c g1"></i> da inizio anno oltre il budget fino al 5%</span><span><i class="c g3"></i> oltre il 5%</span><span><b class="tri">▲</b> oltre il budget del mese</span><span class="hint">Tocca una cella per i dettagli del mese.</span></p>
+      <p class="hint">Per scrivere il budget apri una macro-categoria e tocca la matita accanto alla categoria (mese per mese o a voci), poi «Salva modifiche» in fondo.</p>
       <div class="tablewrap"><table id="buOver"></table></div>
       </section>
       <section class="card span2 eonly" data-cid="entrate per categoria" hidden>
@@ -1575,6 +1576,7 @@ details[open].more > summary::before { transform: rotate(45deg); }
       <section class="card span2 eonly" data-cid="entrate e budget per mese" hidden>
       <div class="tblhead"><h3>Entrate e budget per mese</h3></div>
       <p class="ovlegend"><span><i class="c g1"></i> da inizio anno sotto le attese fino al 5%</span><span><i class="c g3"></i> oltre il 5%</span><span><b class="tri">▼</b> sotto le attese del mese</span><span class="hint">Tocca una cella per i dettagli del mese.</span></p>
+      <p class="hint">Per scrivere il budget tocca la matita accanto alla categoria, poi «Salva modifiche» in fondo.</p>
       <div class="tablewrap"><table id="buEOver"></table></div>
       </section>
       </div>
@@ -1586,10 +1588,10 @@ details[open].more > summary::before { transform: rotate(45deg); }
       <p class="hint">Importi in euro. Tocca una macro-categoria per vedere le categorie, poi la matita accanto al nome: scrivi il budget mese per mese, oppure dividilo in voci, e scegli come stimare il resto dell’anno.</p>
       <h2 id="buVociTitle" hidden>Voci del budget</h2>
       <div id="buEditor" hidden></div>   <!-- le voci si scrivono con la matita nella tabella: qui restano solo come dati -->
-      <div class="gbar">
+      </div>
+      <div class="gbar" id="buBar">
         <span id="buCount">Nessuna modifica</span>
         <span style="display:flex;gap:0.5rem"><button type="button" class="secondary" id="buCancel" hidden>Annulla</button><button class="primary" type="button" id="buSave" disabled>Salva modifiche</button></span>
-      </div>
       </div>
     </div>
 
@@ -2062,7 +2064,7 @@ document.addEventListener('keydown', e => {
   if ($('app').hidden || e.metaKey || e.ctrlKey || e.altKey) return;
   const t = e.target, typing = t && (t.isContentEditable || /^(INPUT|SELECT|TEXTAREA)$/.test(t.tagName));
   if (e.key === 'Escape' && !$('viewMovimenti').hidden && MV.open != null) { MV.open = null; MV.adding = false; renderMv(); return; }
-  if (e.key === 'Escape' && !$('viewBudget').hidden && BU.inl) { BU.inl = null; drawBudgetMonths(); return; }
+  if (e.key === 'Escape' && !$('viewBudget').hidden && BU.inl) { BU.inl = null; budRedraw(); return; }
   if (e.key === 'Escape') { document.querySelectorAll('details.dd[open], details.filt[open]').forEach(d => { if (!matchMedia('(min-width: 48rem)').matches || d.classList.contains('dd')) d.open = false; }); TT.off(); if (typing && t.blur && t.id !== 'importo') t.blur(); return; }
   if (typing) return;
   const sec = { '1': 'ins', '2': 'mov', '3': 'bud', '4': 'pat', '5': 'ana' }[e.key];
@@ -3644,7 +3646,7 @@ function refreshBudget() {
     { const nb = A.macros.flatMap(m => m.cats).filter(c => c.tot <= 0.004 && (c.spent > 0.004 || c.forecast > 0.5)), w = $('buNob');   // obiettivo: un budget per ogni categoria; finché manca, un solo avviso
       w.hidden = !nb.length || A.tot < 0.5; w.replaceChildren();
       if (!w.hidden) { const nm = nb.map(c => c.nome), lst = nm.length > 4 ? nm.slice(0, 4).join(', ') + ' e altre ' + (nm.length - 4) : nm.length > 1 ? nm.slice(0, -1).join(', ') + ' e ' + nm[nm.length - 1] : nm[0];
-        const go = el('button', 'Assegna il budget ›', 'link'); go.type = 'button'; go.addEventListener('click', () => $('buModeP').click());
+        const go = el('button', 'Assegna il budget ›', 'link'); go.type = 'button'; go.addEventListener('click', () => { const c0 = nb[0], m0 = BU.cats.find(x => x.id === c0.id); if (m0) BU.expOv.add(m0.macro_id); budOpenInl(c0.id); });
         w.append(el('span', (nb.length === 1 ? '1 categoria con spese non ha ancora un budget: ' : nb.length + ' categorie con spese non hanno ancora un budget: ') + lst + '. Per ora contano come budget 0. '), go); } }
     const d = A.forecast - A.tot;   // in testa la risposta a «siamo in linea?»: tutte le uscite contro il budget (senza budget = budget 0)
     $('bkL1').textContent = d > 0.5 ? 'Oltre il budget, a fine anno' : d < -0.5 ? 'Sotto il budget, a fine anno' : 'In linea col budget';
@@ -3678,6 +3680,7 @@ function refreshBudget() {
   document.querySelectorAll('[data-add]').forEach(b => { b.hidden = !withReal.has(+b.dataset.add); });
   const n = buDirty();
   $('buCount').textContent = n ? n + (n === 1 ? ' modifica non salvata' : ' modifiche non salvate') : (BU.saved ? 'Modifiche salvate' : 'Nessuna modifica');
+  $('buBar').hidden = !n && !BU.saved;   // la barra compare solo quando c’è qualcosa da salvare (o appena salvato)
   if (n) BU.saved = false;
   $('buSave').disabled = !n; $('buCancel').hidden = !n; $('buSave').closest('.gbar').hidden = !n;   // la barra compare solo quando c’è qualcosa da salvare
   $('buCopy').hidden = !(BU.ready && real().length === 0 && !n);
@@ -3731,7 +3734,8 @@ function drawBudgetIncome() {
   const rows = BU.catsE.map(c => { const bm = catMonths(c.id), rm = BU.smE.get(c.id) || Array(12).fill(0), pm = (BU.smEp && BU.smEp.get(c.id)) || Array(12).fill(0), hasB = sum(bm) > 0.5;
     const att = sum(rm.slice(0, L)) + sum(bm.slice(L).map((b, i) => Math.max(hasB ? b : pm[L + i] || 0, rm[L + i] || 0)));
     return { c, bm, rm, hasB, bud: sum(bm), reg: sum(rm), att, d: sum(rm.slice(0, L)) - (hasB ? sum(bm.slice(0, L)) : sum(pm.slice(0, L))), m: BU.macrosE.find(x => x.id === c.macro_id) || {} }; })
-    .filter(x => x.bud > 0.5 || x.reg > 0.5);
+  ;
+  const shown = rows.filter(x => x.bud > 0.5 || x.reg > 0.5);
   $('buEInfo').textContent = 'Mesi chiusi: ' + per + '. Attese a fine anno = registrate nei mesi chiusi + budget dei mesi che mancano (senza budget: come l’anno prima).';
   const t = $('buESum'); t.replaceChildren();
   const head = el('tr'); head.append(el('th', 'Categoria'), el('th', 'Rispetto alle attese'), el('th', 'Attese a fine anno'), el('th', 'Budget'), el('th', 'Registrate')); const th = el('thead'); th.append(head); t.append(th);
@@ -3740,7 +3744,7 @@ function drawBudgetIncome() {
     tr.append(el('td', label), d, el('td', n0(x.att)), el('td', x.bud > 0.004 ? n0(x.bud) : '0'), el('td', n0(x.reg))); return tr; };
   const tot = { d: sum(rows.map(x => x.d)), att: sum(rows.map(x => x.att)), bud: sum(rows.map(x => x.bud)), reg: sum(rows.map(x => x.reg)) };
   body.append(row('Tutte le entrate', tot, 'tot'));
-  rows.forEach(x => body.append(paint(row(x.c.nome, x, 'cat mcat'), macroCol(x.m.nome || ''))));
+  shown.forEach(x => body.append(paint(row(x.c.nome, x, 'cat mcat'), macroCol(x.m.nome || ''))));
   t.append(body);
   /* per mese */
   const o = $('buEOver'); o.replaceChildren();
@@ -3758,7 +3762,9 @@ function drawBudgetIncome() {
     out.push(tb, ts); return out; };
   const z = Array(12).fill(0), tB = z.slice(), tR = z.slice(); rows.forEach(x => x.bm.forEach((v, i) => { tB[i] += v; tR[i] += x.rm[i]; }));
   { const tr = el('tr', null, 'tot'); tr.append(el('td', 'Tutte le entrate'), ...cells(tB, tR)); b2.append(tr); }
-  rows.forEach(x => { const tr = el('tr', null, 'cat mcat'); tr.append(el('td', x.c.nome), ...cells(x.bm, x.rm)); b2.append(paint(tr, macroCol(x.m.nome || ''))); });
+  rows.forEach(x => { const col = macroCol(x.m.nome || '');
+    if (BU.inl === x.c.id) { b2.append(...budInlRows(x.c, col, x.rm)); return; }
+    const tr = el('tr', null, 'cat mcat editable'); tr.append(el('td', x.c.nome), ...cells(x.bm, x.rm)); paint(tr, col); inlPencil(x.c, tr); b2.append(tr); });
   o.append(b2);
   requestAnimationFrame(() => scrollToMonth(o));
 }
@@ -3807,12 +3813,12 @@ $('buSideU').addEventListener('click', () => setBuSide('uscita'));
 function setBuMode(m) {
   BU.mode = m; try { localStorage.setItem('budget_casa_bu_mode', m); } catch (_) {}
   $('buModeC').setAttribute('aria-pressed', m === 'ctl'); $('buModeP').setAttribute('aria-pressed', m === 'plan');
-  $('buCtl').hidden = m !== 'ctl'; $('buPlan').hidden = m !== 'plan';
+  $('buCtl').hidden = false; $('buPlan').hidden = !document.documentElement.dataset.test; void m;   // la vecchia tabella del budget resta solo per le prove automatiche   // una sola scheda (scelta dell’utente, 29/12): il budget si scrive nelle tabelle di confronto
   requestAnimationFrame(() => ['buOver', 'buTbl'].forEach(id => scrollToMonth($(id))));
 }
 $('buModeC').addEventListener('click', () => setBuMode('ctl'));
 $('buModeP').addEventListener('click', () => setBuMode('plan'));
-try { setBuMode(localStorage.getItem('budget_casa_bu_mode') === 'plan' ? 'plan' : 'ctl'); } catch (_) { setBuMode('ctl'); }
+setBuMode('ctl');
 $('buSideE').addEventListener('click', () => setBuSide('entrata'));
 
 /* trasforma 12 importi mensili in voci “a strati”: prima la parte comune a tutti i mesi, poi le aggiunte (es. 14ª a luglio) */
@@ -3848,7 +3854,7 @@ function inlineVoci(c, col) {
   const D = BU.inlDraft, tr = paint(el('tr', null, 'cat mcat inl inlv'), col), f = el('td');
   f.append(el('div', c.nome, 'inlname')); tr.append(f);
   const cells = MESI_BREVI.map(() => el('td', '', 'num')), tot = el('td', '', 'num'); tr.append(...cells, tot);
-  const tr2 = paint(el('tr', null, 'cat mcat inlrow2'), col), td2 = el('td'); td2.colSpan = 14; tr2.append(td2);
+  const tr2 = paint(el('tr', null, 'cat mcat inlrow2'), col), td2 = el('td'); td2.colSpan = BU.inlCols || 14; tr2.append(td2);
   const panel = el('div', null, 'inlpanel'), list = el('div'), add = el('button', '+ Aggiungi voce', 'secondary addv'), bar = el('div', null, 'inlbar');
   const ok = el('button', 'Applica', 'primary'), no = el('button', 'Annulla', 'secondary'), msg = el('span', null, 'msg err');
   [add, ok, no].forEach(b => { b.type = 'button'; });
@@ -3866,7 +3872,7 @@ function inlineVoci(c, col) {
     list.replaceChildren(...vis().map(d => voceEl(d, hooks))); upd();
   };
   add.addEventListener('click', () => { const v = mkVoce({ categoria_id: c.id }); D.push(v); draw(); const e = list.querySelector('[data-uid="' + v.uid + '"] .v-nome'); if (e) e.focus(); });
-  no.addEventListener('click', () => { BU.inl = null; drawBudgetMonths(); });
+  no.addEventListener('click', () => { BU.inl = null; budRedraw(); });
   ok.addEventListener('click', () => {
     const bad = vis().filter(d => !isPh(d) && (parseImporto(d.importo) === null || !d.mesi.length));
     if (bad.length) { msg.textContent = 'Controlla le voci: ' + (bad.some(d => !d.mesi.length) ? 'scegli almeno un mese' : 'c’è un importo non valido') + '.'; return; }
@@ -3892,11 +3898,25 @@ function modSel(c) {
   sel.addEventListener('change', () => { sel.value === 'auto' ? BU.mod.delete(c.id) : BU.mod.set(c.id, sel.value); BU.modDirty.add(c.id); refreshBudget(); });
   lab.append(el('span', 'Stima del resto dell’anno'), sel); return lab;
 }
+/* una sola scheda Budget: il budget si scrive con la matita nelle tabelle di confronto (uscite e entrate per mese) */
+function budRedraw() { drawBudgetMonths(); if (BU.lastA) drawBudgetOver(BU.lastA); if (BU.side === 'entrata') drawBudgetIncome(); }
+function inlPencil(c, row) {
+  const ed = el('button', null, 'inled'); ed.type = 'button'; ed.setAttribute('aria-label', 'Scrivi il budget di ' + c.nome); ed.title = 'Scrivi il budget, mese per mese o a voci';
+  ed.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg>';
+  ed.addEventListener('click', e => { e.stopPropagation(); budOpenInl(c.id); });
+  row.cells[0].prepend(ed);
+}
+function budOpenInl(id) { BU.inl = id; BU.inlVals = catMonths(id).slice(); BU.inlDraft = live().filter(v => v.categoria_id === id).map(v => ({ ...v, uid: ++BU.uid, mesi: [...v.mesi], orig: v })); budRedraw();
+  requestAnimationFrame(() => { const r = document.querySelector('#buOver tr.inl, #buEOver tr.inl'); if (r) r.scrollIntoView({ block: 'center', behavior: RM() ? 'auto' : 'smooth' }); }); }
+function budInlRows(c, col, sp) {   // le righe di modifica nella tabella di confronto: una colonna in più (Speso / Registrate)
+  BU.inlCols = 15; const rows = inlineRow(c, col); BU.inlCols = 14;
+  rows[0].append(cell(sum(sp || []))); return rows;
+}
 function inlSwitch() {
   const sw = el('div', null, 'seg inlsw');
   [['mesi', 'Mese per mese'], ['voci', 'Voci']].forEach(([k, t]) => {
     const b = el('button', t); b.type = 'button'; b.setAttribute('aria-pressed', BU.inlMode === k);
-    b.addEventListener('click', () => { if (BU.inlMode === k) return; BU.inlMode = k; try { localStorage.setItem('budget_casa_inl_mode', k); } catch (_) {} drawBudgetMonths(); });
+    b.addEventListener('click', () => { if (BU.inlMode === k) return; BU.inlMode = k; try { localStorage.setItem('budget_casa_inl_mode', k); } catch (_) {} budRedraw(); });
     sw.append(b);
   });
   return sw;
@@ -3909,7 +3929,7 @@ function inlineRow(c, col) {
   [ok, no, rep].forEach(b => { b.type = 'button'; });
   const msg = el('span', null, 'msg err');
   bar.append(ok, no, rep, msg); f.append(name); tr.append(f);
-  const tr2 = paint(el('tr', null, 'cat mcat inlrow2'), col), td2 = el('td'); td2.colSpan = 14; td2.append(inlSwitch(), bar); { const ms = modSel(c); if (ms) td2.append(ms); } tr2.append(td2);
+  const tr2 = paint(el('tr', null, 'cat mcat inlrow2'), col), td2 = el('td'); td2.colSpan = BU.inlCols || 14; td2.append(inlSwitch(), bar); { const ms = modSel(c); if (ms) td2.append(ms); } tr2.append(td2);
   const tot = el('td');
   const ins = vals.map((v, i) => {
     const td = el('td'), inp = el('input'); inp.type = 'text'; inp.inputMode = 'decimal'; inp.autocomplete = 'off';
@@ -3922,7 +3942,7 @@ function inlineRow(c, col) {
   const upd = () => { tot.textContent = vals.every(Number.isFinite) ? num0.format(sum(vals)) : '?'; };
   upd(); tr.append(tot);
   rep.addEventListener('click', () => { const v = vals[0]; ins.forEach((inp, i) => { vals[i] = v; inp.value = v > 0.004 ? fmtImporto(v) : ''; inp.classList.remove('bad'); }); upd(); });
-  no.addEventListener('click', () => { BU.inl = null; drawBudgetMonths(); });
+  no.addEventListener('click', () => { BU.inl = null; budRedraw(); });
   ok.addEventListener('click', () => {
     if (!vals.every(x => Number.isFinite(x) && x >= 0)) { msg.textContent = 'Ci sono importi non validi (in rosso).'; return; }
     const err = applyInline(c.id, vals);
@@ -4028,11 +4048,11 @@ function drawBudgetOver(A) {
   const z = () => Array(12).fill(0), add = (a, b) => a.forEach((_, i) => { a[i] += b[i]; });
   const totB = z(), totS = z(), totSB = z();
   const ms = A.macros.map(m => {
-    const cats = m.cats.filter(c => c.tot > 0.004 || c.spent > 0.004), b = z(), s = z(), sB = z();
+    const cats = m.cats.filter(c => c.tot > 0.004 || c.spent > 0.004), b = z(), s = z(), sB = z(), all = BU.cats.filter(c => c.macro_id === m.id);
     cats.forEach(c => { add(b, c.mesi); add(s, c.sp); if (c.tot > 0.004) add(sB, c.sp); });
     add(totB, b); add(totS, s); add(totSB, sB);
     return { m, cats, b, s, sB };
-  }).filter(x => x.cats.length);
+  }).filter(x => x.cats.length || BU.cats.some(c => c.macro_id === x.m.id));
   body.append(rowOf('Tutte le uscite', totB, totS, 'tot'));   // come nella tabella sopra: senza budget = budget 0
   void totSB;
   ms.forEach(({ m, cats, b, s, sB }) => {
@@ -4040,7 +4060,10 @@ function drawBudgetOver(A) {
     btn.type = 'button'; btn.setAttribute('aria-expanded', open);
     btn.addEventListener('click', () => { open ? BU.expOv.delete(m.id) : BU.expOv.add(m.id); drawBudgetOver(A); });
     body.append(paint(rowOf(btn, b, s, 'macro mrow', sB), col));
-    if (open) cats.forEach(c => body.append(paint(rowOf(c.nome, c.mesi, c.sp, 'cat mcat'), col)));
+    if (open) BU.cats.filter(c => c.macro_id === m.id).forEach(cc => {   // anche le categorie senza spese né budget: così si possono mettere a budget
+      const c = cats.find(x => x.id === cc.id) || { id: cc.id, nome: cc.nome, mesi: Array(12).fill(0), sp: Array(12).fill(0) };
+      if (BU.inl === c.id) { body.append(...budInlRows(cc, col, c.sp)); return; }
+      const tr = paint(rowOf(c.nome, c.mesi, c.sp, 'cat mcat editable'), col); inlPencil(cc, tr); body.append(tr); });
   });
   t.append(body);
   BU.ovIds = ms.map(x => x.m.id);

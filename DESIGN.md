@@ -46,6 +46,9 @@ I colori delle macro-categorie vengono dal database e non si toccano.
 - Ordine e riquadri tolti valgono per tutti (tabella `preferenze`). Un riquadro con un titolo che cambia (anno, periodo) ha `data-cid` fisso.
 - Da computer le scelte che si aprono (Opzioni, Scegli le categorie) compaiono a lato o in un pannello sopra la pagina: il contenuto sotto non si sposta. Si chiudono toccando fuori o con Esc.
 
+## Budget
+- Una sola scheda (niente Controllo/Pianifica): il budget si scrive con la matita nelle tabelle di confronto budget/speso; «Salva modifiche» compare in fondo solo con modifiche da salvare.
+
 ## Avvisi
 - Un problema da sistemare (es. categorie con spese ma senza budget) è un solo avviso giallo tenue con l’azione («Assegna il budget ›»), non righe sparse nei totali.
 
