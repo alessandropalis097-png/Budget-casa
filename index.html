@@ -542,7 +542,7 @@ td.bcol { color: var(--muted); font-weight: 400; }
 .ovlegend { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; margin: 0.5rem 0 0; font-size: 0.875rem; color: var(--muted); }
 .ovlegend span { display: inline-flex; align-items: center; gap: 0.4rem; }
 .ovlegend i { display: inline-block; min-width: 2.4rem; padding: 0.05rem 0.35rem; border: 1px solid var(--line); border-radius: 3px; font-style: normal; text-align: right; font-variant-numeric: tabular-nums; color: var(--ink); }
-.ovlegend i.c.g1, .ovlegend i.c.g2, .ovlegend i.c.g3 { box-shadow: none !important; margin-right: 2px; } .ovlegend i.c.g1 { background: color-mix(in srgb, var(--danger) 7%, var(--surface)) !important; } .ovlegend i.c.g2 { background: color-mix(in srgb, var(--danger) 16%, var(--surface)) !important; } .ovlegend i.c.g3 { background: color-mix(in srgb, var(--danger) 28%, var(--surface)) !important; }
+.ovlegend i.c.g1, .ovlegend i.c.g2, .ovlegend i.c.g3 { box-shadow: none !important; margin-right: 2px; } .ovlegend i.c.g1 { background: color-mix(in srgb, #d9a520 22%, var(--surface)) !important; } .ovlegend i.c.g2 { background: color-mix(in srgb, var(--danger) 16%, var(--surface)) !important; } .ovlegend i.c.g3 { background: color-mix(in srgb, var(--danger) 28%, var(--surface)) !important; }
 .ovlegend .tri { color: var(--danger); font-size: 0.7em; } .ovlegend .nobl { font-style: italic; color: var(--muted); }
 .ovlegend i.c.cf { background: color-mix(in srgb, var(--danger) 12%, var(--surface)) !important; box-shadow: none !important; } .ovlegend i.c.cm { background: transparent !important; }
 .ovlegend i.c { background: color-mix(in srgb, var(--danger) 20%, var(--surface)); box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--danger) 70%, transparent); min-width: 1.6rem; height: 1.1rem; border-color: color-mix(in srgb, var(--danger) 35%, var(--line)); }
@@ -1120,8 +1120,8 @@ details[open].anopts > summary::before, details[open].altri > summary::before, d
 /* sforamento cumulato: oltre al fondo, una riga sotto (non solo colore) */
 td.ov-cum { background: color-mix(in srgb, var(--danger) 8%, var(--surface)); box-shadow: none; }
 td.ov-mon { box-shadow: none !important; } td.ov-mon::after { content: "▲"; font-size: 0.55em; color: var(--danger); margin-left: 0.2em; vertical-align: 0.35em; }   /* oltre il budget del mese: un triangolino, non solo un colore */
-td.ov-cum.ov-g1 { background: color-mix(in srgb, var(--danger) 7%, var(--surface)) !important; } td.ov-cum.ov-g2 { background: color-mix(in srgb, var(--danger) 16%, var(--surface)) !important; } td.ov-cum.ov-g3 { background: color-mix(in srgb, var(--danger) 28%, var(--surface)) !important; }
-@media (prefers-color-scheme: dark) { td.ov-cum.ov-g1 { background: color-mix(in srgb, var(--danger) 12%, var(--surface)) !important; } td.ov-cum.ov-g2 { background: color-mix(in srgb, var(--danger) 26%, var(--surface)) !important; } td.ov-cum.ov-g3 { background: color-mix(in srgb, var(--danger) 42%, var(--surface)) !important; } }
+td.ov-cum.ov-g1 { background: color-mix(in srgb, #d9a520 22%, var(--surface)) !important; } td.ov-cum.ov-g2 { background: color-mix(in srgb, var(--danger) 16%, var(--surface)) !important; } td.ov-cum.ov-g3 { background: color-mix(in srgb, var(--danger) 28%, var(--surface)) !important; }
+@media (prefers-color-scheme: dark) { td.ov-cum.ov-g1 { background: color-mix(in srgb, #e3b341 26%, var(--surface)) !important; } td.ov-cum.ov-g2 { background: color-mix(in srgb, var(--danger) 26%, var(--surface)) !important; } td.ov-cum.ov-g3 { background: color-mix(in srgb, var(--danger) 42%, var(--surface)) !important; } }
 td.nob { font-style: italic; color: var(--muted); }   /* oltre il budget del mese: filo rosso sotto; solo cumulato: fondo tenue */
 @media (prefers-color-scheme: dark) { td.ov-cum { background: color-mix(in srgb, var(--danger) 24%, var(--surface)); } }
 td.ov-cum.ov-first, td.ov-cum.ov-mon:last-child { background: color-mix(in srgb, var(--danger) 18%, var(--surface)); box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--danger) 70%, transparent); }   /* la calma vince sull’allarme: un solo segno forte */
@@ -1508,7 +1508,7 @@ details[open].more > summary::before { transform: rotate(45deg); }
       <div class="tablewrap"><table id="buSum"></table></div>
       <p class="hint">Tocca una macro-categoria per vedere le categorie. Le categorie senza budget contano come budget 0.</p>
       <div class="tblhead"><h2>Uscite e budget per mese</h2><span class="vlinks"><button type="button" id="ovAll">Apri tutte</button><button type="button" id="ovNone">Chiudi tutte</button></span></div>
-      <p class="ovlegend"><span><i class="c g1"></i><i class="c g2"></i><i class="c g3"></i> da inizio anno oltre il budget: fino al 10%, fino al 50%, oltre</span><span><b class="tri">▲</b> oltre il budget del mese</span><span><i class="nobl">corsivo</i> categorie senza budget (contano come budget 0 nei totali)</span><span class="hint">Tocca una cella per i dettagli del mese.</span></p>
+      <p class="ovlegend"><span><i class="c g1"></i> da inizio anno oltre il budget fino al 5%</span><span><i class="c g3"></i> oltre il 5%</span><span><b class="tri">▲</b> oltre il budget del mese</span><span><i class="nobl">corsivo</i> categorie senza budget (contano come budget 0 nei totali)</span><span class="hint">Tocca una cella per i dettagli del mese.</span></p>
       <div class="tablewrap"><table id="buOver"></table></div>
       </div>
       </div>
@@ -3841,7 +3841,7 @@ function overCells(bud, sp, spT) {
     if (m >= last && sp[m] > 0.004) td.classList.add('openm');   // mese non ancora chiuso: speso parziale
     if (nob) td.classList.add('nob');
     else {
-      if (cumS > cumB + 0.004 && (m < last || sp[m] > 0.004)) { const r = cumB > 0.004 ? (cumS - cumB) / cumB : 1; td.classList.add('ov-cum', r <= 0.1 ? 'ov-g1' : r <= 0.5 ? 'ov-g2' : 'ov-g3'); if (!crossed) td.classList.add('ov-first'); crossed = true; } else if (cumS <= cumB + 0.004) crossed = false;   // tre gradini: fino al 10%, fino al 50%, oltre   // segno forte solo nel mese in cui si supera il budget: poi una tinta leggera   // i mesi futuri senza spese restano neutri
+      if (cumS > cumB + 0.004 && (m < last || sp[m] > 0.004)) { const r = cumB > 0.004 ? (cumS - cumB) / cumB : 1; td.classList.add('ov-cum', r <= 0.05 ? 'ov-g1' : 'ov-g3'); if (!crossed) td.classList.add('ov-first'); crossed = true; } else if (cumS <= cumB + 0.004) crossed = false;   // fino al 5% oltre: giallo; di più: rosso (scelta dell’utente, 28/12)   // segno forte solo nel mese in cui si supera il budget: poi una tinta leggera   // i mesi futuri senza spese restano neutri
       if (m < last && t[m] > bud[m] + 0.004) td.classList.add('ov-mon');
     }
     TT.bind(td, { t: MESI[m] + (m >= last ? ' (mese aperto)' : ''), rows: [{ n: 'Budget del mese', v: eur0.format(bud[m]), c: false }, { n: 'Speso nel mese', v: eur0.format(sp[m]), c: false, cur: true },
@@ -3850,7 +3850,7 @@ function overCells(bud, sp, spT) {
   }
   const bt = sum(bud), st = sum(sp);
   const tb = cell(bt); tb.classList.add('bcol');
-  const ts = cell(st); if (!nob && sum(t) > bt + 0.004) { const r = bt > 0.004 ? (sum(t) - bt) / bt : 1; ts.classList.add('ov-cum', r <= 0.1 ? 'ov-g1' : r <= 0.5 ? 'ov-g2' : 'ov-g3'); }
+  const ts = cell(st); if (!nob && sum(t) > bt + 0.004) { const r = bt > 0.004 ? (sum(t) - bt) / bt : 1; ts.classList.add('ov-cum', r <= 0.05 ? 'ov-g1' : 'ov-g3'); }
   ts.title = nob ? 'Speso ' + eur0.format(st) + ': categoria senza budget' : 'Speso ' + eur0.format(st) + ' su budget annuale ' + eur0.format(bt);
   out.push(tb, ts);
   return out;
