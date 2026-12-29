@@ -34,7 +34,7 @@
   --warn-line: #c9a227;
   --yr2: #9a8f82;
   /* gradi di liquidità: una tinta per grado (liquidi, a breve, investimenti, vincolati) */
-  --c8: #3f8a5a; --c9: #3f72b5; --c10: #7b55a8; --c11: #a39684;
+  --c8: #3f8a5a; --c9: #3f72b5; --c10: #7b55a8; --c11: #a39684; --c12: #b0603a;
 }
 @media (prefers-color-scheme: dark) {
   :root {
@@ -52,7 +52,7 @@
     --warn-ink: #f2d47a;
     --warn-line: #8f7426;
     --yr2: #8a8072;
-    --c8: #7cc795; --c9: #7fa8e6; --c10: #b493dc; --c11: #8c8172;
+    --c8: #7cc795; --c9: #7fa8e6; --c10: #b493dc; --c11: #8c8172; --c12: #e0956c;
   }
 }
 * { box-sizing: border-box; }
@@ -246,8 +246,9 @@ main.wide { max-width: 64rem; }
 .kpis > div[hidden] { display: none; }
 .card .kpis > div { border: 0; border-top: 2px solid var(--line); border-radius: 0; background: none; padding: 0.55rem 0.1rem 0.2rem; }   /* dentro una scheda niente schede annidate: un filetto in alto */
 @media (min-width: 48rem) {   /* Budget: un solo numero a sinistra, il dettaglio a destra; la scheda tiene tutta la larghezza come quelle sotto */
-  #buCtl > .kpis > div:first-child { grid-row: auto; grid-template-rows: auto auto; grid-template-columns: max-content minmax(0, 1fr); column-gap: 2.5rem; align-items: center; }
-  #buCtl > .kpis > div:first-child > span { grid-column: 1; grid-row: 1; } #buCtl > .kpis > div:first-child > strong { grid-column: 1; grid-row: 2; font-size: 2.2rem; }
+  #buCtl > .kpis > div:first-child { grid-row: auto; grid-template-rows: auto auto; grid-template-columns: 15rem minmax(0, 1fr); column-gap: 2.5rem; align-items: center; }   /* colonna fissa: in Uscite e in Entrate il numero e le righe accanto partono alla stessa x */
+  #buCtl > .kpis > div:first-child > span { grid-column: 1; grid-row: 1; } #buCtl > .kpis > div:first-child > strong { grid-column: 1; grid-row: 2; font-size: 2.2rem; align-self: start; } #buCtl > .kpis > div:first-child > span { align-self: end; }
+  #buCtl > .kpis > div:first-child > small .neg { color: var(--danger); } #buCtl > .kpis > div:first-child > small .pos { color: var(--ok); }
   #buCtl > .kpis > div:first-child > small { grid-column: 2; grid-row: 1 / span 2; max-width: 62ch; align-self: center; line-height: 1.45; }
 }
 .kpis > div { display: grid; grid-row: span 3; grid-template-rows: subgrid; row-gap: 0.2rem; align-content: start; }
@@ -374,8 +375,21 @@ details.paste textarea { width: 100%; min-height: 7rem; padding: 0.6rem; backgro
   :root { --c0:#93b2e0; --c1:#eba079; --c2:#8fcaa4; --c3:#d996b6; --c4:#b7a8e6; --c5:#dcc06e; --c6:#6cc0c8; --c7:#b8ad9f; }
 }
 main.wide { max-width: 72rem; }
-main.wide #list, main.wide #mvList, main.wide .mvtools, main.wide #mvTop, main.wide .mvsearch, main.wide #mvFilt { max-width: 48rem; }   /* Movimenti: ricerca, filtri e lista nella stessa colonna */
-.f8{fill:var(--c8)} .f9{fill:var(--c9)} .f10{fill:var(--c10)} .f11{fill:var(--c11)} .k8{stroke:var(--c8)} .k9{stroke:var(--c9)} .k10{stroke:var(--c10)} .k11{stroke:var(--c11)}
+main.wide #list, main.wide #mvList, main.wide .mvtools, main.wide #mvTop, main.wide .mvsearch, main.wide #mvFilt { max-width: 48rem; }
+/* Movimenti da computer: ricerca e filtri in una colonna a sinistra che resta in vista, elenco largo a destra (come Inserisci: comandi a sinistra, elenco a destra) */
+@media (min-width: 64rem) {
+  #viewMovimenti { display: grid; grid-template-columns: minmax(0, 22rem) minmax(0, 1fr); column-gap: 2.5rem; align-items: start; }
+  #viewMovimenti > #mvTipi, #viewMovimenti > h2 { grid-column: 1 / -1; }
+  #viewMovimenti > .mvside { grid-column: 1; position: sticky; top: 1rem; background: var(--surface); border: 1px solid var(--line); border-radius: 0.75rem; padding: 1rem 1.1rem; }
+  #viewMovimenti > .mvmain { grid-column: 2; min-width: 0; }
+  main.wide .mvside .mvsearch, main.wide .mvside #mvFilt, main.wide .mvside .mvtools, main.wide .mvmain #mvList, main.wide .mvmain #mvTop { max-width: none; }
+  .mvside .mvsearch { margin-top: 0; }
+  .mvside #mvFilt .bar { flex-direction: column; align-items: stretch; } .mvside #mvFilt .bar .ctl { width: 100%; max-width: none; flex: none; } .mvside #mvFilt .bar .ctl select { width: 100%; } .mvside #mvFilt .bar .brk { display: none; }
+  .mvside .checks { flex-wrap: wrap; gap: 0.5rem; }
+  .mvside .mvtools { flex-direction: column; align-items: stretch; margin-bottom: 0; } .mvside .mvtools > span { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; align-items: center; }
+  .mvmain #mvMsg:empty { display: none; }
+}   /* Movimenti: ricerca, filtri e lista nella stessa colonna */
+.f8{fill:var(--c8)} .f9{fill:var(--c9)} .f10{fill:var(--c10)} .f11{fill:var(--c11)} .f12{fill:var(--c12)} .k12{stroke:var(--c12)} .k8{stroke:var(--c8)} .k9{stroke:var(--c9)} .k10{stroke:var(--c10)} .k11{stroke:var(--c11)}
 .f0{fill:var(--c0)} .f1{fill:var(--c1)} .f2{fill:var(--c2)} .f3{fill:var(--c3)} .f4{fill:var(--c4)} .f5{fill:var(--c5)} .f6{fill:var(--c6)} .f7{fill:var(--c7)}
 .k0{stroke:var(--c0)} .k1{stroke:var(--c1)} .k2{stroke:var(--c2)} .k3{stroke:var(--c3)} .k4{stroke:var(--c4)} .k5{stroke:var(--c5)} .k6{stroke:var(--c6)} .k7{stroke:var(--c7)}
 .filters { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; align-items: center; margin-bottom: 0.5rem; }
@@ -543,6 +557,8 @@ td.bcol { color: var(--muted); font-weight: 400; }
 .ovlegend span { display: inline-flex; align-items: center; gap: 0.4rem; }
 .ovlegend i { display: inline-block; min-width: 2.4rem; padding: 0.05rem 0.35rem; border: 1px solid var(--line); border-radius: 3px; font-style: normal; text-align: right; font-variant-numeric: tabular-nums; color: var(--ink); }
 .ovlegend i.c.g1, .ovlegend i.c.g2, .ovlegend i.c.g3 { box-shadow: none !important; margin-right: 2px; } .ovlegend i.c.g1 { background: color-mix(in srgb, #d9a520 22%, var(--surface)) !important; } .ovlegend i.c.g2 { background: color-mix(in srgb, var(--danger) 16%, var(--surface)) !important; } .ovlegend i.c.g3 { background: color-mix(in srgb, var(--danger) 28%, var(--surface)) !important; }
+.nobwarn { margin: 0.6rem 0 0; padding: 0.6rem 0.85rem; border-radius: 0.6rem; background: color-mix(in srgb, var(--c5, #d9a520) 14%, var(--surface)); border: 1px solid color-mix(in srgb, var(--c5, #d9a520) 35%, var(--line)); font-size: 0.875rem; }
+.nobwarn .link { font-weight: 600; } .nobwarn + .buwatch, .nobwarn:not([hidden]) { margin-bottom: 1.25rem; }
 .ovlegend .tri { color: var(--danger); font-size: 0.7em; } .ovlegend .nobl { font-style: italic; color: var(--muted); }
 .ovlegend i.c.cf { background: color-mix(in srgb, var(--danger) 12%, var(--surface)) !important; box-shadow: none !important; } .ovlegend i.c.cm { background: transparent !important; }
 .ovlegend i.c { background: color-mix(in srgb, var(--danger) 20%, var(--surface)); box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--danger) 70%, transparent); min-width: 1.6rem; height: 1.1rem; border-color: color-mix(in srgb, var(--danger) 35%, var(--line)); }
@@ -1024,6 +1040,10 @@ body.nosel { -webkit-user-select: none; user-select: none; }
 .catchips .cctog { display: inline-flex; align-items: center; }
 .catchips .cctog::before { content: ""; width: 0.42rem; height: 0.42rem; margin: 0 0.6rem 0 0.15rem; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(-45deg); transition: transform .15s ease-out; }
 .catchips .cctog[aria-expanded="true"]::before { transform: rotate(45deg) translate(-0.1rem, -0.1rem); }   /* stesso segno delle altre aperture */
+.catchips { position: relative; }
+.catchips .ccpop { position: absolute; z-index: 25; top: 0; left: 13.5rem; width: min(46rem, calc(100% - 13.5rem)); max-height: min(70vh, 34rem); overflow: auto; padding: 0.75rem 1rem 0.9rem; background: var(--surface); border: 1px solid var(--line); border-radius: 0.75rem; box-shadow: 0 0.8rem 1.8rem -0.8rem color-mix(in srgb, var(--ink) 35%, transparent); }
+.catchips .cctop { display: flex; justify-content: space-between; align-items: center; } .catchips .ccx { font-size: 0.875rem; }
+.catchips .ccpop .ccgrp { padding-top: 0.5rem; }
 .catchips .cclab { font-size: 0.8125rem; color: var(--muted); margin-right: 0.2rem; }
 .catchips .ccgrp { flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.4rem; padding-top: 0.35rem; }
 .catchips .ccgrp > .cclab { flex-basis: 100%; font-weight: 600; font-size: 0.75rem; letter-spacing: 0.01em; }
@@ -1031,7 +1051,13 @@ body.nosel { -webkit-user-select: none; user-select: none; }
 @media (pointer: coarse) { .catchips .chip.small { min-height: 2.75rem; } }
 #andCore.embedded > .andyr, #andCore.embedded > #andAnswer, #andCore.embedded > .kpis { display: none; }   /* in Entrate anno e numeri sono già in cima */
 .buwatch { margin: 0.25rem 0 1.5rem; }
-.buwatch h2 { margin: 0 0 0.25rem; }
+.buwatch h3 { margin: 0 0 0.25rem; }
+section.card { position: relative; } section.card.uhid { display: none !important; }
+section.card > .chide { position: absolute; top: 0.45rem; right: 0.45rem; width: 1.9rem; height: 1.9rem; min-height: 0; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--muted); font-size: 1.15rem; line-height: 1; cursor: pointer; opacity: 0.35; transition: opacity .15s ease-out, background-color .15s ease-out; }
+section.card:hover > .chide, section.card > .chide:focus-visible { opacity: 1; } section.card > .chide:hover { background: color-mix(in srgb, var(--ink) 8%, transparent); color: var(--ink); }
+@media (hover: none) { section.card > .chide { opacity: 0.55; } }
+section.card > h3:first-child, section.card > div:first-child > h3, section.card > .chd > h3, section.card > .tblhead { padding-right: 1.8rem; }
+.vistal li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0.1rem 1rem; padding: 0.6rem 0.9rem; } .vistal li small { grid-column: 1; color: var(--muted); } .vistal li button { grid-column: 2; grid-row: 1 / span 2; } .budash { margin-top: 0.5rem; } .budash > .card.buwatch { margin: 0; }
 .buwatch .hint { margin: 0 0 0.6rem; }
 .buwatch ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 0.6rem; }
 .wbtn { width: 100%; display: grid; grid-template-columns: 1fr auto; column-gap: 0.75rem; row-gap: 0.15rem; align-items: baseline; text-align: left; padding: 0.7rem 0.9rem 0.7rem 2rem; min-height: 3.5rem; border: 1px solid var(--line); border-radius: 0.75rem; background: var(--surface); position: relative; }
@@ -1062,7 +1088,19 @@ button.chip[aria-pressed=false] i { background: transparent !important; }
   #viewInserisci > .panel { grid-column: 1; grid-row: 1 / span 3; }
   #viewInserisci > #listTitle { grid-column: 2; grid-row: 1; margin-top: 0; }
   #viewInserisci > #list { grid-column: 2; grid-row: 2; }
+  /* l’elenco come una scheda con il titolo dentro, che parte alla stessa altezza del modulo; il modulo resta in vista scorrendo */
+  #viewInserisci > #listTitle { background: var(--surface); border: 1px solid var(--line); border-bottom: 0; border-radius: 0.75rem 0.75rem 0 0; padding: 1.1rem 1.1rem 0.6rem; margin: 0; font-size: 1.125rem; }
+  #viewInserisci > #list { border-top-left-radius: 0; border-top-right-radius: 0; margin-top: 0; }
+  #viewInserisci > .panel { position: sticky; top: 1rem; }
+  /* tutto il mese: tipo, mese e anno su una riga; la griglia in una scheda come il resto */
+  #viewMensile > .panel:first-of-type { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.5rem 1.5rem; }
+  #viewMensile > .panel:first-of-type > .seg { flex: 0 1 28rem; margin: 0; }
+  #viewMensile > .panel:first-of-type > .row { flex: 0 1 22rem; margin: 0; }
+  #viewMensile > .panel:first-of-type > .hint { flex-basis: 100%; margin: 0.2rem 0 0; }
 }
+.gpanel { margin-top: 1rem; } .gpanel .gbar { background: var(--surface); margin: 1rem -1.1rem -1.1rem; padding: 0.75rem 1.1rem; border-radius: 0 0 0.75rem 0.75rem; }
+.gpanel .ghead { margin-top: 0; }
+#viewMensile #gListTitle { margin-top: 2rem; }
 /* F12: la regola 50/30/20 in toni neutri (spesa) e verde acqua (risparmio), lontani dai colori delle macro */
 .fN0 { fill: color-mix(in srgb, var(--ink) 78%, var(--surface)); } .bgN0 { background: color-mix(in srgb, var(--ink) 78%, var(--surface)); }
 .fN1 { fill: color-mix(in srgb, var(--ink) 45%, var(--surface)); } .bgN1 { background: color-mix(in srgb, var(--ink) 45%, var(--surface)); }
@@ -1349,6 +1387,7 @@ details[open].more > summary::before { transform: rotate(45deg); }
       <div id="gClose"></div>
       <div id="gAlt" hidden></div>
       <div id="gMain">
+      <div class="panel gpanel">
       <div class="ghead" aria-hidden="true"><span>Categoria</span><span>Importo €</span><span>Conto</span><span>Nota</span><span></span></div>
       <div id="gRows"></div>
       <datalist id="dlCat"></datalist>
@@ -1364,6 +1403,7 @@ details[open].more > summary::before { transform: rotate(45deg); }
       <div class="gbar">
         <span id="gSum">Nessuna riga</span>
         <button class="primary" type="button" id="gSalva" disabled>Salva tutto</button>
+      </div>
       </div>
       <h2 id="gListTitle"></h2>
       <ul class="list" id="gList"></ul>
@@ -1430,14 +1470,16 @@ details[open].more > summary::before { transform: rotate(45deg); }
           <div><svg class="fluid" id="cYearAvg" viewBox="0 0 360 170" role="img" aria-label="Uscite, media mensile per anno"></svg>
           <p class="hint">La media conta solo i mesi chiusi, cioè con i saldi. L’anno con asterisco non è completo: la media è sui suoi mesi chiusi, il totale comprende anche quanto è già registrato nei mesi aperti.</p></div>
         </section>
+        <section class="card span2" data-cid="dettaglio per macro-categoria e categoria">
+          <h3>Dettaglio per macro-categoria e categoria</h3>
+          <div class="tablewrap"><table id="tbl"></table></div>
+          <p class="ovlegend" id="oddLegend" hidden><span><i class="o">120</i> diverso dal solito: oltre il 40% in più o in meno rispetto al valore tipico e allo stesso mese dell’anno prima</span><span><i class="x">–</i> manca un’entrata che di solito c’è</span><span>Solo per le entrate ricorrenti (stipendi, buoni, premi); tieni il dito o il mouse sulla cella per il dettaglio.</span></p>
+          <p class="hint">Importi in euro, per l’anno scelto. Tocca una macro-categoria per vedere le categorie.</p>
+        </section>
       </div>
       </div>
 
       <div id="andRitmo"></div>
-      <h2>Dettaglio per macro-categoria e categoria</h2>
-      <div class="tablewrap"><table id="tbl"></table></div>
-      <p class="ovlegend" id="oddLegend" hidden><span><i class="o">120</i> diverso dal solito: oltre il 40% in più o in meno rispetto al valore tipico e allo stesso mese dell’anno prima</span><span><i class="x">–</i> manca un’entrata che di solito c’è</span><span>Solo per le entrate ricorrenti (stipendi, buoni, premi); tieni il dito o il mouse sulla cella per il dettaglio.</span></p>
-      <p class="hint">Importi in euro, per l’anno scelto. Tocca una macro-categoria per vedere le categorie.</p>
       </div>   <!-- /andCore -->
     </div>
 
@@ -1445,7 +1487,7 @@ details[open].more > summary::before { transform: rotate(45deg); }
       <h2 class="sr-only">Patrimonio</h2>
       <div class="bar">
         <label class="ctl m"><span>Mese</span><select id="patMese"></select></label>
-        <div class="ctl c"><span>Gradi di liquidità inclusi</span><div class="legend" id="patGrades" role="group" aria-label="Gradi di liquidità inclusi nell’analisi"></div></div>
+        <div class="ctl c"><span>Voci incluse</span><div class="legend" id="patGrades" role="group" aria-label="Voci incluse nel patrimonio"></div></div>
       </div>
       <p class="msg" id="patMsg" role="status" aria-live="polite"></p>
       <div class="kpis">
@@ -1472,10 +1514,12 @@ details[open].more > summary::before { transform: rotate(45deg); }
           <div><h3>Dal patrimonio ai conti</h3></div>
           <div id="sankeyBox"><svg class="sankey" id="cSankey" role="img" aria-label="Flusso dal patrimonio ai gradi di liquidità e ai conti"></svg></div>
         </section>
+        <section class="card span2" data-cid="saldi per conto">
+          <h3>Saldi per conto, ultimi 12 mesi</h3>
+          <div class="tablewrap"><table id="patTbl"></table></div>
+        </section>
       </div>
       </div>
-      <h2>Saldi per conto, ultimi 12 mesi</h2>
-      <div class="tablewrap"><table id="patTbl"></table></div>
       <details class="cdsec" id="cdSec"><summary><span>Casa e debiti</span><small id="cdSum"></small></summary><div id="cdBody"></div></details>
       <p class="hint">Importi in euro: somma dei saldi registrati per ciascun conto a fine mese, con il suo grado di liquidità.</p>
     </div>
@@ -1504,15 +1548,20 @@ details[open].more > summary::before { transform: rotate(45deg); }
         <div><span id="bkL2">Previsione di fine anno</span><strong id="bkPrev">–</strong><small id="bkPrevP"></small></div>
         <div><span id="bkL3">Scostamento</span><strong id="bkDelta">–</strong><small id="bkDeltaP"></small></div>
       </div>
-      <section class="buwatch" id="buWatch" hidden aria-labelledby="buWatchT"><h2 id="buWatchT">Cosa guardare</h2><p class="hint" id="buWatchP"></p><ul id="buWatchL"></ul></section>
-      <div id="buUscOnly">
-      <h2>Previsione per categoria</h2>
+      <p class="nobwarn" id="buNob" hidden></p>
+      <div class="dash budash" id="buDash">
+      <section class="card span2 buwatch" id="buWatch" data-cid="cosa guardare" hidden aria-labelledby="buWatchT"><h3 id="buWatchT">Cosa guardare</h3><p class="hint" id="buWatchP"></p><ul id="buWatchL"></ul></section>
+      <section class="card span2 uonly" data-cid="previsione per categoria">
+      <h3>Previsione per categoria</h3>
       <details class="howto" id="buHow"><summary><span class="hint" id="buInfo"></span> <span class="more">Come funziona</span></summary><p class="hint" id="buInfo2"></p></details>
       <div class="tablewrap"><table id="buSum"></table></div>
-      <p class="hint">Tocca una macro-categoria per vedere le categorie. Le categorie senza budget contano come budget 0.</p>
-      <div class="tblhead"><h2>Uscite e budget per mese</h2><span class="vlinks"><button type="button" id="ovAll">Apri tutte</button><button type="button" id="ovNone">Chiudi tutte</button></span></div>
-      <p class="ovlegend"><span><i class="c g1"></i> da inizio anno oltre il budget fino al 5%</span><span><i class="c g3"></i> oltre il 5%</span><span><b class="tri">▲</b> oltre il budget del mese</span><span><i class="nobl">corsivo</i> categorie senza budget (contano come budget 0 nei totali)</span><span class="hint">Tocca una cella per i dettagli del mese.</span></p>
+      <p class="hint">Tocca una macro-categoria per vedere le categorie.</p>
+      </section>
+      <section class="card span2 uonly" data-cid="uscite e budget per mese">
+      <div class="tblhead"><h3>Uscite e budget per mese</h3><span class="vlinks"><button type="button" id="ovAll">Apri tutte</button><button type="button" id="ovNone">Chiudi tutte</button></span></div>
+      <p class="ovlegend"><span><i class="c g1"></i> da inizio anno oltre il budget fino al 5%</span><span><i class="c g3"></i> oltre il 5%</span><span><b class="tri">▲</b> oltre il budget del mese</span><span class="hint">Tocca una cella per i dettagli del mese.</span></p>
       <div class="tablewrap"><table id="buOver"></table></div>
+      </section>
       </div>
       </div>
       <div id="buPlan" hidden>
@@ -1532,6 +1581,7 @@ details[open].more > summary::before { transform: rotate(45deg); }
     <div id="viewMovimenti" hidden>
       <h2 class="sr-only">Movimenti</h2>
       <div class="seg seg4 switch" id="mvTipi" role="group" aria-label="Tipo di movimento"></div>
+      <div class="mvside">
       <label class="mvsearch"><span class="sr-only">Cerca</span><input id="mvQ" type="search" placeholder="Cerca per nota, categoria o importo" autocomplete="off"></label>
       <details class="filt" id="mvFilt">
         <summary><span>Filtri</span><span class="fcount" id="mvFiltN"></span></summary>
@@ -1554,11 +1604,14 @@ details[open].more > summary::before { transform: rotate(45deg); }
         <button type="button" class="secondary" id="mvGridBtn" hidden>Inserisci i saldi del mese</button>
         <button type="button" class="link" id="mvCsv">Esporta CSV</button></span>
       </div>
+      </div>
+      <div class="mvmain">
       <p class="msg" id="mvMsg" role="status" aria-live="polite"></p>
       <div id="mvTop"></div>
       <ul class="list mvlist" id="mvList"></ul>
       <button type="button" class="secondary" id="mvMore" hidden>Mostra altri</button>
       <p class="hint">Tocca un movimento per modificarlo o eliminarlo. Le modifiche valgono subito per tutte le schede.</p>
+      </div>
     </div>
 
     <div id="viewCategorie" hidden>
@@ -1569,6 +1622,7 @@ details[open].more > summary::before { transform: rotate(45deg); }
       <div id="setConti" class="setsec" hidden></div>
       <div id="setRegole" class="setsec" hidden></div>
       <div id="setAvvio" class="setsec" hidden></div>
+      <div id="setVista" class="setsec" hidden></div>
       <div id="setBackup" class="setsec" hidden>
         <h2>Backup e ripristino</h2>
         <section class="panel bkp">
@@ -2337,6 +2391,12 @@ const contrast = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y
 /* testo sopra un colore: il più leggibile tra inchiostro e bianco (rapporto di contrasto WCAG) */
 const inkOn = h => { const c = hexRgb(h); return contrast(c, [0x2b, 0x26, 0x20]) >= contrast(c, [255, 255, 255]) ? '#2b2620' : '#ffffff'; };
 const SHADES = [0, 0.45, -0.3, 0.7, -0.5, 0.25, -0.15, 0.85];
+/* colore di una categoria: una sfumatura del colore della sua macro, sempre la stessa in pulsanti, legende, grafici e ciambelle di tutte le schermate */
+function catCol(id) {
+  const c = meta && meta.cats.find(x => x.id === +id); if (!c) return GRIGIO;
+  const m = meta.macros.find(x => x.id === c.macro_id) || {}, sib = meta.cats.filter(x => x.macro_id === c.macro_id);
+  return shade(macroCol(m.nome || ''), Math.max(0, sib.indexOf(c)));
+}
 function shade(hex, i) {
   const t = SHADES[i % SHADES.length], to = t > 0 ? 255 : 0, a = Math.abs(t);
   return '#' + hexRgb(hex).map(c => Math.round(c + (to - c) * a).toString(16).padStart(2, '0')).join('');
@@ -2577,7 +2637,7 @@ function buildSeries(rows, dim) {
     list.push({ key: 'altre', name: 'Altre', color: 7, total: sum(sorted.slice(7).map(x => x.total)) });
     sorted.slice(7).forEach(x => keyMap.set(x.key, 'altre'));
   }
-  list.forEach(x => { x.col = x.key === 'altre' ? GRIGIO : dim === 'macro' ? macroCol(x.name) : shade(macroCol(x.macro), x.color); });
+  list.forEach(x => { x.col = x.key === 'altre' ? GRIGIO : dim === 'macro' ? macroCol(x.name) : catCol(+x.key.slice(1)); });
   return { list, keyOf: r => keyMap.get(dim === 'macro' ? 'm' + r.macro_id : 'c' + r.categoria_id) };
 }
 
@@ -2655,6 +2715,8 @@ function drawKpis(tot, present, year) {
   if (prev > 0 && last) { const d = totC - prev, bad = E ? d < -0.5 : d > 0.5;   // confronto con lo stesso periodo dell’anno prima
     $('andAnswer').append(...ansEl('Da gennaio a ' + MESI[last - 1].toLowerCase() + ' ' + (E ? 'sono entrati' : 'abbiamo speso') + (Math.abs(d) < 0.5 ? ' come nel ' + (year - 1) + ':' : ' ' + (d > 0 ? 'più' : 'meno') + ' del ' + (year - 1) + ' (' + pct.format(totC / prev - 1) + '):'), Math.abs(d) < 0.5 ? eur0.format(totC) : sgn0.format(d), Math.abs(d) < 0.5 ? '' : bad ? 'neg' : 'pos').childNodes); }
 }
+document.addEventListener('pointerdown', e => { const bx = $('catChipsAnd'); if (S.catOpen && bx && bx.querySelector('.ccpop') && !bx.contains(e.target)) { S.catOpen = false; drawCatChips(S.ccYear); } });   // il pannello delle categorie si chiude toccando fuori
+document.addEventListener('keydown', e => { const bx = $('catChipsAnd'); if (e.key === 'Escape' && S.catOpen && bx && bx.querySelector('.ccpop')) { S.catOpen = false; drawCatChips(S.ccYear); bx.querySelector('.cctog').focus(); } });
 /* come le macro-categorie, anche le categorie si scelgono con un tocco (tutte quelle delle macro-categorie in vista) */
 function drawCatChips(year) {
   const box = $('catChipsAnd'); if (!box) return;
@@ -2666,24 +2728,29 @@ function drawCatChips(year) {
   const all = el('button', 'Tutte', 'chip small'); all.type = 'button'; all.setAttribute('aria-pressed', S.catAll); all.addEventListener('click', () => setC(new Set(ids)));
   /* di norma solo le macro-categorie; le categorie si aprono per scegliere più nel dettaglio (aperte da sole se c’è una scelta attiva) */
   if (S.catOpen == null) S.catOpen = false;
-  const open = S.catOpen || !S.catAll, tg = el('button', (open ? 'Nascondi le categorie' : 'Scegli le categorie') + (S.catAll ? '' : ' (' + S.cats.size + ' di ' + ids.length + ')'), 'link cctog'); tg.type = 'button';
-  tg.setAttribute('aria-expanded', open); tg.addEventListener('click', () => { S.catOpen = !open; if (!S.catOpen && !S.catAll) { S.catAll = true; S.cats = new Set(); selChanged(); return; } drawCatChips(year); if (S.catOpen) { const bx = $('catChipsAnd'), kids = [...bx.children].slice(1); kids.forEach(k => reveal(k, 220)); } });
+  const wide = matchMedia('(min-width: 48rem)').matches && !document.documentElement.dataset.test;   // da computer le categorie si aprono in un pannello a lato: la pagina non si sposta
+  S.ccYear = year;
+  const open = wide ? !!S.catOpen : S.catOpen || !S.catAll, tg = el('button', (open && !wide ? 'Nascondi le categorie' : 'Scegli le categorie') + (S.catAll ? '' : ' (' + S.cats.size + ' di ' + ids.length + ')'), 'link cctog'); tg.type = 'button';
+  tg.setAttribute('aria-expanded', open); tg.addEventListener('click', () => { S.catOpen = !open; if (wide) { drawCatChips(year); if (S.catOpen) { const pp = $('catChipsAnd').querySelector('.ccpop'); if (pp) reveal(pp, 180); } return; } if (!S.catOpen && !S.catAll) { S.catAll = true; S.cats = new Set(); selChanged(); return; } drawCatChips(year); if (S.catOpen) { const bx = $('catChipsAnd'), kids = [...bx.children].slice(1); kids.forEach(k => reveal(k, 220)); } });
   if (!open) { box.replaceChildren(tg); return; }
   /* una riga per macro-categoria: il nome della macro e le sue categorie, nell’ordine personalizzato */
   const groups = []; cats.forEach(c => { const g = groups[groups.length - 1]; if (g && g.id === c.macro_id) g.cats.push(c); else groups.push({ id: c.macro_id, cats: [c] }); });
   const chip = c => {
     const m = meta.macros.find(x => x.id === c.macro_id) || {}, b = el('button', null, 'chip small'); b.type = 'button'; b.setAttribute('aria-pressed', String(on(c.id))); b.title = mt(m.nome || '');
-    const sw = el('i', null, 'mcb'); sw.style.setProperty('--mc', macroCol(m.nome || ''));
+    const sw = el('i', null, 'mcb'); sw.style.setProperty('--mc', catCol(c.id));   // la stessa sfumatura della categoria nei grafici e nelle legende
     b.append(sw, document.createTextNode(c.nome));
     b.addEventListener('click', () => { const n = S.catAll ? new Set(ids) : new Set(S.cats); if (S.catAll) { n.clear(); n.add(c.id); } else { n.has(c.id) ? n.delete(c.id) : n.add(c.id); } if (!n.size) { setC(new Set(ids)); return; } setC(n); });   // con tutte attive, il primo tocco isola la categoria
     return b;
   };
   box.classList.toggle('some', !S.catAll);   // con una scelta attiva, le categorie spente si vedono tratteggiate
-  box.replaceChildren(tg, all, ...groups.map(g => {
+  const rows = groups.map(g => {
     const m = meta.macros.find(x => x.id === g.id) || {}, row = el('div', null, 'ccgrp');
     if (groups.length > 1) row.append(el('span', mt(m.nome || ''), 'cclab'));
     row.append(...g.cats.map(chip)); return row;
-  }));
+  });
+  if (wide) { const pop = el('div', null, 'ccpop'), x = el('button', 'Chiudi', 'link ccx'); x.type = 'button'; x.addEventListener('click', () => { S.catOpen = false; drawCatChips(year); tg.focus && $('catChipsAnd').querySelector('.cctog').focus(); });
+    const top = el('div', null, 'cctop'); top.append(all, x); pop.append(top, ...rows); box.replaceChildren(tg, pop); }
+  else box.replaceChildren(tg, all, ...rows);
 }
 function drawLegend(ser, rows, year) {
   const live = new Set(rows.filter(r => r.anno >= year - 1).map(ser.keyOf));
@@ -3057,7 +3124,7 @@ function markOdd(tr, catId) {
 /* ---------- patrimonio ---------- */
 const P = { rows: [], model: null, off: new Set([0]) };   // grado 0 escluso di partenza
 const act = M => M.conti.filter(c => !P.off.has(c.g));
-const GCOL = { 3: 8, 2: 9, 1: 10, 0: 11 };   // grado di liquidità: una tinta per grado (verde liquidi, blu a breve, viola investimenti, grigio vincolati)
+const GCOL = { 3: 8, 2: 9, 1: 10, 0: 11, '-1': 12 };   // -1 = casa al netto del mutuo (da Casa e debiti)   // grado di liquidità: una tinta per grado (verde liquidi, blu a breve, viola investimenti, grigio vincolati)
 $('patMese').addEventListener('change', () => { if (P.model) renderPat(); });
 
 async function fetchSaldi() {
@@ -3078,6 +3145,8 @@ async function loadPatrimonio() {
     $('viewPatrimonio').classList.toggle('pempty', !P.rows.length);   // senza saldi: niente riquadri vuoti, solo cosa fare
     if (!P.rows.length) { say($('patMsg'), 'Non ci sono ancora saldi. Il patrimonio si costruisce dai saldi di fine mese dei conti. '); const b = el('button', 'Inserisci i saldi', 'secondary'); b.type = 'button'; b.addEventListener('click', () => { setView('ins'); try { $('tabMen').click(); $('gTipoSaldi')?.click(); } catch (_) {} }); if (!$('closeGo') || !$('closeGo').offsetParent) $('patMsg').append(el('br'), b); return; }   // il pulsante solo se la card «Chiudi …» non c’è già
     P.model = buildPat(P.rows);
+    if (CD.ok === null || CD.ok === undefined) await loadCasaDebiti().catch(() => {});   // la casa (al netto del mutuo) è una voce del patrimonio
+    patCasa(P.model);
     const keep = parseInt($('patMese').value, 10), ms = [...P.model.months].reverse();
     $('patMese').replaceChildren(...ms.map(k => { const o = el('option', MESI[k % 12] + ' ' + Math.floor(k / 12)); o.value = k; return o; }));
     $('patMese').value = P.model.months.includes(keep) ? keep : ms[0];
@@ -3104,6 +3173,14 @@ function buildPat(rows) {
     return { ...c, vals };
   });
   return { months, conti };
+}
+/* casa: valore stimato degli immobili (nostra quota) meno i debiti residui, mese per mese; voce a parte, esclusa all’apertura se così scelto nelle impostazioni */
+function patCasa(M) {
+  if (!M) return; M.conti = M.conti.filter(c => c.g !== -1);
+  if (!CD.ok || !(CD.beni || []).some(b => b.tipo === 'immobile')) return;
+  const piani = new Map(CD.debiti.map(d => [d.id, ammortamento(d, CD.eventi)])), imm = CD.beni.filter(b => b.tipo === 'immobile'), vals = new Map();
+  M.months.forEach(k => { const v = sum(imm.map(b => beneAt(b, k))); if (v > 0.004) vals.set(k, v - sum(CD.debiti.map(d => debitoAt(d, piani.get(d.id), k)))); else vals.set(k, 0); });
+  if ([...vals.values()].some(v => Math.abs(v) > 0.004)) M.conti.push({ id: 'casa', nome: 'Casa, al netto del mutuo', g: -1, vals });
 }
 const patTotal = (M, k) => sum(act(M).map(c => c.vals.get(k) || 0));
 
@@ -3521,7 +3598,7 @@ function refreshBudget() {
   $('buInfo2').textContent = last > 0 && last < 12 ? 'Previsione = speso dei mesi chiusi + stima dei mesi restanti (o quanto è già registrato, se è di più), con minimo il budget annuale. «Oltre / sotto» confronta tutta la spesa con il budget: le categorie senza budget contano come budget 0, quindi quello che spendono è sforamento.' : '';
   $('buHow').querySelector('.more').hidden = !$('buInfo2').textContent;
   const E = BU.side === 'entrata', inc = sum(BU.catsE.map(c => sum(catMonths(c.id)))), incReg = sum([...BU.smE.values()].map(sum));
-  $('buUscOnly').hidden = E;
+  document.querySelectorAll('#buDash > .uonly').forEach(x => { x.hidden = E; });
   $('buTblTitle').textContent = E ? 'Entrate a budget per mese' : 'Budget per mese';
   $('buVociTitle').textContent = E ? 'Voci del budget delle entrate' : 'Voci del budget';
   $('bkL1').textContent = E ? 'Entrate a budget' : 'Budget dell’anno';
@@ -3530,6 +3607,7 @@ function refreshBudget() {
   $('bkBudP').textContent = E ? 'registrate finora ' + eur0.format(incReg) : '';
   $('bkPrevP').textContent = '';
   if (E) {
+    $('buNob').hidden = true;
     /* entrate: finora rispetto alle attese (mesi chiusi), a fine anno (registrato + budget dei mesi che mancano), margine sulle uscite previste */
     $('bkPrev').parentElement.hidden = false; $('bkDelta').parentElement.hidden = false;
     const L = BU.last, bYtd = sum(BU.catsE.map(c => sum(catMonths(c.id).slice(0, L)))), rYtd = sum(BU.catsE.map(c => sum((BU.smE.get(c.id) || []).slice(0, L))));
@@ -3543,21 +3621,29 @@ function refreshBudget() {
     $('bkL3').textContent = 'Margine a fine anno';
     const m = expE - A.forecast; $('bkDelta').textContent = sgn0.format(m); $('bkDelta').className = m < -0.5 ? 'neg' : m > 0.5 ? 'pos' : '';
     $('bkDeltaP').textContent = 'entrate attese meno tutte le uscite previste (' + eur0.format(A.forecast) + ')';
+    { const p = $('bkBudP'), t0 = p.textContent, ln = (t, c) => { const x = el('span', t, c); x.style.display = 'block'; return x; };   // come in Uscite: un solo numero in testa, il resto in righe accanto
+      p.replaceChildren(ln(t0), ln('attese a fine anno ' + eur0.format(expE) + (inc > 0.5 ? ' (budget ' + eur0.format(inc) + ')' : '')), ln('margine a fine anno ' + sgn0.format(m) + ' (meno le uscite previste, ' + eur0.format(A.forecast) + ')', m < -0.5 ? 'neg' : m > 0.5 ? 'pos' : '')); }
+    $('bkPrev').parentElement.hidden = true; $('bkDelta').parentElement.hidden = true;
   } else {
+    { const nb = A.macros.flatMap(m => m.cats).filter(c => c.tot <= 0.004 && (c.spent > 0.004 || c.forecast > 0.5)), w = $('buNob');   // obiettivo: un budget per ogni categoria; finché manca, un solo avviso
+      w.hidden = !nb.length || A.tot < 0.5; w.replaceChildren();
+      if (!w.hidden) { const nm = nb.map(c => c.nome), lst = nm.length > 4 ? nm.slice(0, 4).join(', ') + ' e altre ' + (nm.length - 4) : nm.length > 1 ? nm.slice(0, -1).join(', ') + ' e ' + nm[nm.length - 1] : nm[0];
+        const go = el('button', 'Assegna il budget ›', 'link'); go.type = 'button'; go.addEventListener('click', () => $('buModeP').click());
+        w.append(el('span', (nb.length === 1 ? '1 categoria con spese non ha ancora un budget: ' : nb.length + ' categorie con spese non hanno ancora un budget: ') + lst + '. Per ora contano come budget 0. '), go); } }
     const d = A.forecast - A.tot;   // in testa la risposta a «siamo in linea?»: tutte le uscite contro il budget (senza budget = budget 0)
     $('bkL1').textContent = d > 0.5 ? 'Oltre il budget, a fine anno' : d < -0.5 ? 'Sotto il budget, a fine anno' : 'In linea col budget';
     $('bkBud').textContent = eur0.format(Math.abs(d)).replace(/[-−]/, '');
     $('bkBud').className = d > 0.5 ? 'neg' : d < -0.5 ? 'pos' : '';
     { const p = $('bkBudP'), ln = t => { const x = el('span', t); x.style.display = 'block'; return x; }, sg = v => (v > 0.5 ? '+' : v < -0.5 ? '−' : '') + eur0.format(Math.abs(v));   // prima la parte su cui si può agire, poi il resto
       p.replaceChildren(ln('previsti ' + eur0.format(A.forecast) + ' su ' + eur0.format(A.tot) + ' di budget'));
-      if (A.nob > 0.5) p.append(ln('categorie con budget: ' + sg(A.fcB - A.tot)), ln('categorie senza budget (budget 0): +' + eur0.format(A.nob))); }
+      void sg; }
     if (A.tot < 0.5) { $('bkL1').textContent = 'Nessun budget per il ' + BU.anno; $('bkBud').textContent = '–'; $('bkBud').className = ''; $('bkBudP').textContent = A.forecast > 0.5 ? 'Uscite previste a fine anno: ' + eur0.format(A.forecast) + '. Il budget si imposta in Pianifica.' : 'Il budget si imposta in Pianifica, anche copiando le voci dell’anno prima.'; }   // niente «in linea» su un budget che non c’è
     $('bkL2').textContent = 'Tutte le uscite a fine anno'; $('bkPrev').textContent = eur0.format(A.forecast);
     $('bkL3').textContent = 'Budget dell’anno'; $('bkDelta').textContent = eur0.format(A.tot); $('bkDelta').className = '';
     $('bkDeltaP').textContent = 'solo le categorie con una voce';
     $('bkPrevP').textContent = A.nob > 0.5 ? 'di cui ' + eur0.format(A.nob) + ' senza budget' : 'nessuna categoria senza budget';
     $('bkPrev').parentElement.hidden = true; $('bkDelta').parentElement.hidden = true;   // un solo numero in testa: il resto sta nella riga sotto
-    $('buPlanSum').textContent = 'Budget dell’anno ' + eur0.format(A.tot) + ' · previsione di fine anno ' + eur0.format(A.forecast) + (A.nob > 0.5 ? ' (di cui ' + eur0.format(A.nob) + ' in categorie senza budget).' : '.');
+    $('buPlanSum').textContent = 'Budget dell’anno ' + eur0.format(A.tot) + ' · previsione di fine anno ' + eur0.format(A.forecast) + '.';
   }
   BU.catsE.forEach(c => {
     const t = document.querySelector('[data-cat-total="' + c.id + '"]'), reg = sum(BU.smE.get(c.id) || []);
@@ -3569,6 +3655,7 @@ function refreshBudget() {
     document.querySelectorAll('[data-macro-spent="' + m.id + '"]').forEach(e => { e.textContent = 'registrate ' + eur0.format(sum(cs.map(c => sum(BU.smE.get(c.id) || [])))); });
   });
   drawBudgetSummary(A); drawBudgetWatch(A, E); drawBudgetOver(A); drawBudgetMonths(A);
+  if (!BU.sorted) { BU.sorted = true; sortableCards($('buCtl'), 'bud'); } else restoreHidden();   // anche in Budget i riquadri si spostano e si tolgono
   requestAnimationFrame(() => ['buOver', 'buTbl'].forEach(id => scrollToMonth($(id))));
   // "+ Aggiungi voce" solo se la categoria ha già almeno una voce compilata
   const withReal = new Set(real().map(v => v.categoria_id));
@@ -3641,7 +3728,7 @@ function drawBudgetSummary(A) {
   };
   const cB = A.macros.flatMap(m => m.cats).filter(c => c.tot > 0.004), spB = sum(cB.map(c => c.spent));
   body.append(row('Tutte le uscite', '', A.tot, A.spent, A.forecast, 'tot', false));
-  if (A.nob > 0.5) { body.append(row('di cui con budget', '', A.tot, spB, A.fcB, 'tot nobt', false)); body.append(row('di cui senza budget', '', 0, A.spent - spB, A.nob, 'tot nobt', false)); }
+  void spB;
   A.macros.filter(m => m.cats.length).forEach(m => {
     const open = BU.expSum.has(m.id), b = el('button', mt(m.nome), 'mbtn');
     b.type = 'button'; b.setAttribute('aria-expanded', open);
@@ -3849,7 +3936,7 @@ function drawBudgetMonths() {
    rosa = speso cumulato fino al mese > budget cumulato fino al mese (nei mesi futuri conta lo speso a oggi);
    rosso grassetto = spesa del mese > budget del mese (solo mesi chiusi) */
 function overCells(bud, sp, spT) {
-  const last = BU.last, out = [], nob = sum(bud) <= 0.004, t = sp;   // righe senza budget: un solo segno neutro (corsivo), il «budget 0» resta nei totali e nelle previsioni (scelta dell’utente, 27/12)
+  const last = BU.last, out = [], nob = false, t = sp;   // senza budget = budget 0, colorata come le altre (l’obiettivo è un budget per ogni categoria; l’avviso in testa le elenca)   // righe senza budget: un solo segno neutro (corsivo), il «budget 0» resta nei totali e nelle previsioni (scelta dell’utente, 27/12)
   let cumB = 0, cumS = 0, crossed = false;
   for (let m = 0; m < 12; m++) {
     cumB += bud[m]; cumS += t[m];   // anche quanto è già registrato nei mesi aperti: sono soldi spesi davvero
@@ -3893,7 +3980,7 @@ function drawBudgetOver(A) {
     return { m, cats, b, s, sB };
   }).filter(x => x.cats.length);
   body.append(rowOf('Tutte le uscite', totB, totS, 'tot'));   // come nella tabella sopra: senza budget = budget 0
-  if (totS.some((x, i) => x - totSB[i] > 0.5)) body.append(rowOf('di cui senza budget', Array(12).fill(0), totS.map((x, i) => x - totSB[i]), 'tot nobt'));
+  void totSB;
   ms.forEach(({ m, cats, b, s, sB }) => {
     const open = BU.expOv.has(m.id), btn = el('button', mt(m.nome), 'mbtn'), col = macroCol(m.nome);
     btn.type = 'button'; btn.setAttribute('aria-expanded', open);
@@ -4188,10 +4275,41 @@ function applyOrder(box, key, idOf) {
 const cardKey = t => fold(String(t).replace(/[0-9*–()]/g, '').replace(/\s+/g, ' ').trim()).slice(0, 60);
 const cardId = c => { if (c.dataset && c.dataset.cid) return c.dataset.cid; const h = c.matches && c.matches('section.card') && c.querySelector('h3'); return h ? cardKey(h.textContent) : ''; };   // data-cid: titolo che cambia con l’anno ma ordine salvato che resta
 const secId = c => (c.matches && c.matches('section.ansec') && c.id) || '';
+/* grafici e tabelle si possono togliere (× in alto a destra) e rimettere dalle Impostazioni › Grafici e tabelle, nello stesso posto:
+   l’ordine salvato non cambia, il riquadro è solo nascosto. Vale per tutti (tabella preferenze, come l’ordine) */
+const HID_K = 'nascosti';
+function hidList() { try { const o = JSON.parse(localStorage.getItem('budget_casa_ord_' + HID_K) || '[]'); return Array.isArray(o) ? o.filter(x => typeof x === 'string') : []; } catch (_) { return []; } }
+const hidHas = (k, id) => hidList().some(x => x.split('|')[0] === k && x.split('|')[1] === id);
+const SCOPE_N = { pat: 'Patrimonio', and: 'Analisi › Uscite', bud: 'Budget', risp: 'Analisi › Risparmio', entr: 'Analisi › Entrate', flussi: 'Analisi › Flussi', inv: 'Analisi › Investimenti', dett: 'Analisi › Dettaglio uscite', ritmo: 'Analisi › Uscite', check: 'Analisi › Risparmio', cassa: 'Analisi › Entrate', var: 'Analisi › Dettaglio uscite', stag: 'Analisi › Dettaglio uscite', conc: 'Analisi › Dettaglio uscite' };
+function hidCards(d, k, scope) {
+  [...d.children].filter(c => c.matches && c.matches('section.card')).forEach(c => {
+    const id = cardId(c); if (!id) return;
+    c.classList.toggle('uhid', hidHas(k, id));
+    if (c.querySelector(':scope > .chide')) return;
+    const h = c.querySelector('h3'), t = h ? h.textContent.trim() : id, x = el('button', '×', 'chide'); x.type = 'button'; x.title = 'Togli questo riquadro (lo rimetti da Impostazioni › Grafici e tabelle)'; x.setAttribute('aria-label', 'Togli «' + t + '»');
+    x.addEventListener('click', e => { e.stopPropagation(); const tt = (c.querySelector('h3') || {}).textContent || t, entry = [k, id, tt.trim(), SCOPE_N[scope] || ''].join('|');
+      saveOrder(HID_K, [...hidList().filter(y => !(y.split('|')[0] === k && y.split('|')[1] === id)), entry]); c.classList.add('uhid');
+      toast('Tolto «' + tt.trim() + '». Lo rimetti da Impostazioni › Grafici e tabelle.', { action: 'Annulla', onAction: () => { saveOrder(HID_K, hidList().filter(y => y !== entry)); c.classList.remove('uhid'); } }); });
+    c.append(x);
+  });
+}
+function renderVista() {
+  const box = $('setVista'); box.replaceChildren();
+  const p = el('section', null, 'panel'), l = hidList();
+  p.append(el('h3', 'Grafici e tabelle tolti'), el('p', l.length ? 'Rimettili con un tocco: tornano nella stessa posizione di prima, per tutti.' : 'Nessun riquadro tolto. Per togliere un grafico o una tabella tocca × in alto a destra del riquadro.', 'hint'));
+  if (l.length) { const ul = el('ul', null, 'list vistal');
+    l.forEach(entry => { const [, , t, w] = entry.split('|'), li = el('li'), b = el('button', 'Rimetti', 'secondary'); b.type = 'button';
+      b.addEventListener('click', () => { saveOrder(HID_K, hidList().filter(y => y !== entry)); document.querySelectorAll('section.card.uhid').forEach(c => c.classList.remove('uhid')); restoreHidden(); renderVista(); say($('setMsg'), 'Rimesso «' + t + '».', 'ok'); });
+      li.append(el('span', t), el('small', w || ''), b); ul.append(li); });
+    p.append(ul);
+    const all = el('button', 'Rimetti tutti', 'link'); all.type = 'button'; all.addEventListener('click', () => { saveOrder(HID_K, []); document.querySelectorAll('section.card.uhid').forEach(c => c.classList.remove('uhid')); renderVista(); say($('setMsg'), 'Tutti i riquadri sono di nuovo visibili.', 'ok'); }); p.append(all); }
+  box.append(p);
+}
+function restoreHidden() { document.querySelectorAll('.dash[data-hk]').forEach(d => hidCards(d, d.dataset.hk, d.dataset.hs)); }
 /* in una schermata: sezioni (aree tematiche) e grafici in ogni sezione, nell’ordine scelto */
 function sortableCards(root, scope) {
   if (!root) return;
-  root.querySelectorAll('.dash').forEach((d, i) => { const sec = d.closest('section.ansec'), k = 'card_' + scope + '_' + (sec ? sec.id : i); applyOrder(d, k, cardId); makeSortable(d, k, cardId, null, { handle: 'section.card h3', grid: true, msg: 'Ordine dei grafici salvato: vale su tutti i dispositivi.' }); [...d.children].forEach(c => { const h = c.querySelector && c.querySelector('h3'); if (h && cardId(c)) h.title = 'Tieni premuto il titolo per spostare il grafico'; }); });
+  root.querySelectorAll('.dash').forEach((d, i) => { const sec = d.closest('section.ansec'), k = 'card_' + scope + '_' + (sec ? sec.id : i); applyOrder(d, k, cardId); d.dataset.hk = k; d.dataset.hs = sec ? sec.id : scope; hidCards(d, k, sec ? sec.id : scope); makeSortable(d, k, cardId, null, { handle: 'section.card h3', grid: true, msg: 'Ordine dei grafici salvato: vale su tutti i dispositivi.' }); [...d.children].forEach(c => { const h = c.querySelector && c.querySelector('h3'); if (h && cardId(c)) h.title = 'Tieni premuto il titolo per spostare il grafico'; }); });
   const secs = [...root.children].filter(secId); if (secs.length > 1) { const k = 'sec_' + scope; applyOrder(root, k, secId); makeSortable(root, k, secId, null, { handle: 'h2.ansech', grid: true, msg: 'Ordine delle sezioni salvato: vale su tutti i dispositivi.' }); secs.forEach(x => { const h = x.querySelector(':scope > h2.ansech'); if (h) h.title = 'Tieni premuto per spostare la sezione'; }); }
 }/* sezioni dentro le schermate: [id, nome, schermata] (le vecchie schermate, ora raccolte) */
 const AN_SUB = [['check', 'Check-up', 'risp'], ['cassa', 'Entrate e budget', 'entr'], ['ritmo', 'Ritmo dell’anno', 'and'], ['var', 'Variazioni', 'dett'], ['stag', 'Stagionalità', 'dett'], ['conc', 'Concentrazione', 'dett']];
@@ -4636,8 +4754,8 @@ function dynCls(col) { if (DYN.has(col)) return DYN.get(col); const n = 'dy' + D
 /* tavolozza delle entrate, uguale in tutta la schermata: ogni categoria prende una gradazione del colore della sua macro-categoria
    (lo stesso dei pulsanti e della composizione); blu, arancio e grigio restano per le persone (Ale, Clo, Comune) */
 function macroShades(list, catOf) {
-  const per = new Map();
-  list.forEach(x => { if (x.key === '_altre') { x.cls = dynCls(GRIGIO); x.sw = 'bg' + x.cls; return; } const c = catOf(x.key), m = c ? c.macro : '', i = per.get(m) || 0; per.set(m, i + 1); const cl = dynCls(shade(macroCol(m), i)); x.cls = cl; x.sw = 'bg' + cl; });
+  void catOf;   // il colore viene da catCol: lo stesso della categoria ovunque
+  list.forEach(x => { const cl = dynCls(x.key === '_altre' ? GRIGIO : catCol(x.key)); x.cls = cl; x.sw = 'bg' + cl; });
   return list;
 }
 function topSeries(rows, keyFn, nameFn, n = 7) {
@@ -6451,6 +6569,7 @@ async function loadCasaDebiti() {
   if (!err) { CD.beni = b.data; CD.stime = s.data; CD.debiti = d.data; CD.eventi = e.data; }
   CD.err = err ? err.message : '';
   renderCasaDebiti();
+  if (P.model && $('patMese').options.length) { const had = P.model.conti.some(c => c.g === -1); patCasa(P.model); if (had || P.model.conti.some(c => c.g === -1)) renderPat(); }   // stime e debiti cambiati: la voce Casa si aggiorna
 }
 function cdField(label, node, wide) { const w = el('label', null, 'fld' + (wide ? ' wide' : '')); w.append(el('span', label), node); return w; }
 function cdInput(type, v) { const i = el('input'); i.type = type === 'num' ? 'text' : type; if (type === 'num') i.inputMode = 'decimal'; i.autocomplete = 'off'; i.value = v == null ? '' : type === 'num' ? String(v).replace('.', ',') : v; return i; }
@@ -6477,7 +6596,7 @@ function renderCasaDebiti() {
   }
   const k = kNow(), piani = new Map(CD.debiti.map(d => [d.id, ammortamento(d, CD.eventi)]));
   const vb = sum(CD.beni.map(b => beneAt(b, k))), vd = sum(CD.debiti.map(d => debitoAt(d, piani.get(d.id), k)));
-  const kPat = P.model ? Math.min(k, Math.max(...P.model.months)) : null, liq = kPat != null ? sum(P.model.conti.map(c => c.vals.get(kPat) || 0)) : 0;
+  const kPat = P.model ? Math.min(k, Math.max(...P.model.months)) : null, liq = kPat != null ? sum(P.model.conti.filter(c => c.g !== -1).map(c => c.vals.get(kPat) || 0)) : 0;
   const vecchie = CD.beni.filter(b => b.tipo === 'immobile' && stimaVecchia(b));
   $('cdSum').textContent = (CD.beni.length || CD.debiti.length ? 'netto ' + eur0.format(liq + vb - vd) : 'da compilare') + (vecchie.length ? ' · stima da aggiornare' : '');
   if (vecchie.length) box.append(el('p', 'La stima di ' + vecchie.map(b => '“' + b.nome + '”').join(', ') + ' ha più di 6 mesi (o manca): aggiornala con il valore di immobiliare.it.', 'anvirt'));
@@ -6491,7 +6610,7 @@ function renderCasaDebiti() {
   if (P.model && (CD.beni.length || CD.debiti.length)) {
     const c = anCard(dash, 'Patrimonio netto nel tempo', { span: true, readout: true, sub: 'Conti e investimenti (tutti i gradi) più il valore dei beni, meno i debiti residui.' });
     c.hdr.append(anLegend([{ name: 'Patrimonio netto', sw: 'sw0', line: true }, { name: 'Beni', sw: 'bg1', line: true }, { name: 'Debiti residui', sw: 'bg3', line: true }, { name: 'Conti e investimenti', sw: 'sw2', line: true }]));
-    const ms = P.model.months.filter(x => x <= k), L = x => sum(P.model.conti.map(cc => cc.vals.get(x) || 0));
+    const ms = P.model.months.filter(x => x <= k), L = x => sum(P.model.conti.filter(cc => cc.g !== -1).map(cc => cc.vals.get(x) || 0));
     const B = ms.map(x => sum(CD.beni.map(b => beneAt(b, x)))), D = ms.map(x => sum(CD.debiti.map(d => debitoAt(d, piani.get(d.id), x)))), C2 = ms.map(L);
     linesChart(c.body, { H: 230, L: 48, labels: ms.map((x, i) => x % 12 === 0 || i === 0 ? String(Math.floor(x / 12)) : ''), out: c.out,
       series: [{ cls: 'ln0', vals: ms.map((x, i) => C2[i] + B[i] - D[i]) }, { cls: 'lnc', vals: B }, { cls: 'ln3', vals: D }, { cls: 'ln2', vals: C2 }],
@@ -6691,7 +6810,7 @@ async function saveCfg(key) {
 }
 function applyAvvio() {
   $('anEsc').checked = !!CFG.avvio.anEsc; $('anBud').checked = !!CFG.avvio.anBud; $('anCap').checked = !!CFG.avvio.anCap;
-  P.off = new Set((CFG.avvio.patOff || []).map(Number));
+  P.off = new Set((CFG.avvio.patOff || []).map(Number)); if (!CFG.avvio.patCasa) P.off.add(-1);   // la casa resta fuori finché non la includi nelle impostazioni
 }
 const cfgWhere = () => CFG.ok ? 'Salvate per tutti i tuoi dispositivi.' : 'Salvate solo in questo browser: per averle su tutti i dispositivi esegui lo script “sql_impostazioni.sql”.';
 
@@ -6699,7 +6818,7 @@ const cfgWhere = () => CFG.ok ? 'Salvate per tutti i tuoi dispositivi.' : 'Salva
 const isArch = id => !!(meta.conti.find(c => c.id === id) || {}).archiviato;
 const contiAttivi = keep => meta.conti.filter(c => !c.archiviato || c.id === keep);
 const GRADI = [[3, 'Liquidi'], [2, 'A breve'], [1, 'Investimenti'], [0, 'Vincolati']];
-const gName = g => (GRADI.find(x => x[0] === +g) || [g, 'Grado ' + g])[1];
+const gName = g => +g === -1 ? 'Casa' : (GRADI.find(x => x[0] === +g) || [g, 'Grado ' + g])[1];
 
 /* promemoria backup: pallino sulla rotella se l’ultimo backup (manuale da qui o automatico) ha più di 35 giorni */
 function lastBackup() {
@@ -6765,7 +6884,7 @@ function bkNextTxt() {
 }
 
 const SET = { sec: 'cat' };
-const SET_SECS = [['cat', 'Categorie', 'setCat'], ['conti', 'Conti', 'setConti'], ['regole', 'Regole dei calcoli', 'setRegole'], ['avvio', 'All’apertura', 'setAvvio'], ['backup', 'Backup', 'setBackup'], ['account', 'Account', 'setAccount']];
+const SET_SECS = [['cat', 'Categorie', 'setCat'], ['conti', 'Conti', 'setConti'], ['regole', 'Regole dei calcoli', 'setRegole'], ['avvio', 'All’apertura', 'setAvvio'], ['vista', 'Grafici e tabelle', 'setVista'], ['backup', 'Backup', 'setBackup'], ['account', 'Account', 'setAccount']];
 function renderSetNav() {
   const nav = $('setNav'); nav.replaceChildren();
   const so = savedOrder('set', SET_SECS.map(x => x[0]));
@@ -6784,6 +6903,7 @@ function openSetSec() {
   if (SET.sec === 'conti') renderConti();
   if (SET.sec === 'regole') renderRegole();
   if (SET.sec === 'avvio') renderAvvio();
+  if (SET.sec === 'vista') renderVista();
   if (SET.sec === 'backup') bkInit();
   if (SET.sec === 'account') renderAccount();
 }
@@ -6887,12 +7007,14 @@ function renderAvvio() {
     const l = el('label', null, 'check'), cb = el('input'); cb.type = 'checkbox'; cb.checked = !!A[k]; cks[k] = cb; l.append(cb, document.createTextNode(' ' + t)); p1.append(l);
   });
   const p2 = el('section', null, 'panel'), chips = el('div', null, 'setchips'), off = new Set((A.patOff || []).map(Number));
-  p2.append(el('h3', 'Patrimonio: gradi visibili all’apertura'), chips);
-  const draw = () => { chips.replaceChildren(); GRADI.forEach(([g, t]) => { const b = el('button', t, 'tabchip'); b.type = 'button'; b.setAttribute('aria-pressed', !off.has(g)); b.addEventListener('click', () => { off.has(g) ? off.delete(g) : off.add(g); if (off.size === 4) off.delete(g); draw(); }); chips.append(b); }); };
+  p2.append(el('h3', 'Patrimonio: voci incluse all’apertura'), chips);
+  let casa = !!A.patCasa;
+  const draw = () => { chips.replaceChildren(); GRADI.forEach(([g, t]) => { const b = el('button', t, 'tabchip'); b.type = 'button'; b.setAttribute('aria-pressed', !off.has(g)); b.addEventListener('click', () => { off.has(g) ? off.delete(g) : off.add(g); if (off.size === 4) off.delete(g); draw(); }); chips.append(b); });
+    const c = el('button', 'Casa, al netto del mutuo', 'tabchip'); c.type = 'button'; c.setAttribute('aria-pressed', casa); c.title = 'Valore stimato degli immobili meno i debiti residui (Patrimonio › Casa e debiti)'; c.addEventListener('click', () => { casa = !casa; draw(); }); chips.append(c); };
   draw();
   const ok = el('button', 'Salva le opzioni', 'primary'); ok.type = 'button';
   ok.addEventListener('click', async () => {
-    CFG.avvio = { anEsc: cks.anEsc.checked, anBud: cks.anBud.checked, anCap: cks.anCap.checked, patOff: [...off] };
+    CFG.avvio = { anEsc: cks.anEsc.checked, anBud: cks.anBud.checked, anCap: cks.anCap.checked, patOff: [...off], patCasa: casa };
     try { await saveCfg('avvio'); applyAvvio(); say($('setMsg'), 'Opzioni salvate: valgono da subito. ' + cfgWhere(), 'ok'); } catch (e) { say($('setMsg'), 'Non salvate: ' + errText(e) + '.', 'err'); }
   });
   box.append(p1, p2, ok);
