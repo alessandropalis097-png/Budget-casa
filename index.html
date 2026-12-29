@@ -507,7 +507,7 @@ select.cmod { width: auto; min-height: 2.25rem; font-size: 0.875rem; padding: 0.
   .voce .v-nome { grid-column: auto; }
   .voce .v-mesi { grid-template-columns: repeat(12, 1fr); }
 }
-td.neg { color: var(--danger); font-weight: 600; }
+td.neg { color: var(--danger); font-weight: 600; } td.pos { color: var(--ok); font-weight: 600; }
 
 /* colori delle macro-categorie (dal file Excel): --mc colore, --mt testo sopra il colore */
 .mcf { fill: var(--mc); } .mck { stroke: var(--mc); } .mcb { background: var(--mc); }
@@ -710,8 +710,8 @@ details.filt[open] > summary { border-color: var(--accent); color: var(--accent)
 .sline .c-del { justify-self: end; }
 .sline small { margin: 0; align-self: center; }
 @media (min-width: 48rem) {
-  .mvgrid { grid-template-columns: minmax(10rem, 2fr) minmax(7rem, 1fr) minmax(8rem, 1.3fr) minmax(7rem, 1fr) minmax(5.5rem, 0.8fr); } .mvgrid .fld { min-width: 0; }   /* il modulo resta dentro la scheda anche a 1024 px */
-  .mvgrid .fld.wide { grid-column: auto; }
+  .mvgrid { grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); } .mvgrid .fld { min-width: 0; } .mvgrid select, .mvgrid input:not([type=checkbox]) { min-width: 0; width: 100%; }   /* il modulo resta dentro la scheda a ogni larghezza: i campi vanno a capo invece di uscire */
+  .mvgrid > .fld:first-child { grid-column: span 2; } .mvgrid .fld.wide { grid-column: span 2; } .mvgrid .check.fld { grid-column: 1 / -1; justify-content: flex-start; gap: 0.5rem; }
   .sline { grid-template-columns: minmax(12rem, 1.4fr) 9rem minmax(13rem, 1fr) auto; border: 0; padding: 0; }
   .sline .sprev { grid-column: auto; order: 3; white-space: nowrap; } .sline .c-del { order: 4; }
 }
@@ -941,7 +941,7 @@ svg [data-ttb]:focus-visible { outline: 2px solid var(--accent); outline-offset:
 .kpdisp .kpres { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; flex: none; margin-left: auto; font-size: 1rem; } .kpdisp .kpres.pend { color: var(--muted); font-weight: 500; }   /* il risultato è l’informazione chiave */
 #viewBudget td { vertical-align: middle; }
 @media (max-width: 40rem) { #viewBudget #buSum th:first-child, #viewBudget #buSum td:first-child { min-width: 7.5rem; max-width: 7.5rem; } #buSum th:nth-child(2) { white-space: normal; } }   /* previsione per categoria: le tre colonne stanno nello schermo, niente cifre tagliate */
-.card .fseg button[aria-pressed=true] { background: color-mix(in srgb, var(--accent) 16%, var(--surface)) !important; color: var(--ink) !important; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent) !important; }   /* i parametri dei grafici sono scelte secondarie: niente blocchi verdi pieni */
+/* (29/12) i selettori dentro i grafici hanno lo stesso stile pieno degli altri: un solo stile per il segmentato attivo */
 .qchips button { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.2; }
 ul.list li.tapli { position: relative; padding-right: 2.25rem; }
 ul.list li.tapli .rowtap { position: absolute; inset: 0; width: 100%; border: 0; background: transparent; border-radius: 0; cursor: pointer; }
@@ -984,7 +984,7 @@ summary .num.sub, .bm .sub { color: color-mix(in srgb, var(--ink) 78%, var(--mut
 .ckst-pos { color: var(--ok) !important; --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='8' cy='8' r='6.5'/%3E%3Cpath d='M5 8.2l2 2 4-4.4'/%3E%3C/svg%3E"); }
 .ckst-warn { color: var(--warn-ink) !important; --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='8' cy='8' r='6.5'/%3E%3Cpath d='M8 4.6v4.2M8 11.3v.1'/%3E%3C/svg%3E"); }
 .ckst-neg { color: var(--danger) !important; --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='8' cy='8' r='6.5'/%3E%3Cpath d='M5.7 5.7l4.6 4.6M10.3 5.7l-4.6 4.6'/%3E%3C/svg%3E"); }
-.cktop { margin: 0 0 1.5rem; } .ansubh { font-family: var(--serif); font-size: 1.1875rem; font-weight: 600; margin: 1.25rem 0 0.4rem; }
+.cktop { margin: 0 0 1.5rem; } .ansubh { font-family: var(--serif); font-size: 1.15rem; font-weight: 600; margin: 0 0 0.75rem; }   /* come i titoli delle sezioni (ansech) */
 .cfold > summary { cursor: pointer; color: var(--accent); font-weight: 600; min-height: 2.75rem; display: flex; align-items: center; }
 /* lotto correzioni minori */
 .amount.bad, #importoHint.bad { box-shadow: none !important; }
@@ -1105,6 +1105,8 @@ button.chip[aria-pressed=false] i { background: transparent !important; }
 .gpanel { margin-top: 1rem; } .gpanel .gbar { background: var(--surface); margin: 1rem -1.1rem -1.1rem; padding: 0.75rem 1.1rem; border-radius: 0 0 0.75rem 0.75rem; }
 .gpanel .ghead { margin-top: 0; }
 #viewMensile #gListTitle { margin-top: 2rem; }
+#gListTitle:not(:empty) { background: var(--surface); border: 1px solid var(--line); border-bottom: 0; border-radius: 0.75rem 0.75rem 0 0; padding: 1.1rem 1.1rem 0.6rem; margin-bottom: 0; font-size: 1.125rem; }   /* come «Ultime uscite»: il titolo dentro la scheda dell’elenco */
+#gListTitle:not(:empty) + #gList { margin-top: 0; border-top-left-radius: 0; border-top-right-radius: 0; }
 /* F12: la regola 50/30/20 in toni neutri (spesa) e verde acqua (risparmio), lontani dai colori delle macro */
 .fN0 { fill: color-mix(in srgb, var(--ink) 78%, var(--surface)); } .bgN0 { background: color-mix(in srgb, var(--ink) 78%, var(--surface)); }
 .fN1 { fill: color-mix(in srgb, var(--ink) 45%, var(--surface)); } .bgN1 { background: color-mix(in srgb, var(--ink) 45%, var(--surface)); }
@@ -1221,7 +1223,7 @@ tr.mrow td:first-child .mbtn { color: var(--ink); }
   .brief > .brow:has(> strong.txt) > span { grid-column: 1 / -1; } .brief > .brow > strong.txt { grid-row: 2 !important; } .brief > .brow:has(> strong.txt) > small { grid-row: 3 !important; }   /* risposta a parole: sotto la domanda, come sul telefono */
   .brief > .brow > span, .brief > .brow > strong { grid-row: 1; align-self: start; } .brief > .brow > small { grid-row: 2; grid-column: 1 / -1; align-self: start; } .brief > .brow > .brgo { grid-row: 3; align-self: start; }
 }
-@media (max-width: 40rem) { #patGrades { flex-wrap: wrap !important; gap: 0.3rem; } #patGrades .chip { padding: 0 0.45rem; font-size: 0.8125rem; gap: 0.4rem; flex: 1 1 auto; justify-content: center; } #patGrades .chip i { width: 0.55rem; height: 0.55rem; } }
+@media (max-width: 40rem) { #patGrades { flex-wrap: wrap !important; gap: 0.3rem; } #patGrades .chip { padding: 0 0.45rem; font-size: 0.8125rem; gap: 0.4rem; flex: 0 1 auto; justify-content: center; } #patGrades .chip i { width: 0.55rem; height: 0.55rem; } }
 .fbsub { display: block; font-size: 0.75rem; color: var(--muted); font-weight: 500; white-space: nowrap; line-height: 1.2; }
 details.altri:not([open]) { margin-bottom: 0; }
 .sconf { border: 1px solid color-mix(in srgb, var(--warn-ink) 45%, var(--line)); background: color-mix(in srgb, var(--warn-ink) 9%, var(--surface)); border-radius: 0.75rem; padding: 0.75rem 1rem; margin: 0.75rem 0; }
@@ -2413,7 +2415,10 @@ const SHADES = [0, 0.45, -0.3, 0.7, -0.5, 0.25, -0.15, 0.85];
 function catCol(id) {
   const c = meta && meta.cats.find(x => x.id === +id); if (!c) return GRIGIO;
   const m = meta.macros.find(x => x.id === c.macro_id) || {}, sib = meta.cats.filter(x => x.macro_id === c.macro_id);
-  return shade(macroCol(m.nome || ''), Math.max(0, sib.indexOf(c)));
+  const h = shade(macroCol(m.nome || ''), Math.max(0, sib.indexOf(c)));
+  if (!matchMedia('(prefers-color-scheme: dark)').matches) return h;
+  const rgb = hexRgb(h), L = (0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2]) / 255;   // nel tema scuro le sfumature troppo scure non si vedono sul fondo: le schiarisco
+  return L >= 0.42 ? h : '#' + rgb.map(x => Math.round(x + (255 - x) * (0.42 - L) * 1.3).toString(16).padStart(2, '0')).join('');
 }
 function shade(hex, i) {
   const t = SHADES[i % SHADES.length], to = t > 0 ? 255 : 0, a = Math.abs(t);
@@ -3696,11 +3701,12 @@ function drawBudgetWatch(A, E) {
   const top = over.slice(0, 3);
   $('buWatchT').textContent = top.length ? 'Cosa guardare' : 'Tutto in linea';
   $('buWatchP').textContent = top.length
-    ? (top.length === 1 ? 'Una categoria spiega il ' : 'Queste ' + top.length + ' categorie spiegano il ') + pct0.format(Math.min(1, sum(top.map(x => x.d)) / Math.max(dTot, sum(top.map(x => x.d))))) + ' dello scostamento. Tocca per vedere come è stimata.'
+    ? (() => { const so = sum(over.map(x => x.d)), su = -sum(cats.filter(x => x.d < -0.5).map(x => x.d)), st = sum(top.map(x => x.d));   // i numeri tornano con la testata: sforamenti − risparmi = saldo
+        return (top.length === 1 ? 'La categoria più oltre il budget' : 'Le ' + top.length + ' categorie più oltre il budget') + (over.length > top.length ? ' (' + eur0.format(st) + ' dei ' + eur0.format(so) + ' di sforamenti)' : '') + '. ' + (su > 0.5 ? 'Altre categorie restano sotto per ' + eur0.format(su) + ': saldo ' + (dTot >= 0 ? '+' : '−') + eur0.format(Math.abs(dTot)) + ', il numero in testa. ' : '') + 'Tocca per vedere come è stimata.'; })()
     : 'Nessuna categoria è prevista oltre il suo budget a fine anno.';
   ul.replaceChildren(...top.map(({ c, m, d }) => {
     const li = el('li'), b = el('button', null, 'wbtn'); b.type = 'button';
-    b.style.setProperty('--mc', macroCol(m.nome));
+    b.style.setProperty('--mc', catCol(c.id));
     b.append(el('span', c.nome, 'wn'), el('strong', '+' + num0.format(d), 'neg'), el('small', 'previsti ' + num0.format(c.forecast) + (c.tot > 0.004 ? ' su ' + num0.format(c.tot) + ' di budget' : ' su budget 0') + ' · ' + mt(m.nome)));
     b.addEventListener('click', () => {
       BU.expSum.add(m.id); drawBudgetSummary(A);
@@ -3720,7 +3726,7 @@ function drawIncomeWatch() {
   $('buWatchT').textContent = behind.length ? 'Entrate da controllare' : 'Entrate in linea';
   $('buWatchP').textContent = behind.length ? 'Nei mesi chiusi queste entrate sono più basse delle attese (o dell’anno prima, se non hanno un budget): controlla che siano tutte registrate. Tocca per vederle mese per mese.' : 'Nei mesi chiusi nessuna entrata è sotto le attese o sotto l’anno prima. Quelle cresciute di più:';
   ul.replaceChildren(...top.map(x => {
-    const li = el('li'), b = el('button', null, 'wbtn'); b.type = 'button'; b.style.setProperty('--mc', macroCol(x.m || 'STIPENDIO'));
+    const li = el('li'), b = el('button', null, 'wbtn'); b.type = 'button'; b.style.setProperty('--mc', catCol(x.c.id));
     b.append(el('span', x.c.nome, 'wn'), el('strong', sgnN(x.d), x.d < 0 ? 'neg' : 'pos'), el('small', 'registrate ' + num0.format(x.r) + (x.useB ? ' su ' + num0.format(x.b) + ' attese' : ' · anno prima ' + num0.format(x.b))));
     b.addEventListener('click', () => { AN.screen = 'and'; setAndSide('entrata'); setView('and'); AN.screen = 'entr'; drawAnNav(); });
     li.append(b); return li;
@@ -3735,7 +3741,7 @@ function drawBudgetIncome() {
     const att = sum(rm.slice(0, L)) + sum(bm.slice(L).map((b, i) => Math.max(hasB ? b : pm[L + i] || 0, rm[L + i] || 0)));
     return { c, bm, rm, hasB, bud: sum(bm), reg: sum(rm), att, d: sum(rm.slice(0, L)) - (hasB ? sum(bm.slice(0, L)) : sum(pm.slice(0, L))), m: BU.macrosE.find(x => x.id === c.macro_id) || {} }; })
   ;
-  const shown = rows.filter(x => x.bud > 0.5 || x.reg > 0.5);
+  const shown = rows;   // stesse righe della tabella per mese
   $('buEInfo').textContent = 'Mesi chiusi: ' + per + '. Attese a fine anno = registrate nei mesi chiusi + budget dei mesi che mancano (senza budget: come l’anno prima).';
   const t = $('buESum'); t.replaceChildren();
   const head = el('tr'); head.append(el('th', 'Categoria'), el('th', 'Rispetto alle attese'), el('th', 'Attese a fine anno'), el('th', 'Budget'), el('th', 'Registrate')); const th = el('thead'); th.append(head); t.append(th);
@@ -5082,7 +5088,8 @@ function scrEntrate(body, C) {
   const c3 = anCard(dash, 'Da chi arrivano le entrate, ' + Y, { span: true, sub: 'In base al nome della categoria (… Ale, … Clo).' });
   /* le persone con il colore del loro stipendio (la stessa sfumatura di «Stipendio Ale» / «Stipendio Clo» negli altri grafici); Comune grigio (scelta dell’utente, 29/12) */
   const stipOf = p => { const c = meta.cats.find(x => new RegExp('^stipendio\\s+' + p + '$', 'i').test(x.nome)) || meta.cats.find(x => new RegExp('\\s' + p + '$', 'i').test(x.nome) && en.some(r => r.cat === x.id)); return c ? catCol(c.id) : null; };
-  const pp = ['Ale', 'Clo', 'Comune'].map((p, i) => { const col = p === 'Comune' ? GRIGIO : stipOf(p); return { name: p, v: sum(enY.filter(r => person(r) === p).map(r => r.imp)), ...(col ? { col } : { cls: ['bg0', 'bg1', 'bg7'][i] }) }; }).filter(x => x.v > 0);
+  void stipOf;   // persone: blu (Ale), arancio (Clo), grigio (Comune), riservati a loro in tutta l’app (l’utente, 29/12 pomeriggio)
+  const pp = ['Ale', 'Clo', 'Comune'].map((p, i) => ({ name: p, v: sum(enY.filter(r => person(r) === p).map(r => r.imp)), cls: ['bg0', 'bg1', 'bg7'][i] })).filter(x => x.v > 0);
   donut(c3.body, null, pp, eur0.format(E), String(Y));
 
   const c5 = anCard(dash, 'Entrate per categoria e anno', { span: true });
