@@ -3369,7 +3369,7 @@ function drawPatTable(M, k) {
 /* ---------- budget: voci, previsioni, impostazioni ---------- */
 const BU = { anno: null, voci: [], cats: [], macros: [], sm: new Map(), last: 0, mod: new Map(), modDirty: new Set(), modOk: true, expanded: new Set(), expSum: new Set(), expOv: new Set(), open: new Set(), ready: false, uid: 0 };
 const ALL_MESI = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
-const MODELLI = { ritmo: 'Media dei mesi passati', calendario: 'Budget dei mesi restanti', corretto: 'Budget corretto col ritmo' };   // come si stima il resto dell’anno, in parole semplici
+const MODELLI = { ritmo: 'Media dei mesi passati', calendario: 'Budget dei mesi restanti, corretto col ritmo', corretto: 'Budget corretto col ritmo' };   // come si stima il resto dell’anno, in parole semplici
 const catName = id => ([...BU.cats, ...(BU.catsE || [])].find(c => c.id === id) || {}).nome || '';
 // una voce con lo stesso nome della categoria si mostra con il nome vuoto (= budget della categoria)
 const mkVoce = o => ({
@@ -3470,10 +3470,10 @@ function catCalc(c) {
   if (last >= 12) est = 0;
   else if (last === 0) est = budRem;
   else if (model === 'ritmo') est = spentYtd / last * (12 - last);
-  else if (model === 'calendario') est = budRem;
+  else if (model === 'calendario') { const r = budYtd > 0.004 ? Math.min(1.5, Math.max(0.7, spentYtd / budYtd)) : 1; est = r * budRem; }   // nei mesi segnati a budget: il budget, corretto da quanto si è speso finora rispetto al budget (scelta dell’utente, 29/12)
   else { const r = budYtd > 0.004 ? Math.min(1.5, Math.max(0.7, spentYtd / budYtd)) : 1; est = r * budRem; }
   // nei mesi aperti vale il più alto tra la stima e quanto è già registrato
-  const forecast = last >= 12 ? spentAll : (bud > 0.004 ? Math.max(spentYtd + Math.max(est, spentOpen), bud) : spentYtd + Math.max(est, spentOpen));
+  const forecast = last >= 12 ? spentAll : spentYtd + Math.max(est, spentOpen);   // niente minimo al budget annuale: una categoria può chiudere sotto il budget (scelta dell’utente, 29/12)
   return { id: c.id, nome: c.nome, mesi, sp: sMesi, tot: bud, spent: spentAll, auto, model, warn, forecast, over: forecast - bud };
 }
 
@@ -3611,7 +3611,7 @@ function refreshBudget() {
   $('buInfo').textContent = last >= 12 ? 'Anno chiuso: la previsione coincide con il consuntivo.'
     : last === 0 ? 'Nessun mese chiuso in questo anno: la previsione è il budget, o quanto è già registrato se è di più.'
     : 'Mesi chiusi (con i saldi): gennaio–' + MESI[last - 1].toLowerCase() + '.';
-  $('buInfo2').textContent = last > 0 && last < 12 ? 'Previsione = speso dei mesi chiusi + stima dei mesi restanti (o quanto è già registrato, se è di più), con minimo il budget annuale. «Oltre / sotto» confronta tutta la spesa con il budget: le categorie senza budget contano come budget 0, quindi quello che spendono è sforamento.' : '';
+  $('buInfo2').textContent = last > 0 && last < 12 ? 'Previsione = speso dei mesi chiusi + stima dei mesi restanti (o quanto è già registrato, se è di più). Nei mesi segnati a budget la stima è il budget, corretto da quanto avete speso finora rispetto al budget (tra 70% e 150%); una categoria può chiudere sotto il budget e il risparmio compensa gli sforamenti delle altre. «Oltre / sotto» confronta tutta la spesa con il budget: le categorie senza budget contano come budget 0, quindi quello che spendono è sforamento.' : '';
   $('buHow').querySelector('.more').hidden = !$('buInfo2').textContent;
   const E = BU.side === 'entrata', inc = sum(BU.catsE.map(c => sum(catMonths(c.id)))), incReg = sum([...BU.smE.values()].map(sum));
   document.querySelectorAll('#buDash > .uonly').forEach(x => { x.hidden = E; }); document.querySelectorAll('#buDash > .eonly').forEach(x => { x.hidden = !E; });
@@ -3773,7 +3773,7 @@ function drawBudgetSummary(A) {
     if (typeof label === 'string') first.textContent = label; else first.append(label);
     if (model) first.append(el('small', MODELLI[model], 'fbsub modsub'));
     const mc = el('td', model ? MODELLI[model] + (warn ? ' · aggiungi voci' : '') : '', 'mod'); if (warn) mc.title = 'Spesa irregolare e nessuna voce di budget: la stima è poco affidabile';
-    const dc = el('td', nob ? '–' : d > 0.5 ? '+' + num0.format(d) : (d < -0.5 ? '−' + num0.format(-d) : '–')); if (nob) { dc.className = 'nob'; dc.title = 'Nessun budget per questa voce'; } else if (d > 0.5) dc.className = 'neg';
+    const dc = el('td', nob ? '–' : d > 0.5 ? '+' + num0.format(d) : (d < -0.5 ? '−' + num0.format(-d) : '–')); if (nob) { dc.className = 'nob'; dc.title = 'Nessun budget per questa voce'; } else if (d > 0.5) dc.className = 'neg'; else if (d < -0.5) dc.className = 'pos';
     /* macro con categorie a budget e senza: lo scostamento vale solo per la parte a budget, e lo dico lì (previsione su budget), così i numeri tornano */
     if (!nob && fB != null && b > 0.004 && Math.abs(fB - f) > 0.5) { const sm = el('small', n0(fB) + ' su ' + n0(b), 'fbsub'); sm.title = 'Categorie a budget: previste ' + n0(fB) + ' su ' + n0(b) + ' di budget'; dc.append(sm); dc.title = sm.title; }
     else if (!nob && b > 0.004) dc.append(el('small', 'budget ' + n0(b), 'fbsub spsub'));   // sul telefono la colonna Budget non c’è
