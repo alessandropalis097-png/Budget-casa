@@ -555,7 +555,7 @@ td.nob { color: var(--muted); font-size: 0.8125rem; white-space: normal; line-he
 #buSum td.nob { max-width: 4.5rem; font-weight: 400; }
 @media (max-width: 40rem) { #buESum th:nth-child(4), #buESum td:nth-child(4), #buESum th:nth-child(5), #buESum td:nth-child(5) { display: none; } #buESum th, #buESum td { padding-left: 0.35rem; padding-right: 0.35rem; } #buESum th:nth-child(2) { white-space: normal; } }   /* sul telefono: senza la colonna Budget, come la previsione delle uscite */
 #buSum td .fbsub { white-space: nowrap; margin-left: auto; }
-@media (min-width: 64rem) { #buSum th:nth-child(-n+5), #buESum th:nth-child(-n+5) { box-sizing: border-box; } #buSum th:first-child, #buESum th:first-child { width: 17rem; } #buSum th:nth-child(n+2):nth-child(-n+5), #buESum th:nth-child(n+2):nth-child(-n+5) { width: 9.5rem; } #buESum tr::after { content: ""; display: table-cell; } #buESum tbody tr::after { border-top: 1px solid var(--line); } }   /* (v57) tabella a tutta larghezza: la colonna vuota in fondo tiene le altre allineate a Previsione per categoria */   /* (29/12) le due tabelle gemelle hanno le colonne allineate: passando da Uscite a Entrate i numeri restano al loro posto */
+@media (min-width: 64rem) { #buSum th:nth-child(-n+5), #buESum th:nth-child(-n+5) { box-sizing: border-box; } #buSum th:first-child, #buESum th:first-child { width: 17rem; } #buSum th:nth-child(n+2):nth-child(-n+5), #buESum th:nth-child(n+2):nth-child(-n+5) { width: 9.5rem; } #buESum { width: 100%; } #buESum th:nth-child(n+2) { width: auto; } }   /* (v59) a tutta larghezza come Previsione per categoria; la prima colonna resta allineata */   /* (v57) tabella a tutta larghezza: la colonna vuota in fondo tiene le altre allineate a Previsione per categoria */   /* (29/12) le due tabelle gemelle hanno le colonne allineate: passando da Uscite a Entrate i numeri restano al loro posto */
 @media (max-width: 40rem) { #buSum th, #buSum td { padding-left: 0.35rem; padding-right: 0.35rem; } #buSum td .fbsub { font-size: 0.6875rem; } }   /* sul telefono la tabella sta tutta nello schermo */
 tbody tr td.nob.zero { font-style: normal; }
 td.bcol { color: var(--muted); font-weight: 400; }
@@ -572,7 +572,7 @@ td.bcol { color: var(--muted); font-weight: 400; }
 .conto .cb { position: relative; height: 0.85rem; } .conto .cf { position: absolute; top: 0; bottom: 0; border-radius: 3px; } .conto .cz { position: absolute; top: -0.2rem; bottom: -0.2rem; width: 1px; background: var(--line); }
 .conto .cf.base, .conto .cf.tot { background: var(--patr); } .conto .cf.up { background: var(--ok); } .conto .cf.down { background: var(--danger); }
 .csplit { margin: 0.6rem 0 0; }
-.conto .chead { padding-top: 0; padding-bottom: 0; font-size: 0.75rem; color: var(--muted); } .conto .chead > span:nth-child(2) { text-align: right; } .conto .czl { position: absolute; top: 0; transform: translateX(-50%); font-style: normal; }
+.conto .chead { padding-top: 0; padding-bottom: 0; font-size: 0.75rem; color: var(--muted); } .conto .chead > span:nth-child(2) { text-align: right; } .conto .czl { position: absolute; top: 0; transform: translateX(-50%); font-style: normal; white-space: nowrap; }
 .conto .csub { padding: 0.2rem 0.5rem 0.6rem; } .conto .csubl { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: 0.5rem; } .conto .csubl > p { grid-column: 1 / -1; margin: 0.2rem 0 0; }
 .conto button.crow[aria-expanded="true"] { background: color-mix(in srgb, var(--ink) 5%, transparent); } .csplit b.pos { color: var(--ok); } .csplit b.neg { color: var(--danger); }
 @media (max-width: 40rem) { .conto .crow { grid-template-columns: minmax(0, 1fr) auto; } .conto .cb { grid-column: 1 / -1; } }
@@ -582,7 +582,7 @@ td.bcol { color: var(--muted); font-weight: 400; }
 .mvtitle { margin: 0.5rem 0 0.5rem; font-size: 1.125rem; font-family: var(--serif); font-weight: 600; }   /* (29/12) come «Ultime uscite» e «Già registrate» */
 @media (min-width: 64rem) { .mvmain > .mvtitle { background: var(--surface); border: 1px solid var(--line); border-bottom: 0; border-radius: 0.75rem 0.75rem 0 0; padding: 1.1rem 1.1rem 0.6rem; margin: 0; } .mvmain > .mvtitle + #mvTop, .mvmain > .mvtitle ~ #mvList { margin-top: 0; } .mvmain #mvList > li:first-child, .mvmain #mvList { border-top-left-radius: 0; border-top-right-radius: 0; } }
 #mvList.stale, #mvTop.stale { opacity: 0.55; filter: grayscale(0.6); }
-.foldh { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 0.4rem; } .foldh::before { content: "›"; display: inline-block; transition: transform .15s ease-out; color: var(--accent); font-weight: 600; } .foldh[aria-expanded="true"]::before { transform: rotate(90deg); } .foldh:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
+.foldh { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: 0.4rem; } .foldh::before { content: ""; width: 0.42rem; height: 0.42rem; margin: 0 0.6rem 0 0.15rem; border: solid var(--accent); border-width: 0 2px 2px 0; transform: rotate(-45deg); transition: transform .15s ease-out; } .foldh[aria-expanded="true"]::before { transform: rotate(45deg) translate(-0.1rem, -0.1rem); } .foldh { color: var(--ink); } .foldh:hover { color: var(--accent); } .x-unused { } .foldh:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
 .obsw { margin: 0 0 0 auto; width: auto; order: 3; } .tblhead > .vlinks { order: 2; margin-left: auto; } .tblhead > .vlinks + .obsw, .tblhead > .vlinks ~ .obsw { margin-left: 0; }   /* (29/12) il selettore sta sempre a destra, stessa misura degli altri */ .tblhead:has(.obsw) { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; }
 table.onlyb th.bcol, table.onlyb td.bcol { display: none !important; } table.onlyb tr.sub2 td { color: var(--muted); }
 .nobwarn { margin: 0.6rem 0 0; padding: 0.6rem 0.85rem; border-radius: 0.6rem; background: color-mix(in srgb, var(--c5, #d9a520) 14%, var(--surface)); border: 1px solid color-mix(in srgb, var(--c5, #d9a520) 35%, var(--line)); font-size: 0.875rem; }
@@ -643,7 +643,7 @@ tr.sub2 td { color: var(--muted); }
 :root { --risp: #7e86a8; --patr: color-mix(in srgb, var(--ink) 62%, var(--surface)); } @media (prefers-color-scheme: dark) { :root { --risp: #a3aacb; } }
 .fR{fill:var(--risp)} .bgR{background:var(--risp)} .lnR{stroke:var(--risp)} .mkR{fill:var(--risp)} .fPat{fill:var(--patr)} .bgPat{background:var(--patr)} .ln3{stroke:var(--c4)} .mk3{fill:var(--c4)}
 .lnB{stroke:var(--ink); stroke-dasharray:6 4; opacity:.7} .lnInv{stroke:var(--c10); stroke-width:2.2} .mkInv{fill:var(--c10)} .lnBase{stroke:color-mix(in srgb, var(--ink) 55%, var(--surface)); stroke-width:1.8} .bg10{background:var(--c10)} .lnC{stroke:var(--c4); stroke-width:2} .lnP{stroke:var(--accent); stroke-dasharray:2 5}
-.lnc{stroke:var(--c6)} .mkc{fill:var(--c6)} .lnB1{stroke:var(--c1)} .lnD{stroke:var(--ink); stroke-dasharray:5 4; stroke-width:1.8} .mkD{fill:var(--ink)}   /* (29/12) Differenza: inchiostro tratteggiato, il viola resta agli investimenti */
+.lnc{stroke:var(--c6)} .mkc{fill:var(--c6)} .lnB1{stroke:var(--c1)} .bgBad{background:color-mix(in srgb, var(--danger) 22%, var(--surface))} .lnD{stroke:var(--ink); stroke-dasharray:5 4; stroke-width:1.8} .mkD{fill:var(--ink)}   /* (29/12) Differenza: inchiostro tratteggiato, il viola resta agli investimenti */
 .lnIP{stroke:var(--ink); stroke-dasharray:5 4; opacity:0.75}
 .ax-zero { stroke: var(--muted); }
 .ref { stroke: var(--muted); stroke-dasharray: 4 4; stroke-width: 1; }
@@ -925,7 +925,7 @@ details.cdsec[open] > summary { border-bottom: 1px solid var(--line); margin-bot
 .cditem .mvbar { margin-top: 0.4rem; }
 .cdlink { display: inline-flex; align-items: center; min-height: 2.75rem; text-decoration: none; color: var(--ink); }
 .cdform { background: var(--surface); border: 1px solid var(--line); border-radius: 0.5rem; padding: 0.75rem; margin-top: 0.6rem; }
-.cdwarn { color: var(--c5); }
+.cdwarn { color: color-mix(in srgb, var(--c5) 62%, var(--ink)); }   /* (v58) contrasto ≥ 4,5:1 */
 .cdprog { height: 0.5rem; background: var(--field); border-radius: 999px; overflow: hidden; margin: 0.25rem 0; }
 .cdprog i { display: block; height: 100%; background: var(--ok); }
 .cddetr { margin-top: 0.4rem; }
@@ -1070,7 +1070,7 @@ body.nosel { -webkit-user-select: none; user-select: none; }
 @media (prefers-reduced-motion: reduce) { .loadpill { transition: none; } }
 .catchips { display: flex; flex-wrap: wrap; gap: 0.3rem 0.4rem; align-items: center; margin: 0.25rem 0 1rem; }
 .catchips:empty { display: none; }
-.catchips .cctog { font-size: 0.875rem; font-weight: 600; color: var(--accent); text-decoration: none; min-height: 2.25rem; padding: 0 0.4rem 0 0; }
+.catchips .cctog { font-size: 0.875rem; font-weight: 600; color: var(--accent); text-decoration: none; min-height: 2.75rem; padding: 0 0.4rem 0 0; }
 .catchips .cctog { display: inline-flex; align-items: center; }
 .catchips .cctog::before { content: ""; width: 0.42rem; height: 0.42rem; margin: 0 0.6rem 0 0.15rem; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(-45deg); transition: transform .15s ease-out; }
 .catchips .cctog[aria-expanded="true"]::before { transform: rotate(45deg) translate(-0.1rem, -0.1rem); }   /* stesso segno delle altre aperture */
@@ -1099,7 +1099,7 @@ td.ov-cum.ov-g1, td.ov-cum.ov-g2, td.ov-cum.ov-g3, td.ov-cum.ov-g1 :not(.tri), t
 #viewBudget.nodata #buCtl, #viewBudget.nodata #buBar, #viewBudget.nodata .buhead .switch { display: none !important; }
 section.card > .chide { position: absolute; top: 0.45rem; right: 0.45rem; width: 1.9rem; height: 1.9rem; min-height: 0; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--muted); font-size: 1.15rem; line-height: 1; cursor: pointer; opacity: 0.35; transition: opacity .15s ease-out, background-color .15s ease-out; }
 section.card:hover > .chide, section.card > .chide:focus-visible { opacity: 1; } section.card > .chide:hover { background: color-mix(in srgb, var(--ink) 8%, transparent); color: var(--ink); }
-@media (hover: none) { section.card > .chide { opacity: 0.55; } }
+@media (hover: none) { section.card > .chide { opacity: 0.72; } }   /* (v58) contrasto ≥ 3:1 sul telefono */
 section.card > h3:first-child, section.card > div:first-child > h3, section.card > .chd > h3, section.card > .tblhead { padding-right: 1.8rem; }
 .vistal li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0.1rem 1rem; padding: 0.6rem 0.9rem; } .vistal li small { grid-column: 1; color: var(--muted); } .vistal li button { grid-column: 2; grid-row: 1 / span 2; } .budash { margin-top: 0.5rem; } .budash > .card.buwatch { margin: 0; }
 .buwatch .hint { margin: 0 0 0.6rem; }
@@ -1384,6 +1384,7 @@ details[open].more > summary::before { transform: rotate(45deg); }
         </div>
         <label for="conto" id="contoLabel">Conto di pagamento</label>
         <select id="conto"></select>
+        <small id="contoAuto" class="hint" hidden>Scelto come l’ultima volta per questa categoria: cambialo se serve.</small>
         <div id="fConto2" hidden>
         <label for="conto2">Al conto</label>
         <select id="conto2"></select>
@@ -1809,6 +1810,7 @@ function say(node, text, kind) {
   node.textContent = text || ''; node.className = 'msg' + (kind ? ' ' + kind : '');
   /* (29/12) ogni schermata che non riesce a caricare ha il suo «Riprova» (prima c’era solo in Movimenti) */
   const retry = kind === 'err' && { patMsg: () => loadPatrimonio(), anMsg: () => loadAnalisi(), andMsg: () => loadAndamento(), buMsgL: () => loadBudget() }[node.id === 'buMsg' && !BU.loaded ? 'buMsgL' : node.id];
+  if (kind === 'err' && /non sono ancora caricati/.test(text || '')) { const b = el('button', 'Riprova', 'link'); b.type = 'button'; b.addEventListener('click', () => { if (typeof draft === 'function') draft(); location.reload(); }); node.append(' ', b); }   // (v58) anche qui un «Riprova»
   if (retry && /caricare/.test(text || '')) { const b = el('button', 'Riprova', 'link'); b.type = 'button'; b.addEventListener('click', () => retry()); node.append(' ', b); }
   if (node.id === 'buMsg') { const v = $('viewBudget'); if (v) v.classList.toggle('nodata', kind === 'err' && !BU.loaded && /caricare il budget/.test(text || '')); }   // senza dati: un solo messaggio, niente cruscotto di trattini
 }
@@ -1954,9 +1956,13 @@ function setCat(id, keepQuery) {
   { const f = FREQ[tipo], cc = c && f && f.catConto && f.catConto.get(c.id), sl = $('conto');
     if (cc && sl && !sl.dataset.manual && [...sl.options].some(o => o.value === String(cc)) && sl.value !== String(cc)) { sl.value = String(cc); sl.dispatchEvent(new Event('change')); const h = $('contoAuto'); if (h) h.hidden = false; } }
 }
-document.getElementById('conto').addEventListener('input', e => { if (e.isTrusted) e.target.dataset.manual = '1'; });
+document.getElementById('conto').addEventListener('input', e => { if (e.isTrusted) { e.target.dataset.manual = '1'; $('contoAuto').hidden = true; } });
 /* (v58) sul telefono, con importo e categoria scelti, «Salva» resta in vista sopra la barra delle schede (prima andava cercato scorrendo) */
-function formReady() { const f = $('form'); if (!f) return; const v = parseImporto($('importo').value); f.classList.toggle('ready', v !== null && v > 0 && (tipo === 'trasferimenti' || !!$('categoria').value)); }
+function formReady() { const f = $('form'), b = $('salva'); if (!f) return; const v = parseImporto($('importo').value), ok = v !== null && v > 0 && (tipo === 'trasferimenti' || !!$('categoria').value);
+  f.classList.toggle('ready', ok);
+  if (!b) return; if (!b.dataset.lab || !ok) b.dataset.lab = b.textContent.replace(/\s·.*$/, '').replace(/^Salva\s[\d.,]+\s€/, 'Salva');
+  /* (v58) sul telefono il pulsante fisso dice cosa salva: anche se copre la categoria scelta, la si legge lì */
+  b.textContent = ok && matchMedia('(max-width: 40rem)').matches && tipo !== 'trasferimenti' ? 'Salva ' + euro.format(v) + ' · ' + (catInfo(+$('categoria').value).nome || '') : b.dataset.lab; }
 ['input', 'change'].forEach(ev => document.getElementById('form').addEventListener(ev, () => formReady()));
 function renderChips() {
   const pool = catPool(), ids = new Set(pool.map(c => c.id)), f = FREQ[tipo];
@@ -2066,6 +2072,8 @@ const toast = (() => {
     requestAnimationFrame(() => box.classList.add('on'));
     tm = setTimeout(() => box.classList.remove('on'), o.ms || (o.action || o.retry ? 8000 : 4000));
   };
+  f.hide = () => { if (box && box.classList.contains('on')) { clearTimeout(tm); box.classList.remove('on'); return true; } return false; };   // (v58) Esc chiude l’avviso
+  addEventListener('keydown', e => { if (e.key === 'Escape' && box && box.classList.contains('on') && !document.querySelector('dialog[open], .kp.on')) f.hide(); });
   f.dropLocal = () => { if (box && box.dataset.local) { clearTimeout(tm); box.classList.remove('on'); box.dataset.local = ''; } };   // avvisi legati alla scheda: spariscono cambiandola
   return f;
 })();
@@ -2277,6 +2285,7 @@ $('form').addEventListener('submit', async e => {
   try { localStorage.removeItem(SB_KEY); } catch (_) {}
   say($('msg'), '');
   const id = res.data && res.data[0] && res.data[0].id;
+  delete $('conto').dataset.manual; $('contoAuto').hidden = true; formReady();   // (v58) la prossima spesa riparte con il conto suggerito
   toast('Salvata: ' + catNome + ' ' + euro.format(importo), id ? { action: 'Annulla', onAction: async () => {
     const r = await db.from(t0).delete().eq('id', id);
     if (r.error) toast('Non sono riuscito ad annullare: ' + errText(r.error), { err: true }); else { toast('Annullata: ' + catNome + ' ' + euro.format(importo)); loadList(); }
@@ -3465,21 +3474,32 @@ function splitTot(amt, mesi) {
 /* (v58) arrotondamento «a resto maggiore» su un anno intero: ogni cella all’euro vicino (scarto massimo 1 €),
    ma la somma dell’anno è l’arrotondamento del totale vero (prima, con tante cifre a ,50, l’anno risultava più alto di 15–20 €).
    items: [{ v, key }] con key ordinabile (gli spareggi vanno sempre nello stesso modo, in Budget come in Analisi) */
-function lrRound(items) {
-  const out = new Map(), fr = x => Math.round(x * 1e6) / 1e6;
+function lrRound(items, target) {
+  const out = new Map(), fr = x => Math.round(x * 1e6) / 1e6, hk = k => { let h = 2166136261; for (let i = 0; i < k.length; i++) h = Math.imul(h ^ k.charCodeAt(i), 16777619); return h >>> 0; };   // spareggi sparsi, non sempre sulla stessa categoria
   let T = 0, S = 0; items.forEach(o => { const r = Math.round(o.v); out.set(o.key, r); T += o.v; S += r; });
-  let D = Math.round(fr(T)) - S; if (!D) return out;
-  const ord = items.map(o => ({ key: o.key, e: fr(o.v - out.get(o.key)) })).sort((a, b) => D > 0 ? (b.e - a.e || (a.key < b.key ? -1 : a.key > b.key ? 1 : 0)) : (a.e - b.e || (a.key < b.key ? -1 : a.key > b.key ? 1 : 0)));
+  let D = (target == null ? Math.round(fr(T)) : target) - S; if (!D) return out;
+  const ord = items.map(o => ({ key: o.key, e: fr(o.v - out.get(o.key)), h: hk(o.key) })).sort((a, b) => D > 0 ? (b.e - a.e || a.h - b.h) : (a.e - b.e || a.h - b.h));
   for (let i = 0; D && i < ord.length; i++) { out.set(ord[i].key, out.get(ord[i].key) + Math.sign(D)); D -= Math.sign(D); }
   return out;
 }
 const lrKey = (cat, k) => String(cat).padStart(8, '0') + '|' + String(k).padStart(6, '0');
+/* (v59) a tre livelli: prima i mesi (la somma dell’anno è giusta), poi le macro dentro il mese, poi le categorie dentro la macro.
+   Così anche i totali di mese e di macro restano a meno di un euro da quelli veri (prima Trasporti poteva scostarsi di 5 €). */
+function lrCells(cells) {   // cells: [{ v, cat, k }] di un anno
+  const out = new Map(), mOf = cat => { const c = meta && meta.cats.find(x => x.id === +cat); return c ? c.macro_id : 'c' + cat; };
+  const byK = new Map(); cells.forEach(c => { if (!byK.has(c.k)) byK.set(c.k, []); byK.get(c.k).push(c); });
+  const kt = lrRound([...byK.entries()].map(([k, l]) => ({ v: sum(l.map(c => c.v)), key: 'k' + String(k).padStart(6, '0') })));
+  byK.forEach((l, k) => { const byM = new Map(); l.forEach(c => { const m = mOf(c.cat); if (!byM.has(m)) byM.set(m, []); byM.get(m).push(c); });
+    const mt = lrRound([...byM.entries()].map(([m, x]) => ({ v: sum(x.map(c => c.v)), key: 'm' + m + '|' + k })), kt.get('k' + String(k).padStart(6, '0')));
+    byM.forEach((x, m) => lrRound(x.map(c => ({ v: c.v, key: lrKey(c.cat, c.k) })), mt.get('m' + m + '|' + k)).forEach((v, key) => out.set(key, v))); });
+  return out;
+}
 function lrRows(rows) {   // righe { anno, mese, categoria_id, totale, da_escludere }: una per categoria-mese
   const g = new Map(); rows.forEach(r => { const yk = r.anno + '|' + !!r.da_escludere; if (!g.has(yk)) g.set(yk, []); g.get(yk).push(r); });
-  g.forEach(list => { const t = lrRound(list.map(r => ({ v: Number(r.totale), key: lrKey(r.categoria_id, r.anno * 12 + r.mese - 1) }))); list.forEach(r => { r.totale = t.get(lrKey(r.categoria_id, r.anno * 12 + r.mese - 1)); }); });
+  g.forEach(list => { const t = lrCells(list.map(r => ({ v: Number(r.totale), cat: r.categoria_id, k: r.anno * 12 + r.mese - 1 }))); list.forEach(r => { r.totale = t.get(lrKey(r.categoria_id, r.anno * 12 + r.mese - 1)); }); });
   return rows;
 }
-function roundMap(M, y) { const it = []; M.forEach((a, cat) => a.forEach((x, i) => { if (x) it.push({ v: x, key: lrKey(cat, y * 12 + i) }); })); const r = lrRound(it); M.forEach((a, cat) => a.forEach((x, i) => { if (x) a[i] = r.get(lrKey(cat, y * 12 + i)); })); return M; }
+function roundMap(M, y) { const it = []; M.forEach((a, cat) => a.forEach((x, i) => { if (x) it.push({ v: x, cat, k: y * 12 + i }); })); const r = lrCells(it); M.forEach((a, cat) => a.forEach((x, i) => { if (x) a[i] = r.get(lrKey(cat, y * 12 + i)); })); return M; }
 function voceMonths(v) {
   const out = Array(12).fill(0), amt = parseImporto(v.importo) || 0, n = v.mesi.length;
   if (!n) return out;
@@ -3662,8 +3682,8 @@ function drawConto(box, d, go) {
     r.addEventListener('click', () => { const open = box.hidden; box.hidden = !open; r.setAttribute('aria-expanded', String(open)); if (open && !box.childElementCount) box.append(...go.list(kind)); }); };
   row('Margine a budget', mb, 0, mb, 'base', 'entrate a budget ' + eur0.format(d.incB) + ' − uscite a budget ' + eur0.format(d.usB));
   row('Entrate rispetto al budget', dE, mb, mb + dE, dE >= 0 ? 'up' : 'down', 'attese a fine anno ' + eur0.format(d.expE), go && go.entr);
-  const ro = row('Categorie oltre il budget', -d.over, mb + dE, mb + dE - d.over, 'down', go && go.list ? 'somma, categoria per categoria, degli sforamenti previsti · tocca per vedere quali' : 'somma, categoria per categoria, degli sforamenti previsti', go && (go.list ? () => {} : go.usc));
-  const ru = row('Categorie sotto il budget', d.under, mb + dE - d.over, d.marg, 'up', go && go.list ? 'somma, categoria per categoria, di quanto resta non speso · tocca per vedere dove' : 'somma, categoria per categoria, di quanto resta non speso', go && (go.list ? () => {} : go.usc));
+  const ro = row('Categorie oltre il budget', -d.over, mb + dE, mb + dE - d.over, 'down', go && go.list ? 'somma per categoria · tocca per vedere quali' : 'somma per categoria', go && (go.list ? () => {} : go.usc));
+  const ru = row('Categorie sotto il budget', d.under, mb + dE - d.over, d.marg, 'up', go && go.list ? 'somma per categoria · tocca per vedere dove' : 'somma per categoria', go && (go.list ? () => {} : go.usc));
   sublist(ro, 'over'); sublist(ru, 'under');
   row(d.L >= 12 ? 'Margine dell’anno' : 'Margine previsto a fine anno', d.marg, 0, d.marg, 'tot', d.L >= 12 ? 'entrate − uscite dell’anno (' + eur0.format(d.usF) + ')' : 'entrate attese − uscite previste (' + eur0.format(d.usF) + ')');
   const det = el('p', null, 'hint csplit');
@@ -3999,7 +4019,7 @@ function drawBudgetSummary(A) {
   const row = (label, model, b, sp, f, cls, warn, fB, spBud) => {
     const tr = el('tr', null, cls), nob = false, d = f - b, first = el('td');   // senza budget = budget 0: lo scostamento c’è anche lì
     if (typeof label === 'string') first.textContent = label; else first.append(label);
-    const mtx = model ? (BU.last < 12 && model !== 'ritmo' && f - sp < 0.5 ? 'Nei mesi che mancano non c’è budget' : MODELLI[model]) : '';   // (v58) niente «corretto col ritmo» quando non resta niente da stimare
+    const mtx = model ? (BU.last < 12 && model !== 'ritmo' && f - sp < 0.5 ? 'Nei mesi che mancano non si attende altro' : MODELLI[model]) : '';   // (v58) niente «corretto col ritmo» quando non resta niente da stimare
     if (model) first.append(el('small', mtx, 'fbsub modsub'));
     const mc = el('td', model ? mtx + (warn ? ' · aggiungi voci' : '') : '', 'mod'); if (warn) mc.title = 'Spesa irregolare e nessuna voce di budget: la stima è poco affidabile';
     const dc = el('td', nob ? '–' : d > 0.5 ? '−' + num0.format(d) : (d < -0.5 ? '+' + num0.format(-d) : '–')); if (nob) { dc.className = 'nob'; dc.title = 'Nessun budget per questa voce'; } else if (d > 0.5) dc.className = 'neg'; else if (d < -0.5) dc.className = 'pos';   // segno = effetto sul margine: oltre il budget «−»
@@ -4241,7 +4261,7 @@ function overCells(bud, sp, spT, calm) {   // calm: la riga chiude l’anno entr
     if (m >= last && sp[m] > 0.004) td.classList.add('openm');   // mese non ancora chiuso: speso parziale
     if (nob) { /* riga in linea a fine anno: nessun colore */ }
     else {
-      if (cumS > cumB + 0.004 && (m < last || sp[m] > 0.004)) { const r = cumB > 0.004 ? (cumS - cumB) / cumB : 1; td.classList.add('ov-cum', r <= 0.05 ? 'ov-g1' : 'ov-g3'); if (!crossed) td.classList.add('ov-first'); crossed = true; } else if (cumS <= cumB + 0.004) crossed = false;   // fino al 5% oltre: giallo; di più: rosso (scelta dell’utente, 28/12)   // segno forte solo nel mese in cui si supera il budget: poi una tinta leggera   // i mesi futuri senza spese restano neutri
+      if (cumS > cumB + 0.004 && (m < last || sp[m] > 0.004)) { const r = cumB > 0.004 ? (cumS - cumB) / cumB : 1; td.classList.add('ov-cum', r <= 0.05 ? 'ov-g1' : 'ov-g3'); td.dataset.cum = 'da inizio anno ' + num0.format(cumS) + ' su ' + num0.format(cumB) + ' di budget'; if (!td.title) td.title = td.dataset.cum; if (!crossed) td.classList.add('ov-first'); crossed = true; } /* (v58) il colore segue il cumulato: lo dice anche il suggerimento */ else if (cumS <= cumB + 0.004) crossed = false;   // fino al 5% oltre: giallo; di più: rosso (scelta dell’utente, 28/12)   // segno forte solo nel mese in cui si supera il budget: poi una tinta leggera   // i mesi futuri senza spese restano neutri
       if (m < last && t[m] > bud[m] + 0.004) td.classList.add('ov-mon');
     }
     TT.bind(td, { t: MESI[m] + (m >= last ? ' (mese aperto)' : ''), rows: [{ n: 'Budget del mese', v: eur0.format(bud[m]), c: false }, { n: 'Speso nel mese', v: eur0.format(sp[m]), c: false, cur: true },
@@ -4642,8 +4662,17 @@ const mLabel = k => MESI_BREVI[k % 12] + ' ' + Math.floor(k / 12);
 const short = (t, n) => t.length > n ? t.slice(0, n - 1) + '…' : t;
 
 async function fetchAll(table, cols) {
-  const out = [];
-  for (let from = 0; from < 100000; from += 1000) {
+  /* (v58) la prima pagina dice anche quante righe ci sono: le altre si chiedono tutte insieme (prima una dopo l’altra, un giro di rete ogni 1.000 righe) */
+  const first = await db.from(table).select(cols, { count: 'exact' }).order('id').range(0, 999);
+  if (first.error) throw first.error;
+  const out = [...first.data], n = first.count;
+  if (first.data.length < 1000) return out;
+  if (n > 1000) {
+    const pages = await Promise.all(range(1, Math.ceil(n / 1000)).map(i => db.from(table).select(cols).order('id').range(i * 1000, i * 1000 + 999)));
+    pages.forEach(pg => { if (pg.error) throw pg.error; out.push(...pg.data); });
+    if (out.length >= n) return out;
+  }
+  for (let from = out.length; from < 100000; from += 1000) {   // conteggio assente o righe aggiunte nel frattempo: come prima
     const { data, error } = await db.from(table).select(cols).order('id').range(from, from + 999);
     if (error) throw error;
     out.push(...data);
@@ -4659,7 +4688,7 @@ function adjRound(rows) {
   rows.forEach(r => { const key = r.cat + '|' + r.k + '|' + r.esc, o = g.get(key); if (o) o.t += r.imp; else g.set(key, { t: r.imp, r }); });
   const out = rows.slice(), byY = new Map();   // (v58) resto maggiore per anno (e per «fuori dai totali»)
   g.forEach(o => { const yk = Math.floor(o.r.k / 12) + '|' + o.r.esc; if (!byY.has(yk)) byY.set(yk, []); byY.get(yk).push(o); });
-  byY.forEach(list => { const tgt = lrRound(list.map(o => ({ v: o.t, key: lrKey(o.r.cat, o.r.k) })));
+  byY.forEach(list => { const tgt = lrCells(list.map(o => ({ v: o.t, cat: o.r.cat, k: o.r.k })));
     list.forEach(({ t, r }) => { const d = tgt.get(lrKey(r.cat, r.k)) - t; if (Math.abs(d) > 0.0001) out.push({ ...r, id: null, imp: d, conto: null, nota: '', adj: true }); }); });
   return out;
 }
@@ -5168,7 +5197,7 @@ function anJump() {
   const body = $('anBody'); body.querySelector('.anjump')?.remove();
   if (!matchMedia('(max-width: 40rem)').matches) return;
   const cards = [...body.querySelectorAll('section.card')].filter(c => c.querySelector('h3') && c.offsetParent !== null);
-  if (cards.length < 4) return;   // (29/12) in tutte le sotto-schede con più di 3 riquadri
+  if (cards.length < 3) return;   // (v59) in tutte le sotto-schede con più di 2 riquadri
   const nav = el('nav', null, 'anjump'); nav.setAttribute('aria-label', 'Vai a un riquadro');
   nav.append(el('span', 'Vai a', 'ajl'));
   cards.forEach(c => { const t = c.querySelector('h3').textContent.replace(/,\s*\d{4}.*$/, '').trim(), b = el('button', t.length > 28 ? t.slice(0, 26) + '…' : t, 'ajb'); b.type = 'button'; b.title = t;
@@ -5275,7 +5304,7 @@ function scrRisparmio(body, C) {
       const mg = Math.round(K.expE) - Math.round(K.usF);   // (v57) la stessa cifra della testa del Budget, poi lo scarto
       row('L’anno è in linea col budget?', (d < -0.5 ? 'No, ' : 'Sì, ') + 'margine previsto ' + sgn0.format(mg), d < -0.5 ? 'neg' : 'pos', d < -0.5 ? eur0.format(-d) + ' peggio del budget (' + sgn0.format(mg - d) + ')' : d > 0.5 ? eur0.format(d) + ' meglio del budget (' + sgn0.format(mg - d) + ')' : 'come a budget', ['Apri Budget', () => setView('bud')]); } }
     if (p1 != null && p0 != null) { const p12 = patTot(kE - 12, gOn), d = p1 - p0, st = Math.abs(d) < Math.max(50, Math.abs(p0) * 0.01); row('Come va il patrimonio?', (st ? 'Stabile nel mese, ' : d > 0 ? 'Cresce nel mese, ' : 'Cala nel mese, ') + sgn0.format(d), d > 0.5 ? 'pos' : d < -0.5 ? 'neg' : '', 'totale ' + eur0.format(p1) + (p12 != null ? ' · in 12 mesi ' + sgn0.format(p1 - p12) : ''), ['Apri Patrimonio', () => setView('pat')]); }
-    if (liq != null && avg12 > 0) { const mm = liq / avg12; row('Quanto abbiamo di liquido?', eur0.format(liq), '', 'bastano per ' + mm.toLocaleString('it-IT', { maximumFractionDigits: 1 }) + (mm >= 0.95 && mm < 1.05 ? ' mese' : ' mesi') + ' di uscite · la previsione è in Entrate', ['Apri la previsione', () => goAn('entr')]); }   // la risposta a «possiamo permetterci una spesa extra?»
+    if (liq != null && avg12 > 0) { const mm = liq / avg12; row('Quanto abbiamo di liquido?', eur0.format(liq), '', (mm < 0.95 ? 'meno di un mese' : 'bastano per ' + mm.toLocaleString('it-IT', { maximumFractionDigits: 1 }) + (mm < 1.05 ? ' mese' : ' mesi')) + (mm < 0.95 ? ' (' + mm.toLocaleString('it-IT', { maximumFractionDigits: 1 }) + ')' : '') + ' di uscite · la previsione è in Entrate', ['Apri la previsione', () => goAn('entr')]); }   // la risposta a «possiamo permetterci una spesa extra?»
     if (byC.length) row('Dove abbiamo speso di più?', byC[0][0], 'txt', eur0.format(byC[0][1]) + (byC[1] ? ' · poi ' + byC[1][0] + ' ' + eur0.format(byC[1][1]) : ''));
     body.append(card);
   }
@@ -6052,7 +6081,7 @@ function scrCassa(body, C) {
   opts.append(...(metodo !== 'bud' ? [ck('Solo entrate ricorrenti (stipendi, premi, buoni)', 'ric')] : []), ck('Togli i versamenti periodici (' + (vers.length ? eur0.format(accM) + ' al mese: ' + versTxt + ', come l’ultimo versamento' : 'nessuno negli ultimi mesi') + ')', 'acc'));
   body.append(ctl, opts);
   body.append(anKpis([
-    ['Entrate attese ' + Y, eur0.format(E), (last ? 'registrate fino a ' + MESI[last - 1].toLowerCase() + ', poi ' : '') + (metodo === 'bud' ? 'dal budget' : 'stimate')],
+    ['Entrate attese ' + Y, eur0.format(E), (last ? 'registrate fino a ' + MESI[last - 1].toLowerCase() + ', poi ' : '') + (metodo === 'bud' ? 'il budget (o il già registrato, se è di più)' : 'stimate')],   // (v59) come nel Budget
     ...[(() => { const F = yearForecast(Y); return F ? ['Uscite previste ' + Y, eur0.format(F.tot), 'la stessa previsione di Budget, su ' + eur0.format(F.bud) + ' di budget'] : ['Uscite a budget previste ' + Y, eur0.format(B), spPrev ? 'il budget vale il ' + pct0.format(B / spPrev) + ' di quanto speso nel ' + (Y - 1) : '']; })()],   // margine = questi due numeri: entrate − uscite previste
     // «Margine previsto» è nel riquadro «Il conto dell’anno», qui sotto: un solo numero, con il suo ponte dal budget
     ['Mesi con budget oltre le entrate', String(deficit.length), deficit.map(m => MESI_BREVI[m]).join(', ') || 'nessuno', deficit.length ? 'neg' : 'pos'],
@@ -6068,7 +6097,7 @@ function scrCassa(body, C) {
   const tipM = m => MESI[m] + ': entrate ' + (m < last ? 'registrate ' : 'attese ') + eur0.format(exp[m]) + (m < last ? ', budget ' : ', uscite attese (budget o già registrate, se di più) ') + eur0.format(bud[m]) + ' (' + sgn0.format(exp[m] - bud[m]) + ')' + (cum[m] != null ? ', liquidità a fine mese ' + eur0.format(cum[m]) + (real[m] != null ? ' (saldo reale)' : ' (prevista)') : '')
     + (vm[m].length ? ' — ' + vm[m].sort((p, q) => q.v - p.v).slice(0, 3).map(x => x.name + ' ' + eur0.format(x.v)).join(', ') : '');
   const c1 = anCard(dash, 'Entrate attese e uscite a budget, ' + Y, { span: true, readout: true, sub: 'Le barre mostrano il budget. La liquidità prevista, per i mesi che mancano, usa le uscite previste del Budget (la parte pagata dai conti liquidi) e toglie i versamenti periodici. Barre: entrate e uscite a budget del mese (sfondo rosso = budget oltre le entrate). Linea continua: saldo reale dei conti liquidi (grado 3) a fine mese, come nel Patrimonio. Linea tratteggiata: previsione dall’ultimo saldo, con entrate attese, uscite a budget e accantonamenti, contando solo ciò che passa dai conti liquidi.' });
-  c1.hdr.append(anLegend([{ name: 'Entrate (registrate o attese)', sw: 'bg2' }, { name: 'Uscite a budget', sw: 'bg3' }, { name: 'Liquidità reale', sw: 'bgI', line: true }, { name: 'Liquidità prevista', dash: 'var(--ink)' }]));
+  c1.hdr.append(anLegend([{ name: 'Entrate (registrate o attese)', sw: 'bg2' }, { name: 'Uscite a budget', sw: 'bg3' }, { name: 'Liquidità reale', sw: 'bgI', line: true }, { name: 'Liquidità prevista', dash: 'var(--ink)' }, ...(deficit.length ? [{ name: 'Mese con budget oltre le entrate', sw: 'bgBad' }] : [])]));   // (v58) la banda rosa ha la sua voce
   const bars = barsChart(c1.body, { H: 250, labels: MESI_BREVI.map(t => ({ t, force: true })), labelW: 18, out: c1.out, tip: tipM,
     series: [{ cls: 'f2', vals: exp }, { cls: 'f3', vals: bud }], lines: [{ cls: 'lnI', mk: 'mkI', vals: real }, { cls: 'lnIP', mk: 'mkI', vals: proj }] });
   // segno i mesi in cui il budget supera le entrate
@@ -6326,7 +6355,7 @@ function scrInvestimenti(body, C) {
   const wGrow = field('Aumento del versamento', 'grow', ''), gm = el('select');
   [['eur', '€ in più all’anno'], ['pct', '% in più all’anno']].forEach(([k, t]) => { const o = el('option', t); o.value = k; gm.append(o); });
   gm.value = P.growMode; gm.addEventListener('change', () => { P.growMode = gm.value; drawSim(); });
-  gm.className = 'unit'; wGrow.querySelector('small').replaceWith(gm);
+  gm.className = 'unit'; gm.setAttribute('aria-label', 'Unità dell’aumento del versamento'); gm.style.minHeight = '2.75rem'; wGrow.querySelector('small').replaceWith(gm);   // (v58) nome accessibile e area di tocco
   ctl.append(field('Versamento mensile', 'pmt', '€ al mese'), field('Rendimento annuo', 'rate', '% lordo'), field('Inflazione', 'infl', '% all’anno'), wGrow,
     field('Tasse sul risultato', 'tax', '% (regime gestito)'), field('Imposta di bollo', 'bollo', '% all’anno'), wEnd, prud, reset);
   c3.body.append(ctl, simK, simC, simT);
@@ -7708,7 +7737,7 @@ async function bkRestore(mode, del, btn) {
   const canNext = () => cur && cur.closest && ((cur.closest('#gRows .grow') && parseImporto(cur.value) !== null && !dec3(cur.value)) || (cur.classList.contains('s-imp') && nextSaldo(cur)));
   /* saldi: «Avanti» passa al conto dopo */
   const nextSaldo = t => { const all = [...document.querySelectorAll('#gAlt input.s-imp')]; return all[all.indexOf(t) + 1] || null; };
-  const done = () => { if (!cur) { hide(); return; } const f = canSave() ? cur.form : null, row = canNext() && cur.closest('.grow') ? cur.closest('.grow') : null, ns = cur.classList.contains('s-imp') ? nextSaldo(cur) : null; cur.blur(); if (f) setTimeout(() => f.requestSubmit(), 0); if (row) setTimeout(() => gNext(row), 0); if (ns) setTimeout(() => { ns.focus({ preventScroll: true }); ns.closest('.sline').scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 0); };
+  const done = () => { if (!cur) { hide(); return; } const f = canSave() ? cur.form : null, row = canNext() && cur.closest('.grow') ? cur.closest('.grow') : null, ns = cur.classList.contains('s-imp') ? nextSaldo(cur) : null; if (cur.id === 'importo' && /^\d+([.,]\d{1,2})?$/.test(cur.value.trim())) { const v = parseImporto(cur.value); if (v !== null) cur.value = v.toFixed(2).replace('.', ','); }   /* (v58) «12,5» diventa «12,50» */ cur.blur(); if (f) setTimeout(() => f.requestSubmit(), 0); if (row) setTimeout(() => gNext(row), 0); if (ns) setTimeout(() => { ns.focus({ preventScroll: true }); ns.closest('.sline').scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 0); };
   /* cosa verrà salvato: categoria, conto e mese (sono sotto il tastierino) */
   const kpWhat = () => { if (typeof tipo === 'undefined' || !meta) return ''; const parts = []; if (tipo !== 'trasferimenti') parts.push($('categoria').value ? catInfo(+$('categoria').value).nome : 'scegli la categoria'); const c = $('conto'); if (c.value) parts.push(c.options[c.selectedIndex].text + (tipo === 'trasferimenti' && $('conto2').value ? ' → ' + $('conto2').options[$('conto2').selectedIndex].text : '')); parts.push(MESI_BREVI[$('mese').value - 1].toLowerCase() + ' ' + $('anno').value); return parts.join(' · '); };
   disp.addEventListener('click', () => { if (cur && cur.id === 'importo') { cur.blur(); setTimeout(() => $('fCat').scrollIntoView({ block: 'center', behavior: 'smooth' }), 80); }
@@ -8578,7 +8607,7 @@ function wrapEdges(w) {
     const stR = getComputedStyle(lastTh).position === 'sticky';   // (v58) anche senza ultima colonna fissa: la colonna mezza coperta dalla prima si sbiadisce
     const wr = w.getBoundingClientRect(), lo = ths[0].getBoundingClientRect().right - 1, hi = stR ? lastTh.getBoundingClientRect().left + 1 : wr.right + 1;
     const cut = ths.map((th, i) => { if (i === 0 || (stR && i === ths.length - 1)) return false; const r = th.getBoundingClientRect(); return r.left < lo || r.right > hi; });
-    w.querySelectorAll('tr').forEach(tr => [...tr.children].forEach((c, i) => { c.style.opacity = cut[i] ? '0.18' : ''; }));
+    w.querySelectorAll('tr').forEach(tr => [...tr.children].forEach((c, i) => { c.style.opacity = cut[i] ? '0.06' : ''; }));   // (v58) la colonna mozzata quasi sparisce: niente «567» letto come cifra vera
   };
   if (!w.dataset.edges) {
     w.dataset.edges = '1'; let tmr = null;
