@@ -1096,6 +1096,8 @@ details.cdhist > summary, details.cfold > summary { min-height: 2.75rem; display
 .check input[type=checkbox] { width: 1.25rem; height: 1.25rem; } .c-foot > label { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; cursor: pointer; } .c-foot > label input[type=checkbox] { width: 1.25rem; height: 1.25rem; }   /* (v58) Tutto il mese: tutta l’etichetta si tocca */
 /* contrasto: nelle celle colorate della tabella per mese il testo è quello principale (prima grigio su rosa, sotto 4,5:1) */
 td.ov-cum.ov-g1, td.ov-cum.ov-g2, td.ov-cum.ov-g3, td.ov-cum.ov-g1 :not(.tri), td.ov-cum.ov-g2 :not(.tri), td.ov-cum.ov-g3 :not(.tri) { color: var(--ink) !important; }
+/* (v59) spazio riservato per ciò che arriva coi dati: la pagina non salta sotto il dito mentre carica */
+@media (max-width: 40rem) { #andAnswer:empty { min-height: 4.9rem; } #andCore:not(.embedded) #andSel:not(:has(button)) { min-height: 5.75rem; } .mvtools { min-height: 6.4rem; } }
 #viewBudget.nodata #buCtl, #viewBudget.nodata #buBar, #viewBudget.nodata .buhead .switch { display: none !important; }
 section.card > .chide { position: absolute; top: 0.45rem; right: 0.45rem; width: 1.9rem; height: 1.9rem; min-height: 0; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--muted); font-size: 1.15rem; line-height: 1; cursor: pointer; opacity: 0.35; transition: opacity .15s ease-out, background-color .15s ease-out; }
 section.card:hover > .chide, section.card > .chide:focus-visible { opacity: 1; } section.card > .chide:hover { background: color-mix(in srgb, var(--ink) 8%, transparent); color: var(--ink); }
@@ -3727,7 +3729,10 @@ function renderBudget() {
       blk.append(add); det.append(blk);
     }
     box.append(det);
-    cats.forEach(c => drawVoci(c.id));
+    /* (v59) le voci di una macro chiusa si costruiscono alla prima apertura: Budget si apre più svelto sul telefono (prima l’87% dei nodi era nascosto) */
+    if (det.open || document.documentElement.dataset.test) cats.forEach(c => drawVoci(c.id));   // nelle prove si costruisce tutto, come prima
+    else { cats.forEach(c => { if (!live().some(v => v.categoria_id === c.id)) BU.voci.push(mkVoce({ categoria_id: c.id })); });
+      det.addEventListener('toggle', () => { if (det.open && !det.dataset.built) { det.dataset.built = '1'; cats.forEach(c => drawVoci(c.id)); refreshBudget(); } }); }
   }
   refreshBudget();
 }
