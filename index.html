@@ -1122,7 +1122,10 @@ td.ov-cum { background: color-mix(in srgb, var(--danger) 8%, var(--surface)); bo
 td.ov-mon { box-shadow: none !important; } td.ov-mon::after { content: "▲"; font-size: 0.55em; color: var(--danger); margin-left: 0.2em; vertical-align: 0.35em; }   /* oltre il budget del mese: un triangolino, non solo un colore */
 td.ov-cum.ov-g1 { background: color-mix(in srgb, #d9a520 22%, var(--surface)) !important; } td.ov-cum.ov-g2 { background: color-mix(in srgb, var(--danger) 16%, var(--surface)) !important; } td.ov-cum.ov-g3 { background: color-mix(in srgb, var(--danger) 28%, var(--surface)) !important; }
 @media (prefers-color-scheme: dark) { td.ov-cum.ov-g1 { background: color-mix(in srgb, #e3b341 26%, var(--surface)) !important; } td.ov-cum.ov-g2 { background: color-mix(in srgb, var(--danger) 26%, var(--surface)) !important; } td.ov-cum.ov-g3 { background: color-mix(in srgb, var(--danger) 42%, var(--surface)) !important; } }
-td.nob { font-style: italic; color: var(--muted); }   /* oltre il budget del mese: filo rosso sotto; solo cumulato: fondo tenue */
+td.nob { font-style: italic; color: var(--muted); }
+#buOver td.openm:not(.nob) { font-style: normal; } #buOver th.openh small { display: block; font-size: 0.625rem; font-weight: 500; color: var(--muted); text-transform: none; letter-spacing: 0; }   /* il mese in corso si dice nell’intestazione: il corsivo resta solo alle righe senza budget */
+#buOver .ofb { display: none; }
+@media (max-width: 40rem) { #buOver th.bcol, #buOver td.bcol { display: none; } #buOver .ofb { display: block; font-size: 0.6875rem; font-weight: 400; color: var(--muted); font-style: normal; } }   /* oltre il budget del mese: filo rosso sotto; solo cumulato: fondo tenue */
 @media (prefers-color-scheme: dark) { td.ov-cum { background: color-mix(in srgb, var(--danger) 24%, var(--surface)); } }
 td.ov-cum.ov-first, td.ov-cum.ov-mon:last-child { background: color-mix(in srgb, var(--danger) 18%, var(--surface)); box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--danger) 70%, transparent); }   /* la calma vince sull’allarme: un solo segno forte */
 .kpis strong { font-size: clamp(1.1rem, 5vw, 1.5rem); }
@@ -1924,14 +1927,16 @@ function restoreSingola() {
 /* ---------- avviso in alto, con un’azione facoltativa (Annulla) ---------- */
 const toast = (() => {
   let box = null, tm = null;
-  return (text, o = {}) => {
+  const f = (text, o = {}) => {
     if (!box) { box = el('div', null, 'toast'); box.setAttribute('role', 'status'); box.setAttribute('aria-live', 'polite'); document.body.append(box); }
-    clearTimeout(tm); box.replaceChildren(el('span', text)); box.classList.toggle('err', !!o.err);
+    clearTimeout(tm); box.replaceChildren(el('span', text)); box.classList.toggle('err', !!o.err); box.dataset.local = o.local ? '1' : '';
     if (o.action) { const b = el('button', o.action); b.type = 'button'; b.addEventListener('click', () => { clearTimeout(tm); box.classList.remove('on'); o.onAction && o.onAction(); }); box.append(b); }
     if (o.retry) { const b = el('button', 'Riprova'); b.type = 'button'; b.addEventListener('click', () => { clearTimeout(tm); box.classList.remove('on'); o.retry(); }); box.append(b); }
     requestAnimationFrame(() => box.classList.add('on'));
     tm = setTimeout(() => box.classList.remove('on'), o.ms || (o.action || o.retry ? 8000 : 4000));
   };
+  f.dropLocal = () => { if (box && box.dataset.local) { clearTimeout(tm); box.classList.remove('on'); box.dataset.local = ''; } };   // avvisi legati alla scheda: spariscono cambiandola
+  return f;
 })();
 /* elimina subito e offre Annulla per 8 secondi: la riga viene reinserita uguale */
 async function delWithUndo(table, row, label, after) {
@@ -2116,6 +2121,10 @@ $('form').addEventListener('submit', async e => {
     da_escludere: $('escludi').checked
   };
   const t0 = tipo, catNome = catInfo(catId).nome;
+  { const dk = [t0, anno, row.mese, catId, importo].join('|');   // stessa categoria, mese e importo già registrati: avviso come nella griglia, un secondo Salva conferma
+    if ($('importo').dataset.dupok !== dk && navigator.onLine !== false) {
+      let dup = null; try { dup = await db.from(t0).select('id,anno,mese,categoria_id,importo').eq('anno', anno).eq('mese', row.mese).eq('categoria_id', catId).eq('importo', importo).limit(5); } catch (_) {}
+      if (dup && !dup.error && (dup.data || []).some(x => x.anno === anno && x.mese === row.mese && x.categoria_id === catId && Math.abs(x.importo - importo) < 0.005)) { $('importo').dataset.dupok = dk; $('importo').focus(); $('importoHint').textContent = 'Già registrata: ' + catNome + ' ' + euro.format(importo) + ' a ' + MESI[row.mese - 1].toLowerCase() + '. Se è un’altra, premi di nuovo Salva.'; $('importoHint').classList.add('bad'); say($('msg'), ''); return; } } }
   $('salva').disabled = true; $('salva').setAttribute('aria-busy', 'true');
   say($('msg'), 'Salvataggio in corso…');
   let res;
@@ -2125,7 +2134,7 @@ $('form').addEventListener('submit', async e => {
     obSave([...obList(), { k: Date.now() + '-' + Math.random().toString(36).slice(2, 7), table: t0, row, label: catNome }]);
     ricorda(t0, { cat: catId, conto: row.conto_id }); resetImporto(); if (t0 !== 'trasferimenti') setCat(''); $('nota').value = ''; $('escludi').checked = false; moreSum();
     try { localStorage.removeItem(SB_KEY); } catch (_) {}
-    say($('msg'), ''); toast('Senza rete: ' + catNome + ' ' + euro.format(importo) + ' resta sul telefono e parte appena torna la connessione.', { ms: 7000 });
+    say($('msg'), ''); toast('Senza rete: ' + catNome + ' ' + euro.format(importo) + ' resta sul telefono e parte appena torna la connessione.', { ms: 7000, local: true });
     loadList(); return;
   }
   if (res.error) { say($('msg'), 'Non è stato salvato: ' + errText(res.error) + ' L’importo è rimasto qui: riprova.', 'err'); toast('Non salvato: ' + errText(res.error), { err: true, retry: () => $('form').requestSubmit() }); return; }
@@ -2182,13 +2191,15 @@ async function saveTrSaldo() {
 }
 
 /* ---------- elenco ---------- */
+function listErr(error) { const li = el('li', 'Non riesco a caricare l’elenco: ' + errText(error) + ' ', 'empty lerr'); const b = el('button', 'Riprova', 'link'); b.type = 'button'; b.addEventListener('click', () => loadList()); li.append(b); return li; }
+addEventListener('online', () => setTimeout(() => { if (curView === 'ins' && document.querySelector('#list li.lerr')) loadList(); }, 1200));   // tornata la rete: l’elenco rimasto sull’errore si ricarica
 async function loadListTrSaldi() {
   const tr = tipo === 'trasferimenti', t0 = tipo;
   const { data, error } = await db.from(tipo).select(tr ? 'id,anno,mese,importo,nota,conto_da_id,conto_a_id' : 'id,anno,mese,importo,nota,conto_id')
     .order('id', { ascending: false }).limit(20);
   if (t0 !== tipo) return;
   const ul = $('list');
-  if (error) { ul.replaceChildren(el('li', 'Non riesco a caricare l’elenco: ' + errText(error), 'empty')); return; }
+  if (error) { ul.replaceChildren(listErr(error)); return; }
   if (!data.length) { ul.replaceChildren(el('li', tr ? 'Nessun trasferimento registrato.' : 'Nessun saldo registrato.', 'empty')); return; }
   ul.replaceChildren(...data.map(r => {
     const li = el('li');
@@ -2232,7 +2243,7 @@ async function loadList() {
     }
     return li;
   });
-  if (error) { ul.replaceChildren(...wait, el('li', 'Non riesco a caricare l’elenco: ' + errText(error), 'empty')); return; }
+  if (error) { ul.replaceChildren(...wait, listErr(error)); return; }
   if (!data.length && !wait.length) { ul.replaceChildren(el('li', 'Nessun movimento registrato.', 'empty')); return; }
   ul.replaceChildren(...wait, ...data.map(r => {
     const li = el('li');
@@ -2413,6 +2424,7 @@ function goSaldi(y, m) {
 }
 let curView = 'ins';
 function setView(v, fromRoute) {
+  if (v !== curView) toast.dropLocal();
   if (window.kpHide) { const ae = document.activeElement; if (ae && ae.matches && ae.matches('input')) ae.blur(); window.kpHide(); }
   curView = v;
   if (v === 'cat' && !$('viewCategorie').hidden) return;
@@ -3160,7 +3172,7 @@ function drawPatTrend(M) {
     if (cap && tots[i] > top) {   // colonna fuori scala: taglio bianco e cifra vera
       const cx = x + bw / 2, yb = T + 14;
       svg.append(sv('path', { d: 'M' + (x + bw * 0.05) + ' ' + (yb + 3) + ' L' + (x + bw * 0.95) + ' ' + (yb - 3) + ' M' + (x + bw * 0.05) + ' ' + (yb + 7) + ' L' + (x + bw * 0.95) + ' ' + (yb + 1), class: 'axbreak' }));
-      svg.append(sv('text', { x: Math.min(W - R - 2, Math.max(L + 2, cx)), y: T + 6, 'text-anchor': cx > W - 40 ? 'end' : cx < L + 30 ? 'start' : 'middle', class: 'ax-text' }, kfmt(tots[i]) + ' ↑'));
+      { const rt = cx < W - R - 60; svg.append(sv('text', { x: rt ? x + bw + 3 : x - 3, y: T + 9, 'text-anchor': rt ? 'start' : 'end', class: 'ax-text' }, kfmt(tots[i]) + ' ↑')); }   // cifra accanto alla colonna tagliata, non sopra il suo tetto
     }
   });
   ttCols(svg, n, L, bw, H, i => { const k = M.months[i], t = sum(stacks[i]), p = i ? sum(stacks[i - 1]) : null;
@@ -3781,10 +3793,14 @@ function inlineRow(c, col) {
   return [tr, tr2];
 }
 /* tabelle a 12 mesi su schermi stretti: scorrono fino al mese in corso */
+{ let pw = null, ps = 0;   // toccando una cella con il dettaglio il browser la portava in vista e la tabella scorreva verso gennaio
+  document.addEventListener('pointerdown', ev => { pw = ev.target.closest && ev.target.closest('.tablewrap'); ps = pw ? pw.scrollLeft : 0; setTimeout(() => { pw = null; }, 600); }, true);
+  document.addEventListener('focusin', ev => { if (pw && pw.contains(ev.target) && pw.scrollLeft !== ps) { const w = pw, x = ps; w.scrollLeft = x; requestAnimationFrame(() => { w.scrollLeft = x; }); } }, true); }
 function scrollToMonth(t) {
   const w = t && t.closest('.tablewrap'); if (!w || w.scrollWidth <= w.clientWidth + 4 || w.dataset.scrolled) return;
   const ths = t.querySelectorAll('thead th'), m = new Date().getMonth(), th = ths[m + 1], first = ths[0];
-  if (th && first) { w.scrollLeft = Math.max(0, th.offsetLeft - first.offsetWidth); w.dataset.scrolled = '1'; }
+  if (th && first) { const lt = ths[ths.length - 1], stR = lt && getComputedStyle(lt).position === 'sticky';   // con la colonna Speso fissa a destra il mese in corso va subito prima di lei, intero
+    w.scrollLeft = Math.max(0, stR ? th.offsetLeft + th.offsetWidth + lt.offsetWidth - w.clientWidth : th.offsetLeft - first.offsetWidth); w.dataset.scrolled = '1'; }
 }
 function drawBudgetMonths() {
   const t = $('buTbl'); t.replaceChildren();
@@ -3850,14 +3866,17 @@ function overCells(bud, sp, spT) {
   }
   const bt = sum(bud), st = sum(sp);
   const tb = cell(bt); tb.classList.add('bcol');
-  const ts = cell(st); if (!nob && sum(t) > bt + 0.004) { const r = bt > 0.004 ? (sum(t) - bt) / bt : 1; ts.classList.add('ov-cum', r <= 0.05 ? 'ov-g1' : 'ov-g3'); }
+  const ts = cell(st); if (bt > 0.004) ts.append(el('small', 'su ' + num0.format(bt), 'ofb'));   // sul telefono il budget dell’anno sta sotto lo speso (la colonna Budget non ci sta)
+  if (!nob && sum(t) > bt + 0.004) { const r = bt > 0.004 ? (sum(t) - bt) / bt : 1; ts.classList.add('ov-cum', r <= 0.05 ? 'ov-g1' : 'ov-g3'); }
   ts.title = nob ? 'Speso ' + eur0.format(st) + ': categoria senza budget' : 'Speso ' + eur0.format(st) + ' su budget annuale ' + eur0.format(bt);
   out.push(tb, ts);
   return out;
 }
 function drawBudgetOver(A) {
-  const t = $('buOver'); t.replaceChildren();
-  const head = el('tr'); head.append(el('th', 'Categoria'), ...MESI_BREVI.map(m => el('th', m)), el('th', 'Budget'), el('th', 'Speso'));
+  const t = $('buOver'), wr = t.closest('.tablewrap'), sl0 = wr ? wr.scrollLeft : 0; t.replaceChildren();
+  if (wr && sl0) requestAnimationFrame(() => { wr.scrollLeft = sl0; });   // aprendo una macro la tabella resta sul mese che stavi guardando
+  const bth = el('th', 'Budget'); bth.className = 'bcol';
+  const head = el('tr'); head.append(el('th', 'Categoria'), ...MESI_BREVI.map((m, i) => { const th = el('th', m); if (i === BU.last) { th.className = 'openh'; th.append(el('small', 'in corso')); } return th; }), bth, el('th', 'Speso'));
   const thead = el('thead'); thead.append(head); t.append(thead);
   const body = el('tbody');
   const rowOf = (label, bud, sp, cls, spT) => {
@@ -4493,7 +4512,7 @@ function barsChart(host, o) {
     if (l.mk) l.vals.forEach((v, i) => { if (v != null) s.append(sv('circle', { cx: x(i), cy: y(v), r: 2.6, class: l.mk })); });
   });
   if (capV) ext.forEach((e, i) => { if (e <= capV * 1.001) return; const neg = ser.some(x => (x.vals[i] || 0) < -capV), cx = L + i * bw + bw / 2, v = neg ? Math.min(...ser.map(x => x.vals[i] || 0)) : Math.max(...ser.map(x => x.vals[i] || 0));
-    s.append(sv('text', { x: Math.min(W - R - 2, Math.max(L + 2, cx)), y: neg ? T + ih - 2 : T + 8, 'text-anchor': cx > W - 40 ? 'end' : cx < L + 30 ? 'start' : 'middle', class: 'ax-text' }, (v < 0 ? '−' : '') + kfmt(Math.abs(v)) + (neg ? ' ↓' : ' ↑'))); });
+    const rt = cx < W - R - 60; s.append(sv('text', { x: rt ? cx + bw / 2 + 3 : cx - bw / 2 - 3, y: neg ? T + ih - 2 : T + 9, 'text-anchor': rt ? 'start' : 'end', class: 'ax-text' }, (v < 0 ? '−' : '') + kfmt(Math.abs(v)) + (neg ? ' ↓' : ' ↑'))); });
   hitAreas(s, n, L, bw, H, o.tip, o.out, 'band');
   return s;
 }
@@ -7997,6 +8016,7 @@ function wrapEdges(w) {
   /* la prima colonna visibile dopo quella fissa è sempre intera: niente cifre tagliate che sembrano vere */
   const snap = () => {
     const ths = [...w.querySelectorAll('tr:first-child > th, tr:first-child > td')]; if (ths.length < 3 || w.scrollLeft < 2) return;
+    { const mx = w.scrollWidth - w.clientWidth; if (mx - w.scrollLeft < 40) { if (mx - w.scrollLeft > 1) w.scrollLeft = mx; requestAnimationFrame(markCut); return; } }   // vicino alla fine: si va in fondo, così l’ultimo mese (spesso quello in corso) è intero
     const wl = w.getBoundingClientRect().left, edge = ths[0].getBoundingClientRect().right - wl, max = w.scrollWidth - w.clientWidth;
     const xs = ths.slice(1).map(th => th.getBoundingClientRect().left - wl), i = xs.findIndex(x => x >= edge - 1);
     if (i < 0) return;
