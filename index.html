@@ -378,8 +378,8 @@ main.wide { max-width: 72rem; }
 main.wide #list, main.wide #mvList, main.wide .mvtools, main.wide #mvTop, main.wide .mvsearch, main.wide #mvFilt { max-width: 48rem; }
 /* Movimenti da computer: ricerca e filtri in una colonna a sinistra che resta in vista, elenco largo a destra (come Inserisci: comandi a sinistra, elenco a destra) */
 @media (min-width: 64rem) {
-  #viewMovimenti { display: grid; grid-template-columns: minmax(0, 22rem) minmax(0, 1fr); column-gap: 2.5rem; align-items: start; }
-  #viewMovimenti > #mvTipi, #viewMovimenti > h2 { grid-column: 1 / -1; }
+  #viewMovimenti { display: grid; grid-template-columns: minmax(0, 28rem) minmax(0, 1fr); column-gap: 2.5rem; align-items: start; }
+  #viewMovimenti > h2 { grid-column: 1 / -1; } .mvside > #mvTipi { max-width: none; margin: 0 0 0.75rem; }   /* come in Inserisci: il tipo sta dentro la scheda dei comandi, larghezze uguali */
   #viewMovimenti > .mvside { grid-column: 1; position: sticky; top: 1rem; background: var(--surface); border: 1px solid var(--line); border-radius: 0.75rem; padding: 1rem 1.1rem; }
   #viewMovimenti > .mvmain { grid-column: 2; min-width: 0; }
   main.wide .mvside .mvsearch, main.wide .mvside #mvFilt, main.wide .mvside .mvtools, main.wide .mvmain #mvList, main.wide .mvmain #mvTop { max-width: none; }
@@ -609,7 +609,10 @@ tr.sub2 td { color: var(--muted); }
 .card .tablewrap { border: 0; border-radius: 0; }
 .bg0{background:var(--c0)} .bg1{background:var(--c1)} .bg2{background:var(--c2)} .bg3{background:var(--c3)} .bg4{background:var(--c4)} .bg5{background:var(--c5)} .bg6{background:var(--c6)} .bg7{background:var(--c7)}
 .bgI{background:var(--ink)} .bgOk{background:var(--ok)} .bgBad{background:var(--danger)}
-.lnI{stroke:var(--ink)} .mkI{fill:var(--ink)} .ln3{stroke:var(--c4)} .mk3{fill:var(--c4)}
+.lnI{stroke:var(--ink)} .mkI{fill:var(--ink)}
+/* tre colori fissi in tutta l’Analisi: entrate (verde, c2), uscite (prugna, c3), risparmio (ardesia, come nei Flussi); il patrimonio in grigio scuro neutro */
+:root { --risp: #7e86a8; --patr: color-mix(in srgb, var(--ink) 62%, var(--surface)); } @media (prefers-color-scheme: dark) { :root { --risp: #a3aacb; } }
+.fR{fill:var(--risp)} .bgR{background:var(--risp)} .lnR{stroke:var(--risp)} .mkR{fill:var(--risp)} .fPat{fill:var(--patr)} .bgPat{background:var(--patr)} .ln3{stroke:var(--c4)} .mk3{fill:var(--c4)}
 .lnB{stroke:var(--c4); stroke-dasharray:6 4} .lnC{stroke:var(--c4); stroke-width:2} .lnP{stroke:var(--accent); stroke-dasharray:2 5}
 .lnc{stroke:var(--c4)} .mkc{fill:var(--c4)}
 .lnIP{stroke:var(--ink); stroke-dasharray:5 4; opacity:0.75}
@@ -1084,7 +1087,7 @@ button.chip[aria-pressed=false] i { background: transparent !important; }
 }
 /* F28: Inserisci da computer su due colonne */
 @media (min-width: 64rem) {
-  #viewInserisci { max-width: none; display: grid; grid-template-columns: minmax(0, 30rem) minmax(0, 1fr); column-gap: 2.5rem; align-items: start; }
+  #viewInserisci { max-width: none; display: grid; grid-template-columns: minmax(0, 28rem) minmax(0, 1fr); column-gap: 2.5rem; align-items: start; }
   #viewInserisci > .panel { grid-column: 1; grid-row: 1 / span 3; }
   #viewInserisci > #listTitle { grid-column: 2; grid-row: 1; margin-top: 0; }
   #viewInserisci > #list { grid-column: 2; grid-row: 2; }
@@ -1093,7 +1096,7 @@ button.chip[aria-pressed=false] i { background: transparent !important; }
   #viewInserisci > #list { border-top-left-radius: 0; border-top-right-radius: 0; margin-top: 0; }
   #viewInserisci > .panel { position: sticky; top: 1rem; }
   /* tutto il mese: tipo, mese e anno su una riga; la griglia in una scheda come il resto */
-  #viewMensile > .panel:first-of-type { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.5rem 1.5rem; }
+  #viewMensile > .panel:first-of-type { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.5rem; }
   #viewMensile > .panel:first-of-type > .seg { flex: 0 1 28rem; margin: 0; }
   #viewMensile > .panel:first-of-type > .row { flex: 0 1 22rem; margin: 0; }
   #viewMensile > .panel:first-of-type > .hint { flex-basis: 100%; margin: 0.2rem 0 0; }
@@ -1580,8 +1583,8 @@ details[open].more > summary::before { transform: rotate(45deg); }
 
     <div id="viewMovimenti" hidden>
       <h2 class="sr-only">Movimenti</h2>
-      <div class="seg seg4 switch" id="mvTipi" role="group" aria-label="Tipo di movimento"></div>
       <div class="mvside">
+      <div class="seg seg4 switch" id="mvTipi" role="group" aria-label="Tipo di movimento"></div>
       <label class="mvsearch"><span class="sr-only">Cerca</span><input id="mvQ" type="search" placeholder="Cerca per nota, categoria o importo" autocomplete="off"></label>
       <details class="filt" id="mvFilt">
         <summary><span>Filtri</span><span class="fcount" id="mvFiltN"></span></summary>
@@ -2004,7 +2007,7 @@ async function delWithUndo(table, row, label, after) {
   } });
   return true;
 }
-/* ---------- coda senza rete: un’uscita registrata dove manca il segnale resta sul telefono e parte appena torna la connessione ---------- */
+/* ---------- coda senza rete: un’uscita registrata dove manca il segnale resta su questo dispositivo e parte appena torna la connessione ---------- */
 const OB_KEY = 'budget_casa_coda_v1';
 const isNet = e => { const m = String((e && (e.message || e.details)) || e || ''); return /fetch|network|load failed|timeout|offline/i.test(m) || (e && e.status === 0) || (typeof navigator !== 'undefined' && navigator.onLine === false); };
 function obList() { try { return JSON.parse(localStorage.getItem(OB_KEY) || '[]'); } catch (_) { return []; } }
@@ -2188,7 +2191,7 @@ $('form').addEventListener('submit', async e => {
     obSave([...obList(), { k: Date.now() + '-' + Math.random().toString(36).slice(2, 7), table: t0, row, label: catNome }]);
     ricorda(t0, { cat: catId, conto: row.conto_id }); resetImporto(); if (t0 !== 'trasferimenti') setCat(''); $('nota').value = ''; $('escludi').checked = false; moreSum();
     try { localStorage.removeItem(SB_KEY); } catch (_) {}
-    say($('msg'), ''); toast('Senza rete: ' + catNome + ' ' + euro.format(importo) + ' resta sul telefono e parte appena torna la connessione.', { ms: 7000, local: true });
+    say($('msg'), ''); toast('Senza rete: ' + catNome + ' ' + euro.format(importo) + ' resta su questo dispositivo e parte appena torna la connessione.', { ms: 7000, local: true });
     loadList(); return;
   }
   if (res.error) { say($('msg'), 'Non è stato salvato: ' + errText(res.error) + ' L’importo è rimasto qui: riprova.', 'err'); toast('Non salvato: ' + errText(res.error), { err: true, retry: () => $('form').requestSubmit() }); return; }
@@ -2304,6 +2307,7 @@ async function loadList() {
     const cn = r.categorie ? r.categorie.nome : catInfo(r.categoria_id).nome;
     li.append(el('span', cn, 'what'), el('span', euro.format(r.importo), 'sum'));
     const parts = [MESI_BREVI[r.mese - 1].toLowerCase() + ' ' + r.anno];
+    { const mc = catInfo(r.categoria_id).macro; if (mc) parts.push(mt(mc)); }   // la macro-categoria, come in «Già registrate» e in Movimenti: nomi uguali in macro diverse si distinguono
     parts.push(r.conti ? r.conti.nome : contoNome(r.conto_id));
     if (r.nota) parts.push(r.nota);
     if (r.da_escludere) parts.push('fuori dai totali');
@@ -3682,7 +3686,7 @@ function drawBudgetWatch(A, E) {
   ul.replaceChildren(...top.map(({ c, m, d }) => {
     const li = el('li'), b = el('button', null, 'wbtn'); b.type = 'button';
     b.style.setProperty('--mc', macroCol(m.nome));
-    b.append(el('span', c.nome, 'wn'), el('strong', '+' + num0.format(d), 'neg'), el('small', 'previsti ' + num0.format(c.forecast) + (c.tot > 0.004 ? ' su ' + num0.format(c.tot) + ' di budget' : ', senza budget') + ' · ' + mt(m.nome)));
+    b.append(el('span', c.nome, 'wn'), el('strong', '+' + num0.format(d), 'neg'), el('small', 'previsti ' + num0.format(c.forecast) + (c.tot > 0.004 ? ' su ' + num0.format(c.tot) + ' di budget' : ' su budget 0') + ' · ' + mt(m.nome)));
     b.addEventListener('click', () => {
       BU.expSum.add(m.id); drawBudgetSummary(A);
       const tr = [...$('buSum').querySelectorAll('tr.mcat')].find(r => r.firstElementChild && r.firstElementChild.firstChild && r.firstElementChild.firstChild.textContent === c.nome);
@@ -3724,7 +3728,7 @@ function drawBudgetSummary(A) {
     if (!nob && fB != null && b > 0.004 && Math.abs(fB - f) > 0.5) { const sm = el('small', n0(fB) + ' su ' + n0(b), 'fbsub'); sm.title = 'Categorie a budget: previste ' + n0(fB) + ' su ' + n0(b) + ' di budget'; dc.append(sm); dc.title = sm.title; }
     else if (!nob && b > 0.004) dc.append(el('small', 'budget ' + n0(b), 'fbsub spsub'));   // sul telefono la colonna Budget non c’è
     const fc = el('td', n0(f)), sc = el('td', n0(sp)); fc.append(el('small', 'speso ' + n0(sp), 'fbsub spsub'));   // sul telefono la colonna Speso non c’è: lo speso va sotto la previsione
-    tr.append(first, dc, fc, el('td', n0(b)), sc, mc); return tr;
+    tr.append(first, dc, fc, el('td', b > 0.004 ? n0(b) : '0'), sc, mc); return tr;   // budget 0, non «–»: conta come budget 0
   };
   const cB = A.macros.flatMap(m => m.cats).filter(c => c.tot > 0.004), spB = sum(cB.map(c => c.spent));
   body.append(row('Tutte le uscite', '', A.tot, A.spent, A.forecast, 'tot', false));
@@ -3952,7 +3956,7 @@ function overCells(bud, sp, spT) {
     out.push(td);
   }
   const bt = sum(bud), st = sum(sp);
-  const tb = cell(bt); tb.classList.add('bcol');
+  const tb = cell(bt); tb.classList.add('bcol'); if (!(bt > 0.004)) { tb.textContent = '0'; tb.classList.remove('zero'); }
   const ts = cell(st); if (bt > 0.004) ts.append(el('small', 'su ' + num0.format(bt), 'ofb'));   // sul telefono il budget dell’anno sta sotto lo speso (la colonna Budget non ci sta)
   if (!nob && sum(t) > bt + 0.004) { const r = bt > 0.004 ? (sum(t) - bt) / bt : 1; ts.classList.add('ov-cum', r <= 0.05 ? 'ov-g1' : 'ov-g3'); }
   ts.title = nob ? 'Speso ' + eur0.format(st) + ': categoria senza budget' : 'Speso ' + eur0.format(st) + ' su budget annuale ' + eur0.format(bt);
@@ -4927,9 +4931,9 @@ function scrRisparmio(body, C) {
   const end = Math.min(endK, Y * 12 + 11), k24 = range(end - 23, end + 1);
   const per24 = end < endK ? (Y - 1) + ' e ' + Y : 'ultimi 24 mesi';   // anno passato: i due anni interi
   const c1 = anCard(dash, 'Entrate, uscite e risparmio, ' + per24, { span: true, readout: true, idTitle: 'Entrate, uscite e risparmio, ultimi 24 mesi' });
-  c1.hdr.append(anLegend([{ name: 'Entrate', sw: 'bg2' }, { name: 'Uscite', sw: 'bg3' }, { name: 'Risparmio del mese', sw: 'bgI', line: true }]));
+  c1.hdr.append(anLegend([{ name: 'Entrate', sw: 'bg2' }, { name: 'Uscite', sw: 'bg3' }, { name: 'Risparmio del mese', sw: 'bgR', line: true }]));
   barsChart(c1.body, { ghost: i => C.virt.has(k24[i]), labels: yrLabels(k24), series: [{ cls: 'f2', vals: k24.map(k => gv(enM, k)) }, { cls: 'f3', vals: k24.map(k => gv(spC, k)) }],
-    lines: [{ cls: 'lnI', mk: 'mkI', vals: k24.map(k => C.present.has(k) ? gv(enM, k) - gv(spM, k) : null) }], out: c1.out, labelW: 30,
+    lines: [{ cls: 'lnR', mk: 'mkR', vals: k24.map(k => C.present.has(k) ? gv(enM, k) - gv(spM, k) : null) }], out: c1.out, labelW: 30,
     tip: i => { const k = k24[i]; return MESI[k % 12] + ' ' + Math.floor(k / 12) + ': entrate ' + eur0.format(gv(enM, k)) + ', uscite ' + eur0.format(gv(spC, k)) + ', risparmio ' + sgn0.format(gv(enM, k) - gv(spM, k)) + (cap(k) ? ' (di cui quota capitale ' + eur0.format(cap(k)) + ')' : ''); } });
 
   const yrs = [Y, Y - 1, Y - 2].filter(y => y >= C.minY);
@@ -4954,9 +4958,9 @@ function scrRisparmio(body, C) {
   const capOn = C.capM.size > 0, dP = k => { const a = patTot(k, gSel), b = patTot(k - 1, gSel); return a == null || b == null ? null : a - b + gv(C.capM, k); };
   const c4 = anCard(dash, 'Risparmio e variazione del patrimonio, ' + per24, { idTitle: 'Risparmio e variazione del patrimonio, ultimi 24 mesi', span: true, readout: true,
     note: 'Patrimonio = i gradi di liquidità scelti nella scheda Patrimonio. Se il patrimonio cresce più del risparmio, la differenza viene da rendimenti, interessi e rivalutazioni (o da movimenti non registrati); se cresce meno, da perdite o da spese non registrate.' });
-  c4.hdr.append(anLegend([{ name: 'Risparmio (entrate − uscite)', sw: 'bg7' }, { name: capOn ? 'Variazione del patrimonio + debito rimborsato' : 'Variazione del patrimonio', sw: 'bg0' }, { name: 'Differenza (rendimenti o non registrati)', sw: 'bg4', line: true }]));
+  c4.hdr.append(anLegend([{ name: 'Risparmio (entrate − uscite)', sw: 'bgR' }, { name: capOn ? 'Variazione del patrimonio + debito rimborsato' : 'Variazione del patrimonio', sw: 'bgPat' }, { name: 'Differenza (rendimenti o non registrati)', sw: 'bg4', line: true }]));
   barsChart(c4.body, { ghost: i => C.virt.has(k24[i]), labels: yrLabels(k24), labelW: 30, out: c4.out,
-    series: [{ cls: 'f7', vals: k24.map(k => C.present.has(k) ? gv(enM, k) - gv(spM, k) : 0) }, { cls: 'f0', vals: k24.map(k => dP(k) || 0) }],
+    series: [{ cls: 'fR', vals: k24.map(k => C.present.has(k) ? gv(enM, k) - gv(spM, k) : 0) }, { cls: 'fPat', vals: k24.map(k => dP(k) || 0) }],
     lines: [{ cls: 'lnc', mk: 'mkc', vals: k24.map(k => dP(k) == null || !C.present.has(k) ? null : dP(k) - (gv(enM, k) - gv(spM, k))) }],
     tip: i => { const k = k24[i], r = gv(enM, k) - gv(spM, k), d = dP(k); return MESI[k % 12] + ' ' + Math.floor(k / 12) + ': risparmio ' + sgn0.format(r) + ', patrimonio ' + (d == null ? 'n.d.' : sgn0.format(d) + ', differenza ' + sgn0.format(d - r)); } });
 
@@ -5201,7 +5205,7 @@ function scrFlussi(body, C) {
   /* dati di un anno: entrate per categoria (le più grandi, il resto in “Altre entrate”), uscite per macro (e categorie) */
   function yearData(y) {
     const E = yOf(en, y), U = yOf(sp, y);
-    const eBy = new Map(); E.forEach(r => eBy.set(r.catNome, (eBy.get(r.catNome) || 0) + r.imp));
+    const eBy = new Map(); E.forEach(r => { eBy.set(r.catNome, (eBy.get(r.catNome) || 0) + r.imp); if (!AN.eCatId) AN.eCatId = new Map(); AN.eCatId.set(r.catNome, r.cat); });
     let eList = [...eBy.entries()].filter(([, v]) => v > 0.5).sort((a, b) => b[1] - a[1]);
     if (eList.length > 7) { const rest = sum(eList.slice(6).map(x => x[1])); eList = [...eList.slice(0, 6), ['Altre ' + (eList.length - 6) + ' categorie', rest]]; }
     const uBy = new Map(); U.forEach(r => { const o = uBy.get(r.macro) || { id: r.macro, nome: r.macroNome, v: 0, cats: new Map() }; o.v += r.imp; o.cats.set(r.catNome, (o.cats.get(r.catNome) || 0) + r.imp); uBy.set(r.macro, o); });
@@ -5270,9 +5274,9 @@ function scrFlussi(body, C) {
   requestAnimationFrame(() => { const w = c3.body.querySelector('.tablewrap'); if (w && w.scrollWidth > w.clientWidth + 4) w.scrollLeft = w.scrollWidth; });   // si apre sull’anno in corso, come i saldi per conto
 }
 /* Sankey a tre (o quattro) colonne: entrate → anno → macro-categorie (→ categorie) */
-const RISP_COL = '#7e86a8';   // risparmio: un colore che nessuna macro-categoria usa
+const RISP_COL = 'var(--risp)';   // risparmio: un colore che nessuna macro-categoria usa
 function anSankey(host, D, withCats, out, Y, o = {}) {
-  const left = D.eList.map(([n, v], i) => ({ name: n, v, col: 'var(--c' + (i % 8) + ')' }));
+  const left = D.eList.map(([n, v]) => ({ name: n, v, col: AN.eCatId && AN.eCatId.has(n) ? catCol(AN.eCatId.get(n)) : GRIGIO }));   // stessa sfumatura della categoria in Entrate; «Altre» grigio
   if (D.ris < 0) left.push({ name: 'Dai risparmi', v: -D.ris, col: RISP_COL });
   const right = D.uList.map(u => ({ name: u.nome, v: u.v, col: macroCol(u.nome), cats: u.cats }));
   if (D.ris > 0) right.push({ name: 'Risparmio', v: D.ris, col: RISP_COL });
@@ -5500,14 +5504,14 @@ function scrCheckup(body, C) {
   const dash = el('div', null, 'dash'); body.append(dash);
   const ys = C.dataYears.filter(y => y <= C.Y).reverse(), all = ys.map(y => yr(y, C.lastOf(y)));
   const c1 = anCard(dash, 'Regola 50/30/20 per anno', { span: true, readout: true, sub: 'Quota delle entrate andata in necessità, desideri e risparmio. Linee tratteggiate a 50% e 80%: le necessità dovrebbero stare sotto la prima, necessità + desideri sotto la seconda.' });
-  c1.hdr.append(anLegend([{ name: 'Necessità', sw: 'bgN0' }, { name: 'Desideri', sw: 'bgN1' }, { name: 'Escluse', sw: 'bgN7' }, { name: 'Risparmio', sw: 'bg2' }]));
+  c1.hdr.append(anLegend([{ name: 'Necessità', sw: 'bgN0' }, { name: 'Desideri', sw: 'bgN1' }, { name: 'Escluse', sw: 'bgN7' }, { name: 'Risparmio', sw: 'bgR' }]));
   const P = (x, k) => x.E > 0 ? x[k] / x.E : 0;
   barsChart(c1.body, { labels: all.map(x => ({ t: x.y + (x.l < 12 ? '*' : ''), force: true })), stacked: true, labelW: 10, fmt: v => pct0.format(v), refs: [0.5, 0.8], refFmt: v => pct0.format(v), out: c1.out,
-    series: [{ cls: 'fN0', vals: all.map(x => P(x, 'need')) }, { cls: 'fN1', vals: all.map(x => P(x, 'want')) }, { cls: 'fN7', vals: all.map(x => P(x, 'other')) }, { cls: 'f2', negCls: 'fBad', vals: all.map(x => P(x, 'save')) }],
+    series: [{ cls: 'fN0', vals: all.map(x => P(x, 'need')) }, { cls: 'fN1', vals: all.map(x => P(x, 'want')) }, { cls: 'fN7', vals: all.map(x => P(x, 'other')) }, { cls: 'fR', negCls: 'fBad', vals: all.map(x => P(x, 'save')) }],
     tip: i => { const x = all[i]; return x.y + ': necessità ' + pct0.format(P(x, 'need')) + ', desideri ' + pct0.format(P(x, 'want')) + ', risparmio ' + pct0.format(P(x, 'save')) + ' (entrate ' + eur0.format(x.E) + ')'; } });
   const byCat = [...sumBy(a.sp, r => r.cat).entries()].map(([id, v]) => ({ id, v, ...catInfo(id) }));
   const topOf = nat => byCat.filter(x => natOf(x.id) === nat).sort((p, q) => q.v - p.v).slice(0, 10)
-    .map(x => ({ name: x.nome, col: macroCol(x.macro), v: x.v / E * 100, txt: (x.v / E * 100).toLocaleString('it-IT', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' €',   /* stessi decimali per tutte le barre */ tip: x.nome + ' (' + x.macro.toLowerCase() + '): ' + eur0.format(x.v) + ', ' + (x.v / E * 100).toLocaleString('it-IT', { maximumFractionDigits: 1 }) + ' € ogni 100 € di entrate' }));
+    .map(x => ({ name: x.nome, col: catCol(x.id), v: x.v / E * 100, txt: (x.v / E * 100).toLocaleString('it-IT', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' €',   /* stessi decimali per tutte le barre */ tip: x.nome + ' (' + x.macro.toLowerCase() + '): ' + eur0.format(x.v) + ', ' + (x.v / E * 100).toLocaleString('it-IT', { maximumFractionDigits: 1 }) + ' € ogni 100 € di entrate' }));
   const c2 = anCard(dash, 'Necessità più pesanti, ' + Y, { readout: true, sub: 'Euro spesi ogni 100 € di entrate.' });
   hbars(c2.body, topOf('necessita'), { out: c2.out, R: 60 });
   const c3 = anCard(dash, 'Desideri più pesanti, ' + Y, { readout: true, sub: 'Euro spesi ogni 100 € di entrate.' });
@@ -5685,9 +5689,9 @@ function scrCassa(body, C) {
   const tipM = m => MESI[m] + ': entrate ' + (m < last ? 'registrate ' : 'attese ') + eur0.format(exp[m]) + ', budget ' + eur0.format(bud[m]) + ' (' + sgn0.format(exp[m] - bud[m]) + ')' + (cum[m] != null ? ', liquidità a fine mese ' + eur0.format(cum[m]) + (real[m] != null ? ' (saldo reale)' : ' (prevista)') : '')
     + (vm[m].length ? ' — ' + vm[m].sort((p, q) => q.v - p.v).slice(0, 3).map(x => x.name + ' ' + eur0.format(x.v)).join(', ') : '');
   const c1 = anCard(dash, 'Entrate attese e uscite delle categorie a budget, ' + Y, { span: true, readout: true, sub: 'Le barre mostrano solo le categorie a budget; la liquidità prevista toglie anche le spese senza budget, al ritmo dei mesi chiusi. Barre: entrate e uscite a budget del mese (sfondo rosso = budget oltre le entrate). Linea continua: saldo reale dei conti liquidi (grado 3) a fine mese, come nel Patrimonio. Linea tratteggiata: previsione dall’ultimo saldo, con entrate attese, uscite a budget e accantonamenti, contando solo ciò che passa dai conti liquidi.' });
-  c1.hdr.append(anLegend([{ name: 'Entrate (registrate o attese)', sw: 'bg2' }, { name: 'Uscite a budget', sw: 'bg4' }, { name: 'Liquidità reale', sw: 'bgI', line: true }, { name: 'Liquidità prevista', dash: 'var(--ink)' }]));
+  c1.hdr.append(anLegend([{ name: 'Entrate (registrate o attese)', sw: 'bg2' }, { name: 'Uscite a budget', sw: 'bg3' }, { name: 'Liquidità reale', sw: 'bgI', line: true }, { name: 'Liquidità prevista', dash: 'var(--ink)' }]));
   const bars = barsChart(c1.body, { H: 250, labels: MESI_BREVI.map(t => ({ t, force: true })), labelW: 18, out: c1.out, tip: tipM,
-    series: [{ cls: 'f2', vals: exp }, { cls: 'f4', vals: bud }], lines: [{ cls: 'lnI', mk: 'mkI', vals: real }, { cls: 'lnIP', mk: 'mkI', vals: proj }] });
+    series: [{ cls: 'f2', vals: exp }, { cls: 'f3', vals: bud }], lines: [{ cls: 'lnI', mk: 'mkI', vals: real }, { cls: 'lnIP', mk: 'mkI', vals: proj }] });
   // segno i mesi in cui il budget supera le entrate
   const W = +bars.getAttribute('width'), bw = (W - 48) / 12;
   deficit.forEach(m => bars.insertBefore(sv('rect', { x: 40 + m * bw, y: 0, width: bw, height: +bars.getAttribute('height') - 20, class: 'fBad', opacity: 0.12 }), bars.firstChild));
@@ -6155,7 +6159,7 @@ function mvItem(r) {
   const li = el('li', null, 'mvrow'), t = MV.tipo, sub = [];   // il mese è nell’intestazione del gruppo
   let title;
   if (isMov()) {
-    const ci = catInfo(r.categoria_id); title = ci.nome; sub.push(contoNome(r.conto_id));
+    const ci = catInfo(r.categoria_id); title = ci.nome; if (ci.macro) sub.push(mt(ci.macro)); sub.push(contoNome(r.conto_id));
     if (t === 'spese') paint(li, macroCol(ci.macro));
     if (r.da_escludere) sub.push('fuori dai totali');
   } else if (t === 'trasferimenti') title = contoNome(r.conto_da_id) + ' → ' + contoNome(r.conto_a_id);
