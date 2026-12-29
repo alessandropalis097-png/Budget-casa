@@ -80,7 +80,7 @@ button, input, select { font: inherit; color: inherit; }
 button { cursor: pointer; }
 :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 .budnote { border-left: 3px dashed var(--c4); padding: 0.4rem 0.75rem; margin: 0 0 0.75rem; }
-@media (max-width: 40rem) { .tablewrap:has(> #buOver) { -webkit-mask-image: none !important; mask-image: none !important; } #buOver th:last-child, #buOver td:last-child { position: sticky; right: 0; z-index: 1; background: var(--surface); box-shadow: -8px 0 8px -8px color-mix(in srgb, var(--ink) 30%, transparent); } }   /* il totale dell’anno resta sempre in vista */
+@media (max-width: 40rem) { .tablewrap:has(> #buOver), .tablewrap:has(> #buEOver) { -webkit-mask-image: none !important; mask-image: none !important; } #buOver th:last-child, #buEOver th:last-child, #buOver td:last-child , #buEOver td:last-child { position: sticky; right: 0; z-index: 1; background: var(--surface); box-shadow: -8px 0 8px -8px color-mix(in srgb, var(--ink) 30%, transparent); } }   /* il totale dell’anno resta sempre in vista */
 .tfold { padding: 0.35rem 0; min-height: 2.75rem; font-weight: 600; text-decoration: none; }
 .anjump { display: flex; gap: 0.4rem; overflow-x: auto; scrollbar-width: none; padding: 0.1rem 0 0.75rem; align-items: center; -webkit-mask-image: linear-gradient(90deg, #000 88%, transparent); mask-image: linear-gradient(90deg, #000 88%, transparent); }
 .anjump::-webkit-scrollbar { display: none; }
@@ -549,6 +549,7 @@ tbody tr td.ov-cum.zero { color: color-mix(in srgb, var(--danger) 45%, var(--sur
 @media (max-width: 40rem) { #buSum th:nth-child(4), #buSum td:nth-child(4), #buSum th:nth-child(5), #buSum td:nth-child(5), #buSum th:nth-child(6), #buSum td:nth-child(6) { display: none; } #buSum .spsub, #buSum .modsub { display: block !important; } #buSum .modsub { text-align: left; } }
 td.nob { color: var(--muted); font-size: 0.8125rem; white-space: normal; line-height: 1.2; }
 #buSum td.nob { max-width: 4.5rem; font-weight: 400; }
+@media (max-width: 40rem) { #buESum th:nth-child(4), #buESum td:nth-child(4), #buESum th:nth-child(5), #buESum td:nth-child(5) { display: none; } #buESum th, #buESum td { padding-left: 0.35rem; padding-right: 0.35rem; } #buESum th:nth-child(2) { white-space: normal; } }   /* sul telefono: senza la colonna Budget, come la previsione delle uscite */
 #buSum td .fbsub { white-space: nowrap; margin-left: auto; }
 @media (max-width: 40rem) { #buSum th, #buSum td { padding-left: 0.35rem; padding-right: 0.35rem; } #buSum td .fbsub { font-size: 0.6875rem; } }   /* sul telefono la tabella sta tutta nello schermo */
 tbody tr td.nob.zero { font-style: normal; }
@@ -1160,13 +1161,14 @@ details[open].anopts > summary::before, details[open].altri > summary::before, d
 }
 /* sforamento cumulato: oltre al fondo, una riga sotto (non solo colore) */
 td.ov-cum { background: color-mix(in srgb, var(--danger) 8%, var(--surface)); box-shadow: none; }
+td.un-mon::after { content: "▼"; font-size: 0.55em; color: var(--danger); margin-left: 0.2em; vertical-align: 0.15em; }
 td.ov-mon { box-shadow: none !important; } td.ov-mon::after { content: "▲"; font-size: 0.55em; color: var(--danger); margin-left: 0.2em; vertical-align: 0.35em; }   /* oltre il budget del mese: un triangolino, non solo un colore */
 td.ov-cum.ov-g1 { background: color-mix(in srgb, #d9a520 22%, var(--surface)) !important; } td.ov-cum.ov-g2 { background: color-mix(in srgb, var(--danger) 16%, var(--surface)) !important; } td.ov-cum.ov-g3 { background: color-mix(in srgb, var(--danger) 28%, var(--surface)) !important; }
 @media (prefers-color-scheme: dark) { td.ov-cum.ov-g1 { background: color-mix(in srgb, #e3b341 26%, var(--surface)) !important; } td.ov-cum.ov-g2 { background: color-mix(in srgb, var(--danger) 26%, var(--surface)) !important; } td.ov-cum.ov-g3 { background: color-mix(in srgb, var(--danger) 42%, var(--surface)) !important; } }
 td.nob { font-style: italic; color: var(--muted); }
-#buOver td.openm:not(.nob) { font-style: normal; } #buOver th.openh small { display: block; font-size: 0.625rem; font-weight: 500; color: var(--muted); text-transform: none; letter-spacing: 0; }   /* il mese in corso si dice nell’intestazione: il corsivo resta solo alle righe senza budget */
-#buOver .ofb { display: none; }
-@media (max-width: 40rem) { #buOver th.bcol, #buOver td.bcol { display: none; } #buOver .ofb { display: block; font-size: 0.6875rem; font-weight: 400; color: var(--muted); font-style: normal; } }   /* oltre il budget del mese: filo rosso sotto; solo cumulato: fondo tenue */
+#buOver td.openm:not(.nob) , #buEOver td.openm:not(.nob) { font-style: normal; } #buOver th.openh small , #buEOver th.openh small { display: block; font-size: 0.625rem; font-weight: 500; color: var(--muted); text-transform: none; letter-spacing: 0; }   /* il mese in corso si dice nell’intestazione: il corsivo resta solo alle righe senza budget */
+#buOver .ofb , #buEOver .ofb { display: none; }
+@media (max-width: 40rem) { #buOver th.bcol, #buEOver th.bcol, #buOver td.bcol , #buEOver td.bcol { display: none; } #buOver .ofb , #buEOver .ofb { display: block; font-size: 0.6875rem; font-weight: 400; color: var(--muted); font-style: normal; } }   /* oltre il budget del mese: filo rosso sotto; solo cumulato: fondo tenue */
 @media (prefers-color-scheme: dark) { td.ov-cum { background: color-mix(in srgb, var(--danger) 24%, var(--surface)); } }
 td.ov-cum.ov-first, td.ov-cum.ov-mon:last-child { background: color-mix(in srgb, var(--danger) 18%, var(--surface)); box-shadow: inset 0 -2px 0 color-mix(in srgb, var(--danger) 70%, transparent); }   /* la calma vince sull’allarme: un solo segno forte */
 .kpis strong { font-size: clamp(1.1rem, 5vw, 1.5rem); }
@@ -1564,6 +1566,16 @@ details[open].more > summary::before { transform: rotate(45deg); }
       <div class="tblhead"><h3>Uscite e budget per mese</h3><span class="vlinks"><button type="button" id="ovAll">Apri tutte</button><button type="button" id="ovNone">Chiudi tutte</button></span></div>
       <p class="ovlegend"><span><i class="c g1"></i> da inizio anno oltre il budget fino al 5%</span><span><i class="c g3"></i> oltre il 5%</span><span><b class="tri">▲</b> oltre il budget del mese</span><span class="hint">Tocca una cella per i dettagli del mese.</span></p>
       <div class="tablewrap"><table id="buOver"></table></div>
+      </section>
+      <section class="card span2 eonly" data-cid="entrate per categoria" hidden>
+      <h3>Entrate per categoria</h3>
+      <p class="hint" id="buEInfo"></p>
+      <div class="tablewrap"><table id="buESum"></table></div>
+      </section>
+      <section class="card span2 eonly" data-cid="entrate e budget per mese" hidden>
+      <div class="tblhead"><h3>Entrate e budget per mese</h3></div>
+      <p class="ovlegend"><span><i class="c g1"></i> da inizio anno sotto le attese fino al 5%</span><span><i class="c g3"></i> oltre il 5%</span><span><b class="tri">▼</b> sotto le attese del mese</span><span class="hint">Tocca una cella per i dettagli del mese.</span></p>
+      <div class="tablewrap"><table id="buEOver"></table></div>
       </section>
       </div>
       </div>
@@ -3602,7 +3614,7 @@ function refreshBudget() {
   $('buInfo2').textContent = last > 0 && last < 12 ? 'Previsione = speso dei mesi chiusi + stima dei mesi restanti (o quanto è già registrato, se è di più), con minimo il budget annuale. «Oltre / sotto» confronta tutta la spesa con il budget: le categorie senza budget contano come budget 0, quindi quello che spendono è sforamento.' : '';
   $('buHow').querySelector('.more').hidden = !$('buInfo2').textContent;
   const E = BU.side === 'entrata', inc = sum(BU.catsE.map(c => sum(catMonths(c.id)))), incReg = sum([...BU.smE.values()].map(sum));
-  document.querySelectorAll('#buDash > .uonly').forEach(x => { x.hidden = E; });
+  document.querySelectorAll('#buDash > .uonly').forEach(x => { x.hidden = E; }); document.querySelectorAll('#buDash > .eonly').forEach(x => { x.hidden = !E; });
   $('buTblTitle').textContent = E ? 'Entrate a budget per mese' : 'Budget per mese';
   $('buVociTitle').textContent = E ? 'Voci del budget delle entrate' : 'Voci del budget';
   $('bkL1').textContent = E ? 'Entrate a budget' : 'Budget dell’anno';
@@ -3658,7 +3670,7 @@ function refreshBudget() {
     document.querySelectorAll('[data-macro-budget="' + m.id + '"]').forEach(e => { e.textContent = eur0.format(sum(cs.map(c => sum(catMonths(c.id))))); });
     document.querySelectorAll('[data-macro-spent="' + m.id + '"]').forEach(e => { e.textContent = 'registrate ' + eur0.format(sum(cs.map(c => sum(BU.smE.get(c.id) || [])))); });
   });
-  drawBudgetSummary(A); drawBudgetWatch(A, E); drawBudgetOver(A); drawBudgetMonths(A);
+  drawBudgetSummary(A); drawBudgetWatch(A, E); drawBudgetOver(A); drawBudgetMonths(A); if (E) drawBudgetIncome();
   if (!BU.sorted) { BU.sorted = true; sortableCards($('buCtl'), 'bud'); } else restoreHidden();   // anche in Budget i riquadri si spostano e si tolgono
   requestAnimationFrame(() => ['buOver', 'buTbl'].forEach(id => scrollToMonth($(id))));
   // "+ Aggiungi voce" solo se la categoria ha già almeno una voce compilata
@@ -3711,6 +3723,44 @@ function drawIncomeWatch() {
     li.append(b); return li;
   }));
   if (!top.length) box.hidden = true;
+}
+/* entrate: le stesse due tabelle delle uscite. Per categoria: rispetto alle attese nei mesi chiusi, attese a fine anno, budget, registrate.
+   Per mese: registrato, con fondo giallo/rosso se da inizio anno si è sotto le attese (fino al 5% / oltre) e ▼ nel mese sotto il suo budget */
+function drawBudgetIncome() {
+  const L = BU.last, per = L > 0 && L < 12 ? 'gen–' + MESI_BREVI[L - 1].toLowerCase() : 'nell’anno';
+  const rows = BU.catsE.map(c => { const bm = catMonths(c.id), rm = BU.smE.get(c.id) || Array(12).fill(0), pm = (BU.smEp && BU.smEp.get(c.id)) || Array(12).fill(0), hasB = sum(bm) > 0.5;
+    const att = sum(rm.slice(0, L)) + sum(bm.slice(L).map((b, i) => Math.max(hasB ? b : pm[L + i] || 0, rm[L + i] || 0)));
+    return { c, bm, rm, hasB, bud: sum(bm), reg: sum(rm), att, d: sum(rm.slice(0, L)) - (hasB ? sum(bm.slice(0, L)) : sum(pm.slice(0, L))), m: BU.macrosE.find(x => x.id === c.macro_id) || {} }; })
+    .filter(x => x.bud > 0.5 || x.reg > 0.5);
+  $('buEInfo').textContent = 'Mesi chiusi: ' + per + '. Attese a fine anno = registrate nei mesi chiusi + budget dei mesi che mancano (senza budget: come l’anno prima).';
+  const t = $('buESum'); t.replaceChildren();
+  const head = el('tr'); head.append(el('th', 'Categoria'), el('th', 'Rispetto alle attese'), el('th', 'Attese a fine anno'), el('th', 'Budget'), el('th', 'Registrate')); const th = el('thead'); th.append(head); t.append(th);
+  const body = el('tbody'), n0 = v => v > 0.004 ? num0.format(v) : '–', sg = v => Math.abs(v) < 0.5 ? '–' : (v > 0 ? '+' : '−') + num0.format(Math.abs(v));
+  const row = (label, x, cls) => { const tr = el('tr', null, cls), d = el('td', sg(x.d)); if (x.d < -0.5) d.className = 'neg'; else if (x.d > 0.5) d.className = 'pos';
+    tr.append(el('td', label), d, el('td', n0(x.att)), el('td', x.bud > 0.004 ? n0(x.bud) : '0'), el('td', n0(x.reg))); return tr; };
+  const tot = { d: sum(rows.map(x => x.d)), att: sum(rows.map(x => x.att)), bud: sum(rows.map(x => x.bud)), reg: sum(rows.map(x => x.reg)) };
+  body.append(row('Tutte le entrate', tot, 'tot'));
+  rows.forEach(x => body.append(paint(row(x.c.nome, x, 'cat mcat'), macroCol(x.m.nome || ''))));
+  t.append(body);
+  /* per mese */
+  const o = $('buEOver'); o.replaceChildren();
+  const h2 = el('tr'); h2.append(el('th', 'Categoria'), ...MESI_BREVI.map((m, i) => { const th = el('th', m); if (i === L) { th.className = 'openh'; th.append(el('small', 'in corso')); } return th; }), (() => { const b = el('th', 'Budget'); b.className = 'bcol'; return b; })(), el('th', 'Registrate')); const th2 = el('thead'); th2.append(h2); o.append(th2);
+  const b2 = el('tbody');
+  const cells = (bm, rm) => { const out = []; let cB = 0, cR = 0;
+    for (let m = 0; m < 12; m++) { cB += bm[m]; cR += rm[m]; const td = cell(rm[m]);
+      if (m >= L && rm[m] > 0.004) td.classList.add('openm');
+      if (m < L && cB > 0.5 && cR < cB - 0.5) { const r = (cB - cR) / cB; td.classList.add('ov-cum', r <= 0.05 ? 'ov-g1' : 'ov-g3'); }
+      if (m < L && bm[m] > 0.5 && rm[m] < bm[m] - 0.5) td.classList.add('un-mon');
+      TT.bind(td, { t: MESI[m] + (m >= L ? ' (mese aperto)' : ''), rows: [{ n: 'Attese nel mese', v: eur0.format(bm[m]), c: false }, { n: 'Registrate nel mese', v: eur0.format(rm[m]), c: false, cur: true }, { n: 'Registrate da inizio anno', v: eur0.format(cR), c: false, tot: true }, { n: 'Attese da inizio anno', v: eur0.format(cB), c: false }], foot: m < L && cR < cB - 0.5 ? 'Sotto le attese di ' + eur0.format(cB - cR) : '' });
+      out.push(td); }
+    const tb = cell(sum(bm)); tb.classList.add('bcol'); if (!(sum(bm) > 0.004)) { tb.textContent = '0'; tb.classList.remove('zero'); }
+    const ts = cell(sum(rm)); if (sum(bm) > 0.004) ts.append(el('small', 'su ' + num0.format(sum(bm)), 'ofb'));
+    out.push(tb, ts); return out; };
+  const z = Array(12).fill(0), tB = z.slice(), tR = z.slice(); rows.forEach(x => x.bm.forEach((v, i) => { tB[i] += v; tR[i] += x.rm[i]; }));
+  { const tr = el('tr', null, 'tot'); tr.append(el('td', 'Tutte le entrate'), ...cells(tB, tR)); b2.append(tr); }
+  rows.forEach(x => { const tr = el('tr', null, 'cat mcat'); tr.append(el('td', x.c.nome), ...cells(x.bm, x.rm)); b2.append(paint(tr, macroCol(x.m.nome || ''))); });
+  o.append(b2);
+  requestAnimationFrame(() => scrollToMonth(o));
 }
 function drawBudgetSummary(A) {
   const t = $('buSum'); t.replaceChildren();
@@ -5007,12 +5057,14 @@ function scrEntrate(body, C) {
   /* i 24 mesi delle entrate stanno nella parte «Entrate mese per mese» qui sotto (stessi colori delle macro, categorie sceglibili): niente doppione */
 
   const c3 = anCard(dash, 'Da chi arrivano le entrate, ' + Y, { span: true, sub: 'In base al nome della categoria (… Ale, … Clo).' });
-  const pp = ['Ale', 'Clo', 'Comune'].map((p, i) => ({ name: p, v: sum(enY.filter(r => person(r) === p).map(r => r.imp)), cls: ['bg0', 'bg1', 'bg7'][i] })).filter(x => x.v > 0);
+  /* le persone con il colore del loro stipendio (la stessa sfumatura di «Stipendio Ale» / «Stipendio Clo» negli altri grafici); Comune grigio (scelta dell’utente, 29/12) */
+  const stipOf = p => { const c = meta.cats.find(x => new RegExp('^stipendio\\s+' + p + '$', 'i').test(x.nome)) || meta.cats.find(x => new RegExp('\\s' + p + '$', 'i').test(x.nome) && en.some(r => r.cat === x.id)); return c ? catCol(c.id) : null; };
+  const pp = ['Ale', 'Clo', 'Comune'].map((p, i) => { const col = p === 'Comune' ? GRIGIO : stipOf(p); return { name: p, v: sum(enY.filter(r => person(r) === p).map(r => r.imp)), ...(col ? { col } : { cls: ['bg0', 'bg1', 'bg7'][i] }) }; }).filter(x => x.v > 0);
   donut(c3.body, null, pp, eur0.format(E), String(Y));
 
   const c5 = anCard(dash, 'Entrate per categoria e anno', { span: true });
   const cats = [...new Set(en.map(r => r.cat))].map(id => ({ id, nome: (meta.cats.find(c => c.id === id) || {}).nome || '?', tot: sum(en.filter(r => r.cat === id).map(r => r.imp)) })).sort((a, b) => b.tot - a.tot);
-  heatTable(c5.body, ys.map(String), cats.map(c => ({ label: c.nome, vals: ys.map(y => sum(en.filter(r => r.cat === c.id && r.anno === y).map(r => r.imp))) })), { first: 'Categoria', total: true });
+  heatTable(c5.body, ys.map(String), cats.map(c => { const ci = catInfo(c.id); return { label: c.nome, col: macroCol(ci.macro || ''), cls: 'cat mcat', vals: ys.map(y => sum(en.filter(r => r.cat === c.id && r.anno === y).map(r => r.imp))) }; }), { first: 'Categoria', total: true });   // striscia della macro come nelle altre tabelle di categorie
 }
 
 /* 3. Ritmo dell’anno: spesa cumulata contro anni precedenti e budget */
