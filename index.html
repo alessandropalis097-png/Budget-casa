@@ -3715,6 +3715,15 @@ function refreshBudget() {
     $('bkDeltaP').textContent = 'entrate attese meno tutte le uscite previste (' + eur0.format(A.forecast) + ')';
     { const p = $('bkBudP'), t0 = p.textContent, ln = (t, c) => { const x = el('span', t, c); x.style.display = 'block'; return x; };   // come in Uscite: un solo numero in testa, il resto in righe accanto
       p.replaceChildren(ln(t0), ln('attese a fine anno ' + eur0.format(expE) + (inc > 0.5 ? ' (budget ' + eur0.format(inc) + ')' : '')), ln('margine a fine anno ' + sgn0.format(m) + ' (meno le uscite previste, ' + eur0.format(A.forecast) + ')', m < -0.5 ? 'neg' : m > 0.5 ? 'pos' : '')); }
+    if (inc > 0.5) {   // (29/12) come in Uscite e nel conto dell’anno: in testa le entrate attese a fine anno contro il budget; il controllo dei mesi chiusi è una riga sotto
+      const dE = expE - inc, ln = (t, c) => { const x = el('span', t, c); x.style.display = 'block'; return x; };
+      $('bkL1').textContent = dE > 0.5 ? 'Entrate oltre il budget, a fine anno' : dE < -0.5 ? 'Entrate sotto il budget, a fine anno' : 'Entrate in linea col budget';
+      $('bkBud').textContent = sgn0.format(dE); $('bkBud').className = dE < -0.5 ? 'neg' : dE > 0.5 ? 'pos' : '';
+      $('bkBudP').replaceChildren(ln('attese ' + eur0.format(expE) + ' su ' + eur0.format(inc) + ' di budget'),
+        ln('nei mesi chiusi (' + per + '): registrate ' + eur0.format(rYtd) + ' su ' + eur0.format(bYtd) + ' a budget (' + sgn0.format(rYtd - bYtd) + ')', rYtd - bYtd < -0.5 ? 'neg' : ''),
+        ln('margine a fine anno ' + sgn0.format(m) + ' (meno le uscite previste, ' + eur0.format(A.forecast) + ')', m < -0.5 ? 'neg' : m > 0.5 ? 'pos' : ''));
+      void useB; void base; void dY; void pYtd;
+    }
     $('bkPrev').parentElement.hidden = true; $('bkDelta').parentElement.hidden = true;
   } else {
     { const nb = A.macros.flatMap(m => m.cats).filter(c => c.tot <= 0.004 && (c.spent > 0.004 || c.forecast > 0.5)), w = $('buNob');   // obiettivo: un budget per ogni categoria; finché manca, un solo avviso
@@ -3809,12 +3818,12 @@ function drawBudgetIncome() {
   const L = BU.last, per = L > 0 && L < 12 ? 'gen–' + MESI_BREVI[L - 1].toLowerCase() : 'nell’anno';
   const rows = BU.catsE.map(c => { const bm = catMonths(c.id), rm = BU.smE.get(c.id) || Array(12).fill(0), pm = (BU.smEp && BU.smEp.get(c.id)) || Array(12).fill(0), hasB = sum(bm) > 0.5;
     const att = sum(rm.slice(0, L)) + sum(bm.slice(L).map((b, i) => Math.max(hasB ? b : pm[L + i] || 0, rm[L + i] || 0)));
-    return { c, bm, rm, hasB, bud: sum(bm), reg: sum(rm), att, d: sum(rm.slice(0, L)) - (hasB ? sum(bm.slice(0, L)) : sum(pm.slice(0, L))), m: BU.macrosE.find(x => x.id === c.macro_id) || {} }; })
+    return { c, bm, rm, hasB, bud: sum(bm), reg: sum(rm), att, d: att - sum(bm), m: BU.macrosE.find(x => x.id === c.macro_id) || {} }; })   // (29/12) rispetto al budget = attese a fine anno − budget: le colonne tornano riga per riga, e il totale è la riga del conto dell’anno
   ;
   const shown = rows;   // stesse righe della tabella per mese
-  $('buEInfo').textContent = 'Mesi chiusi: ' + per + '. Attese a fine anno = registrate nei mesi chiusi + budget dei mesi che mancano (senza budget: come l’anno prima).';
+  $('buEInfo').textContent = 'Rispetto al budget = attese a fine anno − budget. Attese a fine anno = registrate nei mesi chiusi (' + per + ') + per i mesi che mancano il budget, o quanto è già registrato se è di più (senza budget: come l’anno prima).';
   const t = $('buESum'); t.replaceChildren();
-  const head = el('tr'); head.append(el('th', 'Categoria'), el('th', 'Rispetto alle attese'), el('th', 'Attese a fine anno'), el('th', 'Budget'), el('th', 'Registrate')); const th = el('thead'); th.append(head); t.append(th);
+  const head = el('tr'); head.append(el('th', 'Categoria'), el('th', 'Rispetto al budget'), el('th', 'Attese a fine anno'), el('th', 'Budget'), el('th', 'Registrate finora')); const th = el('thead'); th.append(head); t.append(th);
   const body = el('tbody'), n0 = v => v > 0.004 ? num0.format(v) : '–', sg = v => Math.abs(v) < 0.5 ? '–' : (v > 0 ? '+' : '−') + num0.format(Math.abs(v));
   const row = (label, x, cls) => { const tr = el('tr', null, cls), d = el('td', sg(x.d)); if (x.d < -0.5) d.className = 'neg'; else if (x.d > 0.5) d.className = 'pos';
     tr.append(el('td', label), d, el('td', n0(x.att)), el('td', x.bud > 0.004 ? n0(x.bud) : '0'), el('td', n0(x.reg))); return tr; };
