@@ -1618,7 +1618,7 @@ details[open].more > summary::before { transform: rotate(45deg); }
       </section>
       <section class="card span2 uonly" data-cid="uscite e budget per mese">
       <div class="tblhead"><h3>Uscite e budget per mese</h3><div class="seg switch obsw" role="group" aria-label="Cosa mostrare"><button type="button" data-ob="0" aria-pressed="true">Confronto</button><button type="button" data-ob="1" aria-pressed="false">Solo budget</button></div><span class="vlinks"><button type="button" id="ovWrite" class="link wbud">Scrivi il budget</button><button type="button" id="ovAll">Apri tutte</button><button type="button" id="ovNone">Chiudi tutte</button></span></div>
-      <p class="ovlegend"><span><i class="c g1"></i> da inizio anno oltre il budget fino al 5%</span><span><i class="c g3"></i> oltre il 5%</span><span><b class="tri">▲</b> oltre il budget del mese</span><span class="hint">Tocca una cella per i dettagli; la matita scrive il budget.</span></p>
+      <p class="ovlegend"><span><i class="c g1"></i> da inizio anno oltre il budget fino al 5%</span><span><i class="c g3"></i> oltre il 5%</span><span><b class="tri">▲</b> oltre il budget del mese</span><span class="hint">Senza colori le righe che a fine anno restano nel budget. Tocca una cella per i dettagli; la matita scrive il budget.</span></p>
       <div class="tablewrap"><table id="buOver"></table></div>
       </section>
       <section class="card span2 eonly" data-cid="entrate per categoria" hidden>
@@ -1628,7 +1628,7 @@ details[open].more > summary::before { transform: rotate(45deg); }
       </section>
       <section class="card span2 eonly" data-cid="entrate e budget per mese" hidden>
       <div class="tblhead"><h3>Entrate e budget per mese</h3><div class="seg switch obsw" role="group" aria-label="Cosa mostrare"><button type="button" data-ob="0" aria-pressed="true">Confronto</button><button type="button" data-ob="1" aria-pressed="false">Solo budget</button></div><span class="vlinks"><button type="button" id="ovWriteE" class="link wbud">Scrivi il budget</button></span></div>
-      <p class="ovlegend"><span><i class="c g1"></i> da inizio anno sotto le attese fino al 5%</span><span><i class="c g3"></i> oltre il 5%</span><span><b class="tri">▼</b> sotto le attese del mese</span><span class="hint">Tocca una cella per i dettagli; la matita scrive il budget.</span></p>
+      <p class="ovlegend"><span><i class="c g1"></i> da inizio anno sotto le attese fino al 5%</span><span><i class="c g3"></i> oltre il 5%</span><span><b class="tri">▼</b> sotto le attese del mese</span><span class="hint">Senza colori le righe che a fine anno raggiungono le attese. Tocca una cella per i dettagli; la matita scrive il budget.</span></p>
       <div class="tablewrap"><table id="buEOver"></table></div>
       </section>
       </div>
@@ -2113,7 +2113,7 @@ async function flushOutbox() {
       l = obList().filter(y => y.k !== x.k); obSave(l); sent++;
     }
   } finally { obBusy = false; }
-  if (sent) { toast(sent === 1 ? 'Inviata la registrazione fatta senza rete.' : 'Inviate ' + sent + ' registrazioni fatte senza rete.'); loadList(); }
+  if (sent) { toast(sent === 1 ? 'Inviata la registrazione fatta senza rete.' : 'Inviate ' + sent + ' registrazioni fatte senza rete.'); loadList(); if (curView === 'mov' && typeof loadMovimenti === 'function') loadMovimenti(); }   // (v64) anche Movimenti si aggiorna
 }
 addEventListener('online', flushOutbox);
 addEventListener('online', () => setTimeout(() => { if (!meta || META_OFFLINE || document.querySelector('#app')?.hidden) return; const box = { pat: 'patMsg', bud: 'buMsg', mov: 'mvMsg', ana: 'anMsg' }[curView]; if (box && $(box) && $(box).classList.contains('err') && !(curView === 'bud' && BU.ready && buDirty())) setView(curView, true); }, 900));   // la scheda rimasta sull’errore di rete si ricarica da sola
@@ -6587,7 +6587,10 @@ function renderMv() {
     const rb = el('button', q ? 'Cancella la ricerca' : 'Azzera i filtri', 'secondary'); rb.type = 'button'; rb.addEventListener('click', () => $('mvReset').click()); emptyLi.append(rb); }
   }
   $('mvCsv').hidden = !rows.length;
-  ul.replaceChildren(...(rows.length ? items : [emptyLi]));
+  /* (v64) le registrazioni salvate senza rete compaiono in cima, segnate «in attesa di rete»: così non si inseriscono due volte */
+  const waitLi = obList().filter(x => x.table === MV.tipo).reverse().map(x => { const li = el('li', null, 'wait mcrow'); if (x.row.categoria_id) li.style.setProperty('--mc', catCol(x.row.categoria_id));
+    li.append(el('span', x.label || (x.row.categoria_id ? catInfo(x.row.categoria_id).nome : ''), 'what'), el('span', euro.format(x.row.importo), 'sum'), el('span', (x.rejected ? 'Rifiutata: ' + x.rejected : 'In attesa di rete') + ' · ' + MESI[x.row.mese - 1] + ' ' + x.row.anno, 'sub')); return li; });
+  ul.replaceChildren(...waitLi, ...(rows.length ? items : [emptyLi]));
   $('mvMore').hidden = rows.length <= MV.shown;
   $('mvMore').textContent = 'Mostra altri (' + num0.format(rows.length - MV.shown) + ')';
 }
