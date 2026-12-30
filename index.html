@@ -1133,9 +1133,21 @@ html:not([data-test]) #mvMacroL, html:not([data-test]) #mvCatL { display: none !
 .mvcc { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.4rem; margin: 0.25rem 0 0.5rem; } .mvcc .mvccl { font-size: 0.8125rem; color: var(--muted); margin-right: 0.3rem; }
 .mvcc { position: relative; }
 #mvCatChips > .ccpop { position: absolute; z-index: 30; top: calc(100% - 0.25rem); left: 0; right: auto; width: 100%; max-height: min(60vh, 30rem); overflow: auto; padding: 0.6rem 1rem 0.9rem; background: var(--surface); border: 1px solid var(--line); border-radius: 0.75rem; box-shadow: 0 0.8rem 1.8rem -0.8rem color-mix(in srgb, var(--ink) 35%, transparent); }
-@media (min-width: 56rem) { #mvCatChips > .ccpop { top: -0.5rem; left: calc(100% + 1.5rem); width: min(44rem, calc(100vw - 100% - 8rem)); max-height: min(70vh, 34rem); } }   /* da computer il pannello si apre di lato, sopra l’elenco */
+@media (min-width: 56rem) { #viewMovimenti #mvCatChips { position: static; } #mvCatChips > .ccpop { top: 0; left: calc(100% + 1rem); width: min(42rem, calc(100vw - 100% - 6rem)); max-height: calc(100vh - 2rem); } }   /* (v76) da computer il pannello si apre di lato, in cima alla colonna dei filtri: niente più verso il basso */
 #viewMovimenti > .mvside:has(#mvCatChips > .ccpop) { z-index: 40; }
 #mvCatChips > .ccpop .cctop { display: flex; justify-content: space-between; align-items: center; position: sticky; top: -0.6rem; background: var(--surface); padding: 0.3rem 0; z-index: 1; }
+/* (v76) scelte delle categorie più curate, in Movimenti e in Analisi: pillole piene del colore della voce quando è scelta, contorno leggero quando no */
+.catchips .chip { border: 1px solid var(--line); border-style: solid !important; background: var(--surface); border-radius: 999px; gap: 0.45rem; padding: 0.2rem 0.8rem 0.2rem 0.6rem; font-weight: 500; transition: background-color .15s ease-out, border-color .15s ease-out, color .15s ease-out; }
+.catchips .chip i { width: 0.65rem; height: 0.65rem; border-radius: 50%; outline: 0 !important; flex: none; }
+.catchips .chip[aria-pressed=true] { background: color-mix(in srgb, var(--mc, var(--accent)) 13%, var(--surface)); border-color: color-mix(in srgb, var(--mc, var(--accent)) 40%, var(--line)); color: var(--ink); }
+.catchips .chip[aria-pressed=false] { color: var(--muted); background: transparent; }
+.catchips .chip[aria-pressed=false] i { background: transparent !important; box-shadow: inset 0 0 0 1.5px currentColor; }
+.catchips .chip:hover { border-color: color-mix(in srgb, var(--mc, var(--accent)) 60%, var(--line)); }
+.catchips.some .chip[aria-pressed=false] { opacity: 0.85; }
+.catchips .ccpop .ccgrp { border-left: 3px solid var(--mc, var(--line)); padding: 0.35rem 0 0.35rem 0.75rem; margin-top: 0.6rem; }
+.catchips .ccpop .cclab { flex-basis: 100%; font-size: 0.75rem; font-weight: 650; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); margin: 0 0 0.15rem; }
+.catchips .ccpop { padding: 0.9rem 1.1rem 1rem; border-radius: 1rem; }
+.catchips .ccpop .cctop strong { font-family: var(--serif, inherit); font-size: 1.05rem; }
 .mvcc .mvmac { display: flex; flex-wrap: wrap; gap: 0.35rem 0.4rem; flex-basis: 100%; } .mvcc .cctog { flex-basis: 100%; text-align: left; min-height: 2.5rem; } .mvcc .chip.part i { background: linear-gradient(135deg, var(--mc) 50%, transparent 50%) !important; }
 .catchips .ccpop { position: absolute; z-index: 25; top: 0; left: 13.5rem; width: min(46rem, calc(100% - 13.5rem)); max-height: min(70vh, 34rem); overflow: auto; padding: 0.75rem 1rem 0.9rem; background: var(--surface); border: 1px solid var(--line); border-radius: 0.75rem; box-shadow: 0 0.8rem 1.8rem -0.8rem color-mix(in srgb, var(--ink) 35%, transparent); }
 .catchips .cctop { display: flex; justify-content: space-between; align-items: center; } .catchips .ccx { font-size: 0.875rem; }
@@ -2965,7 +2977,7 @@ function drawCatChips(year) {
   const groups = []; cats.forEach(c => { const g = groups[groups.length - 1]; if (g && g.id === c.macro_id) g.cats.push(c); else groups.push({ id: c.macro_id, cats: [c] }); });
   const chip = c => {
     const m = meta.macros.find(x => x.id === c.macro_id) || {}, b = el('button', null, 'chip small'); b.type = 'button'; b.setAttribute('aria-pressed', String(on(c.id))); b.title = mt(m.nome || '');
-    const sw = el('i', null, 'mcb'); sw.style.setProperty('--mc', catCol(c.id));   // la stessa sfumatura della categoria nei grafici e nelle legende
+    const sw = el('i', null, 'mcb'); sw.style.setProperty('--mc', catCol(c.id)); b.style.setProperty('--mc', macroCol(m.nome || ''));   // la stessa sfumatura della categoria nei grafici e nelle legende
     b.append(sw, document.createTextNode(c.nome));
     holdSolo(b, () => { S.catAll = false; S.cats = new Set([c.id]); S.hidden = new Set([...S.hidden].filter(k => k !== 'm' + c.macro_id)); selChanged(); toast('Solo «' + c.nome + '»', { local: true, action: 'Tutte', onAction: () => { S.catAll = true; S.cats = new Set(); selChanged(); } }); });
     b.addEventListener('click', () => { const n = S.catAll ? new Set(ids) : new Set(S.cats); if (S.catAll) { n.clear(); n.add(c.id); } else { n.has(c.id) ? n.delete(c.id) : n.add(c.id); } if (!n.size) { setC(new Set(ids)); return; } setC(n); });   // con tutte attive, il primo tocco isola la categoria
@@ -6785,15 +6797,16 @@ function drawMvCatChips() {
   const all = el('button', 'Tutte', 'chip small'); all.type = 'button'; all.setAttribute('aria-pressed', !MV.cats.size); all.addEventListener('click', () => { MV.cats.clear(); go(); });
   /* (v74) come in Analisi: in vista le macro-categorie; le categorie si aprono sotto con «Scegli le categorie» */
   const grp = ms.slice().sort((a, b) => macroRank(a.id) - macroRank(b.id)).map(m => ({ m, cs: meta.cats.filter(c => c.macro_id === m.id).sort(byCatOrd) })).filter(g => g.cs.length);
-  const mchips = grp.map(({ m, cs }) => { const b = el('button', null, 'chip'), sw = el('i', null, 'mcb'); b.type = 'button'; sw.style.setProperty('--mc', macroCol(m.nome)); b.append(sw, document.createTextNode(mt(m.nome)));
+  const mchips = grp.map(({ m, cs }) => { const b = el('button', null, 'chip'), sw = el('i', null, 'mcb'); b.type = 'button'; sw.style.setProperty('--mc', macroCol(m.nome)); b.style.setProperty('--mc', macroCol(m.nome)); b.append(sw, document.createTextNode(mt(m.nome)));
     const some = cs.some(c => MV.cats.has(c.id)), allIn = cs.every(c => MV.cats.has(c.id)); b.setAttribute('aria-pressed', String(!MV.cats.size || some)); if (some && !allIn) b.classList.add('part');
     holdSolo(b, () => { MV.cats = new Set(cs.map(c => c.id)); go(); });
     b.addEventListener('click', () => { if (!MV.cats.size) cs.forEach(c => MV.cats.add(c.id)); else if (allIn) cs.forEach(c => MV.cats.delete(c.id)); else cs.forEach(c => MV.cats.add(c.id)); go(); });
     b.title = 'Tocca per mettere o togliere · tieni premuto per vedere solo questa'; return b; });
   const tg = el('button', (MV.ccOpen ? 'Nascondi le categorie' : 'Scegli le categorie') + (MV.cats.size ? ' (' + MV.cats.size + ')' : ''), 'link cctog'); tg.type = 'button'; tg.setAttribute('aria-expanded', String(!!MV.ccOpen));
   tg.addEventListener('click', () => { MV.ccOpen = !MV.ccOpen; drawMvCatChips(); if (MV.ccOpen) requestAnimationFrame(() => { const pp = $('mvCatChips').querySelector('.ccpop'); if (pp) pp.scrollIntoView({ block: 'nearest', behavior: RM() ? 'auto' : 'smooth' }); }); });
-  const rows = !MV.ccOpen ? [] : grp.map(({ m, cs }) => { const row = el('div', null, 'ccgrp'); row.append(el('span', mt(m.nome), 'cclab'), ...cs.map(c => { const b = el('button', null, 'chip small'), sw = el('i', null, 'mcb'); b.type = 'button'; b.setAttribute('aria-pressed', String(!MV.cats.size || MV.cats.has(c.id)));
-      sw.style.setProperty('--mc', catCol(c.id)); b.append(sw, document.createTextNode(c.nome));
+  const shownG = MV.cats.size ? grp.filter(g => g.cs.some(c => MV.cats.has(c.id))) : grp;   // (v76) solo le categorie delle macro scelte
+  const rows = !MV.ccOpen ? [] : shownG.map(({ m, cs }) => { const row = el('div', null, 'ccgrp'); row.style.setProperty('--mc', macroCol(m.nome)); row.append(el('span', mt(m.nome), 'cclab'), ...cs.map(c => { const b = el('button', null, 'chip small'), sw = el('i', null, 'mcb'); b.type = 'button'; b.setAttribute('aria-pressed', String(!MV.cats.size || MV.cats.has(c.id)));
+      sw.style.setProperty('--mc', catCol(c.id)); b.style.setProperty('--mc', macroCol(m.nome)); b.append(sw, document.createTextNode(c.nome));   /* pillola col colore della macro, pallino con la sfumatura della categoria */
       holdSolo(b, () => { MV.cats = new Set([c.id]); go(); });
       b.addEventListener('click', () => { if (!MV.cats.size) MV.cats.add(c.id); else if (MV.cats.has(c.id)) MV.cats.delete(c.id); else MV.cats.add(c.id); go(); });
       return b; })); return row; });
