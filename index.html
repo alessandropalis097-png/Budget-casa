@@ -472,6 +472,14 @@ svg.hl .lk.on { opacity: .75; }
   .dash > [data-sz="12"] { grid-column: 1 / -1; } .dash > [data-sz="6"] { grid-column: span 6; } .dash > [data-sz="4"] { grid-column: span 4; } .dash > [data-sz="3"] { grid-column: span 3; }
 }
 section.card > .csz { display: none; }
+section.card > .cinf { position: absolute; top: 0.5rem; right: 4.75rem; width: 1.6rem; height: 1.6rem; min-height: 0; padding: 0; border: 1.5px solid currentColor; border-radius: 50%; background: none; color: var(--muted); font: italic 700 0.8125rem/1 Georgia, serif; cursor: pointer; opacity: 0.7; }
+section.card > .cinf::before { content: ""; position: absolute; inset: -0.55rem; }
+section.card > .cinf:hover, section.card > .cinf[aria-expanded="true"] { opacity: 1; color: var(--accent); }
+@media (max-width: 55.99rem) { section.card > .cinf { right: 2.6rem; } }
+section.card > .cinfo { position: absolute; z-index: 35; top: 2.6rem; right: 0.75rem; left: 0.75rem; max-width: 32rem; margin-left: auto; max-height: 60vh; overflow: auto; padding: 0.75rem 1rem 0.5rem; background: var(--surface); border: 1px solid var(--line); border-radius: 0.75rem; box-shadow: 0 0.8rem 1.8rem -0.8rem color-mix(in srgb, var(--ink) 35%, transparent); font-size: 0.875rem; }
+section.card > .cinfo p { margin: 0 0 0.5rem; } section.card > .cinfo details.howto > summary .more, section.card > .cinfo .hclose { display: none; } section.card > .cinfo details.howto > summary { cursor: default; pointer-events: none; }
+section.card > .cinfo > button.link { float: right; min-height: 2.25rem; margin: -0.4rem -0.3rem 0 0.5rem; }
+section.card { position: relative; } .card .chd h3, section.card > h3 { padding-right: 5.5rem; } section.card .tblhead { padding-right: 5rem; }
 @media (min-width: 56rem) { .dash > section.card > .csz { display: inline-flex; position: absolute; top: 0.45rem; right: 2.6rem; width: 1.9rem; height: 1.9rem; min-height: 0; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--muted); align-items: center; justify-content: center; cursor: pointer; opacity: 0.35; }
   .dash > section.card:hover > .csz, .dash > section.card > .csz:focus-visible { opacity: 1; } .csz svg { width: 1rem; height: 1rem; fill: none; stroke: currentColor; stroke-width: 2; } }
 @media (max-width: 30rem) { .donutwrap { grid-template-columns: 1fr; } .donutwrap svg { max-width: 12rem; margin: 0 auto; } }
@@ -4777,11 +4785,32 @@ function szButton(c, k, id) {   /* larghezza del riquadro, uguale per tutti come
 function hidList() { try { const o = JSON.parse(localStorage.getItem('budget_casa_ord_' + HID_K) || '[]'); return Array.isArray(o) ? o.filter(x => typeof x === 'string') : []; } catch (_) { return []; } }
 const hidHas = (k, id) => hidList().some(x => x.split('|')[0] === k && x.split('|')[1] === id);
 const SCOPE_N = { pat: 'Patrimonio', and: 'Analisi › Uscite', bud: 'Budget', risp: 'Analisi › Risparmio', entr: 'Analisi › Entrate', flussi: 'Analisi › Flussi', inv: 'Analisi › Investimenti', dett: 'Analisi › Dettaglio uscite', ritmo: 'Analisi › Uscite', check: 'Analisi › Risparmio', cassa: 'Analisi › Entrate', var: 'Analisi › Dettaglio uscite', stag: 'Analisi › Dettaglio uscite', conc: 'Analisi › Dettaglio uscite' };
+/* (v73, scelta dell’utente) riquadri affiancabili: niente note e descrizioni lunghe nel riquadro, la spiegazione si apre dall’icona «i» accanto al titolo */
+const INFO_SEL = ':scope > p.hint:not(.readout):not(.keep), :scope > details.howto, :scope > .chd > p.hint:not(.keep), :scope > .chd > details.howto, :scope > .cmain > p.hint:not(.readout):not(.keep), :scope > .cmain > details.howto';
+function cardInfo(c) {
+  const items = [...c.querySelectorAll(INFO_SEL)].filter(n => !n.closest('.cinfo') && !n.matches('#buWatchP') && n.textContent.trim());
+  if (!items.length) return;
+  let box = c.querySelector(':scope > .cinfo');
+  if (!box) {
+    box = el('div', null, 'cinfo'); box.hidden = true; box.id = 'ci' + (++cardInfo.n); box.setAttribute('role', 'note');
+    const b = el('button', 'i', 'cinf'); b.type = 'button'; b.setAttribute('aria-expanded', 'false'); b.setAttribute('aria-controls', box.id);
+    const h = c.querySelector('h3'); const t = 'Come si legge' + (h ? ' «' + h.textContent.trim() + '»' : ''); b.title = t; b.setAttribute('aria-label', t);
+    const x = el('button', 'Chiudi', 'link'); x.type = 'button';
+    const tog = o => { box.hidden = !o; b.setAttribute('aria-expanded', String(o)); c.classList.toggle('infoon', o); };
+    b.addEventListener('click', e => { e.stopPropagation(); tog(box.hidden); }); x.addEventListener('click', () => { tog(false); b.focus(); });
+    box.addEventListener('keydown', e => { if (e.key === 'Escape') { tog(false); b.focus(); } });
+    box.append(x); c.append(b, box);
+  }
+  items.forEach(n => { if (n.matches('details')) n.open = true; box.insertBefore(n, box.lastElementChild); });
+}
+cardInfo.n = 0;
+document.addEventListener('pointerdown', e => { document.querySelectorAll('section.card.infoon').forEach(c => { if (!c.contains(e.target)) { const b = c.querySelector(':scope > .cinf'), box = c.querySelector(':scope > .cinfo'); if (box) box.hidden = true; if (b) b.setAttribute('aria-expanded', 'false'); c.classList.remove('infoon'); } }); });
 function hidCards(d, k, scope) {
   [...d.children].filter(c => c.matches && c.matches('section.card')).forEach(c => {
     const id = cardId(c); if (!id) return;
     c.classList.toggle('uhid', hidHas(k, id));
     { const z = szList().find(y => y.split('|')[0] === k && y.split('|')[1] === id), was = c.dataset.sz || ''; if (z) c.dataset.sz = z.split('|')[2]; else delete c.dataset.sz; if ((c.dataset.sz || '') !== was && c.querySelector('svg')) szRedraw(); }
+    cardInfo(c);
     if (c.querySelector(':scope > .chide')) return;
     if (c.parentElement && c.parentElement.classList.contains('dash')) c.append(szButton(c, k, id));
     const h = c.querySelector('h3'), t = h ? h.textContent.trim() : id, x = el('button', '×', 'chide'); x.type = 'button'; x.title = 'Togli questo riquadro (lo rimetti da Impostazioni › Grafici e tabelle)'; x.setAttribute('aria-label', 'Togli «' + t + '»');
@@ -5026,7 +5055,7 @@ function anCard(dash, title, o = {}) {
   if (o.sub) { const sp = el('p', o.sub, 'hint csub'); hdr.append(sp); hintify(sp); }
   const body = el('div', null, 'cv'); main.append(body);
   let out = null;
-  if (o.readout) { out = el('p', o.readout === true ? 'Tocca il grafico per i dettagli.' : o.readout, 'hint readout'); main.append(out); }
+  if (o.readout) { out = el('p', o.readout === true ? 'Tocca il grafico per i dettagli.' : o.readout, 'hint readout'); main.append(out); } else if (!o.fold) main.append(el('p', '\u00a0', 'hint readout rph'));   // (v73) stessa riga in fondo a tutti i riquadri: affiancati restano allineati
   if (o.note) main.append(el('p', o.note, 'hint'));
   if (o.fold) { const d = el('details', null, 'cfold'); d.append(el('summary', 'Mostra la tabella'), main); s.append(hdr, d); }   // tabelle lunghe: chiuse finché non servono
   else s.append(hdr, main);
@@ -5520,7 +5549,7 @@ function scrRisparmio(body, C) {
   const rate = ys.map(y => yE(y) > 0 ? (yE(y) - yU(y)) / yE(y) : 0);
   const yPrev = y => [...C.virt].some(k => Math.floor(k / 12) === y);   // anni con mesi presi dal budget: previsione, non consuntivo
   const c3 = anCard(dash, 'Tasso di risparmio per anno', { note: 'Risparmio diviso entrate.' + (ys.some(y => C.lastOf(y) < 12 && !yPrev(y)) ? ' * = anno parziale.' : '') + (ys.some(yPrev) ? ' prev. = con mesi presi dal budget (barra chiara).' : '') });
-  barsChart(c3.body, { H: 190, labels: ys.map(y => ({ t: y + (yPrev(y) ? ' prev.' : C.lastOf(y) < 12 ? '*' : ''), force: true })), series: [{ cls: 'fOk', negCls: 'fBad', vals: rate }], ghost: i => yPrev(ys[i]), fmt: v => pct0.format(v), vlab: i => pct0.format(rate[i]), labelW: 10 });
+  barsChart(c3.body, { H: 220, labels: ys.map(y => ({ t: y + (yPrev(y) ? ' prev.' : C.lastOf(y) < 12 ? '*' : ''), force: true })), series: [{ cls: 'fOk', negCls: 'fBad', vals: rate }], ghost: i => yPrev(ys[i]), fmt: v => pct0.format(v), vlab: i => pct0.format(rate[i]), labelW: 10 });
 
   /* risparmio contro variazione del patrimonio: la differenza approssima rendimenti e movimenti non registrati */
   /* con la quota capitale come risparmio, anche il patrimonio conta il debito rimborsato (i saldi dei conti da soli non lo vedono) */
@@ -5625,7 +5654,7 @@ function scrRitmo(body, C) {
   const series = yrs.map((y, i) => ({ cls: 'ln' + i, mk: 'mk' + i, vals: cs[i], r: i ? 2.2 : 3 }));
   if (hasBud) series.push({ cls: 'lnB', vals: bCum });
   if (projL.some(v => v != null)) series.push({ cls: 'lnP', vals: projL });
-  linesChart(c1.body, { H: 250, labels: MESI_BREVI.map(m => m[0]), series, out: c1.out,
+  linesChart(c1.body, { H: 220, labels: MESI_BREVI.map(m => m[0]), series, out: c1.out,
     tip: m => MESI[m] + ': ' + yrs.map((y, i) => y + ' ' + (cs[i][m] == null ? '–' : eur0.format(cs[i][m]))).join(' · ') + (hasBud ? ' · budget ' + eur0.format(bCum[m]) : '') + (projL[m] != null && m >= last ? ' · previsione ' + eur0.format(projL[m]) : '') });
 
   const c2 = anCard(dash, 'Per macro-categoria: ' + Y + ' contro ' + (Y - 1), { span: true, sub: 'Spesa cumulata da inizio anno; linea tratteggiata = anno prima, stesso periodo. Percentuale = variazione sullo stesso periodo.' });
@@ -5729,7 +5758,7 @@ function scrStagionalita(body, C) {
   heatTable(c1.body, MESI_BREVI, ys.map(y => ({ label: String(y), vals: range(0, 12).map(m => C.present.has(y * 12 + m) ? gv(spM, y * 12 + m) : null) })), { first: 'Anno', total: true,
     tip: (r, i, v) => MESI[i] + ' ' + r.label + ': ' + (v == null ? 'non registrato' : eur0.format(v)) });
   const c2 = anCard(dash, 'Quanto pesa ogni mese', { readout: true, sub: '100 = un mese normale. 130 vuol dire che in quel mese si spende in media il 30% in più; 80 il 20% in meno.', note: 'Indice stagionale: per ogni anno completo, la spesa del mese divisa per la media mensile di quell’anno, poi la media fra gli anni. Toglie l’effetto di anni più cari o più leggeri e lascia solo il ritmo dell’anno.' });
-  if (full.length) barsChart(c2.body, { H: 190, labels: MESI_BREVI.map(m => ({ t: m[0], force: true })), series: [{ cls: 'fAcc', vals: idx }], ref: 100, fmt: v => String(Math.round(v)), labelW: 8, out: c2.out,
+  if (full.length) barsChart(c2.body, { H: 220, labels: MESI_BREVI.map(m => ({ t: m[0], force: true })), series: [{ cls: 'fAcc', vals: idx }], ref: 100, fmt: v => String(Math.round(v)), labelW: 8, out: c2.out,
     tip: m => MESI[m] + ': ' + Math.round(idx[m]) + ' — ' + full.map(y => y + ' ' + eur0.format(gv(spM, y * 12 + m))).join(' · ') });
   else noData(c2.body, 'Serve almeno un anno completo.');
   /* (v68, scelta dell’utente) tolto «Mese più caro dell’anno, per macro-categoria» */
@@ -5748,7 +5777,7 @@ function scrStagionalita(body, C) {
 
 /* 6. Concentrazione: Pareto, dimensione delle spese, ricorrenti e occasionali, spese più grandi */
 function pareto(host, items, out) {
-  const H = 230, { s, W } = svgIn(host, H), L = 40, R = 36, T = 10, B = 10, ih = H - T - B, iw = W - L - R, n = items.length, bw = iw / n, tot = sum(items.map(i => i.v));
+  const H = 220, { s, W } = svgIn(host, H), L = 40, R = 36, T = 10, B = 10, ih = H - T - B, iw = W - L - R, n = items.length, bw = iw / n, tot = sum(items.map(i => i.v));
   const y = yAxis(s, 0, items[0].v, L, R, T, ih, W), yp = p => T + ih - p * ih;
   [0, 0.5, 0.8, 1].forEach(p => s.append(sv('text', { x: W - R + 4, y: yp(p) + 3.5, class: 'ax-text' }, pct0.format(p))));
   s.append(sv('line', { x1: L, x2: W - R, y1: yp(0.8), y2: yp(0.8), class: 'ref' }));
@@ -6267,7 +6296,7 @@ function scrCassa(body, C) {
     + (vm[m].length ? ' — ' + vm[m].sort((p, q) => q.v - p.v).slice(0, 3).map(x => x.name + ' ' + eur0.format(x.v)).join(', ') : '');
   const c1 = anCard(dash, 'Entrate attese e uscite a budget, ' + Y, { span: true, readout: true, sub: 'Le barre mostrano il budget. La liquidità prevista, per i mesi che mancano, usa le uscite previste del Budget (la parte pagata dai conti liquidi) e toglie i versamenti periodici. Barre: entrate e uscite a budget del mese (sfondo rosso = budget oltre le entrate). Linea continua: saldo reale dei conti liquidi (grado 3) a fine mese, come nel Patrimonio. Linea tratteggiata: previsione dall’ultimo saldo, con entrate attese, uscite a budget e accantonamenti, contando solo ciò che passa dai conti liquidi.' });
   c1.hdr.append(anLegend([{ name: 'Entrate (registrate o attese)', sw: 'bg2' }, { name: 'Uscite a budget (previste nel mese in corso)', sw: 'bg3' }, { name: 'Liquidità reale', sw: 'bgI', line: true }, { name: 'Liquidità prevista', dash: 'var(--ink)' }, ...(deficit.length ? [{ name: 'Mese con budget oltre le entrate', sw: 'bgBad' }] : [])]));   // (v58) la banda rosa ha la sua voce
-  const bars = barsChart(c1.body, { H: 250, labels: MESI_BREVI.map(t => ({ t, force: true })), labelW: 18, out: c1.out, tip: tipM,
+  const bars = barsChart(c1.body, { H: 220, labels: MESI_BREVI.map(t => ({ t, force: true })), labelW: 18, out: c1.out, tip: tipM,
     series: [{ cls: 'f2', vals: exp }, { cls: 'f3', vals: bud }], lines: [{ cls: 'lnI', mk: 'mkI', vals: real }, { cls: 'lnIP', mk: 'mkI', vals: proj }] });
   // segno i mesi in cui il budget supera le entrate
   const W = +bars.getAttribute('width'), bw = (W - 48) / 12;
@@ -6446,7 +6475,7 @@ function invPast(body, H, Y) {
     tip: i => { const r = pts[i]; return mLabel(r.k) + ': valore ' + eur0.format(r.v) + ', versato ' + eur0.format(r.base) + (r.r != null && i ? ', rendimento del mese ' + pct1.format(r.r) : '') + (r.c && i ? ', versamento ' + sgn0.format(r.c) : ''); } });
   const c2 = anCard(dash, 'Rendimento mese per mese', { span: true, readout: true });
   const narrow = innerWidth < 600;   // sul telefono: iniziali dei mesi e valori solo nella scheda al tocco, così non si accavallano
-  barsChart(c2.body, { H: 190, labels: rs.map(r => ({ t: narrow ? MESI_BREVI[r.k % 12][0] : MESI_BREVI[r.k % 12], force: true })), series: [{ cls: 'fOk', negCls: 'fBad', vals: rs.map(r => r.r) }], fmt: v => pct0.format(v), vlab: narrow ? null : i => pct1.format(rs[i].r), labelW: 10,
+  barsChart(c2.body, { H: 220, labels: rs.map(r => ({ t: narrow ? MESI_BREVI[r.k % 12][0] : MESI_BREVI[r.k % 12], force: true })), series: [{ cls: 'fOk', negCls: 'fBad', vals: rs.map(r => r.r) }], fmt: v => pct0.format(v), vlab: narrow ? null : i => pct1.format(rs[i].r), labelW: 10,
     tip: i => mLabel(rs[i].k) + ': rendimento ' + pct1.format(rs[i].r), out: c2.out });
 }
 function scrInvestimenti(body, C) {
@@ -6499,7 +6528,7 @@ function scrInvestimenti(body, C) {
   const yrs = [...new Set(H.rows.filter(r => r.r != null).map(r => Math.floor(r.k / 12)))];
   const yr = yrs.map(y => { const rs = H.rows.filter(r => r.r != null && Math.floor(r.k / 12) === y); return { y, n: rs.length, r: rs.reduce((a, r) => a * (1 + r.r), 1) - 1 }; });
   const c2 = anCard(hidePast ? el('div') : dash, 'Rendimento per anno', { span: true, note: 'Il rendimento non dipende da quanto e quando abbiamo versato (rendimento «ponderato nel tempo»). Asterisco = anno parziale.' });
-  barsChart(c2.body, { H: 190, labels: yr.map(x => ({ t: x.y + (x.n < 12 ? '*' : ''), force: true })), series: [{ cls: 'fOk', negCls: 'fBad', vals: yr.map(x => x.r) }], fmt: v => pct0.format(v), vlab: i => pct1.format(yr[i].r), labelW: 10 });
+  barsChart(c2.body, { H: 220, labels: yr.map(x => ({ t: x.y + (x.n < 12 ? '*' : ''), force: true })), series: [{ cls: 'fOk', negCls: 'fBad', vals: yr.map(x => x.r) }], fmt: v => pct0.format(v), vlab: i => pct1.format(yr[i].r), labelW: 10 });
 
   /* simulazione */
   /* il rendimento storico viene dai saldi, quindi è già netto di tasse e bollo: per la simulazione lo si riporta al lordo */
@@ -6576,7 +6605,7 @@ function scrInvestimenti(body, C) {
     ]));
     simC.append(anLegend([{ name: 'Valore', sw: 'bg10', line: true }, { name: '±2 punti', sw: 'swS', line: true }, { name: 'In euro di oggi', dash: 'var(--ink)' }, { name: 'Versato', sw: 'sw2', line: true }]));   // (29/12) «Valore» viola come nel grafico sopra
     const out = el('p', 'Tocca il grafico per i dettagli.', 'hint readout'), host = el('div', null, 'cv'); simC.append(host, out);
-    linesChart(host, { H: 260, L: 48, labels: mid.map((x, i) => { const y = Math.floor(x.k / 12); return i === 0 || y % 10 === 0 || i === mid.length - 1 ? String(y) : ''; }), out,
+    linesChart(host, { H: 220, L: 48, labels: mid.map((x, i) => { const y = Math.floor(x.k / 12); return i === 0 || y % 10 === 0 || i === mid.length - 1 ? String(y) : ''; }), out,
       series: [{ cls: 'lnInv', vals: mid.map(x => x.v) }, { cls: 'lnS', vals: lo.map(x => x.v) }, { cls: 'lnS', vals: hi.map(x => x.v) }, { cls: 'lnD', vals: mid.map(x => x.v / defl(x.t)) }, { cls: 'ln2', vals: mid.map(x => x.base) }],
       tip: i => { const x = mid[i]; return (i === 0 ? 'Oggi' : 'Fine ' + Math.floor(x.k / 12)) + ': valore ' + eur0.format(x.v) + ' (' + eur0.format(lo[i].v) + ' – ' + eur0.format(hi[i].v) + '), versato ' + eur0.format(x.base) + ', in euro di oggi ' + eur0.format(x.v / defl(x.t)); } });
     const rows = mid.filter((x, i) => i > 0 && (Math.floor(x.k / 12) % 5 === 0 || i === mid.length - 1));
@@ -7226,7 +7255,7 @@ function renderCasaDebiti() {
     c.hdr.append(anLegend([{ name: 'Patrimonio netto', sw: 'sw0', line: true }, { name: 'Beni', sw: 'bg1', line: true }, { name: 'Debiti residui', sw: 'bg3', line: true }, { name: 'Conti e investimenti', sw: 'sw2', line: true }]));
     const ms = P.model.months.filter(x => x <= k), L = x => sum(P.model.conti.filter(cc => cc.g !== -1).map(cc => cc.vals.get(x) || 0));
     const B = ms.map(x => sum(CD.beni.map(b => beneAt(b, x)))), D = ms.map(x => sum(CD.debiti.map(d => debitoAt(d, piani.get(d.id), x)))), C2 = ms.map(L);
-    linesChart(c.body, { H: 230, L: 48, labels: ms.map((x, i) => x % 12 === 0 || i === 0 ? String(Math.floor(x / 12)) : ''), out: c.out,
+    linesChart(c.body, { H: 220, L: 48, labels: ms.map((x, i) => x % 12 === 0 || i === 0 ? String(Math.floor(x / 12)) : ''), out: c.out,
       series: [{ cls: 'ln0', vals: ms.map((x, i) => C2[i] + B[i] - D[i]) }, { cls: 'lnB1', vals: B }, { cls: 'ln3', vals: D }, { cls: 'ln2', vals: C2 }],
       tip: i => mLabel(ms[i]) + ': netto ' + eur0.format(C2[i] + B[i] - D[i]) + ' = conti ' + eur0.format(C2[i]) + ' + beni ' + eur0.format(B[i]) + ' − debiti ' + eur0.format(D[i]) });
   }
