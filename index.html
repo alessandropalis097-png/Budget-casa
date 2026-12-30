@@ -2708,7 +2708,8 @@ function setView(v, fromRoute) {
   const views = { ins: 'viewInserisci', men: 'viewMensile', and: 'viewAndamento', pat: 'viewPatrimonio', bud: 'viewBudget', mov: 'viewMovimenti', ana: 'viewAnalisi', cat: 'viewCategorie' };
   const tab = { ins: 'tabIns', men: 'tabIns', and: 'tabAna', pat: 'tabPat', bud: 'tabBud', mov: 'tabMov', ana: 'tabAna' }[v];
   for (const k in views) $(views[k]).hidden = k !== v;
-  if (pv0 !== v) vIn($(views[v]));   // (v75) passando da una scheda all’altra, la nuova entra con una dissolvenza breve
+  if (pv0 !== v) vIn($(views[v]));
+  if (v === 'pat') sortableCards($('viewPatrimonio'), 'pat'); else if (v === 'and') sortableCards($('viewAndamento'), 'and');   // (v78) ogni volta che si apre, con l’ordine salvato più recente   // (v75) passando da una scheda all’altra, la nuova entra con una dissolvenza breve
   ['tabIns', 'tabMov', 'tabBud', 'tabPat', 'tabAna'].forEach(id => { if (id === tab) $(id).setAttribute('aria-current', 'page'); else $(id).removeAttribute('aria-current'); });
   $('insNav').hidden = v !== 'ins' && v !== 'men';
   $('tabSing').setAttribute('aria-pressed', v === 'ins'); $('tabMen').setAttribute('aria-pressed', v === 'men');
@@ -4063,7 +4064,7 @@ function refreshBudget() {
     const ul = el('div', null, 'csubl'); ul.append(...out);
     if (rest.length) ul.append(el('p', 'e altre ' + rest.length + ' per ' + (kind === 'over' ? '−' : '+') + eur0.format(Math.abs(sum(rest.map(x => x.d)))) + ' · le trovi in «Previsione per categoria»', 'hint'));
     return [ul]; } });
-  if (!BU.sorted) { BU.sorted = true; sortableCards($('buCtl'), 'bud'); } else restoreHidden();   // anche in Budget i riquadri si spostano e si tolgono
+  BU.sorted = true; sortableCards($('buCtl'), 'bud');   // (v78) a ogni disegno: l’ordine salvato vale anche se le preferenze arrivano dopo il primo disegno   // anche in Budget i riquadri si spostano e si tolgono
   requestAnimationFrame(() => ['buOver', 'buTbl'].forEach(id => scrollToMonth($(id))));
   // "+ Aggiungi voce" solo se la categoria ha già almeno una voce compilata
   const withReal = new Set(real().map(v => v.categoria_id));
@@ -4583,8 +4584,8 @@ function prefPush(key, tries = 0) {
   PREFQ[key] = (PREFQ[key] || Promise.resolve()).then(async () => {
     let v; try { v = JSON.parse(localStorage.getItem('budget_casa_ord_' + key) || 'null'); } catch (_) { return; } if (v == null) return;
     const t = +(localStorage.getItem('budget_casa_ordt_' + key) || Date.now());
-    try { const r = await db.from('preferenze').upsert({ chiave: key, valore: v, aggiornato: new Date(t).toISOString() }); if (r && r.error) throw r.error; PREFS_OK = true; try { localStorage.removeItem('budget_casa_ordp_' + key); } catch (_) {} }
-    catch (_) { try { localStorage.setItem('budget_casa_ordp_' + key, '1'); } catch (_) {} if (tries < 3) setTimeout(() => prefPush(key, tries + 1), 4000 * (tries + 1)); }   // senza rete: riprova, e resta da mandare al prossimo avvio
+    try { const r = await db.from('preferenze').upsert({ chiave: key, valore: v, aggiornato: new Date(t).toISOString() }); if (r && r.error) throw r.error; PREFS_OK = true; try { localStorage.removeItem('budget_casa_ordp_' + key); localStorage.setItem('budget_casa_prefok', String(Date.now())); localStorage.removeItem('budget_casa_preferr'); } catch (_) {} }
+    catch (err) { try { localStorage.setItem('budget_casa_preferr', String((err && (err.message || err.code)) || err).slice(0, 160)); } catch (_) {} try { localStorage.setItem('budget_casa_ordp_' + key, '1'); } catch (_) {} if (tries < 3) setTimeout(() => prefPush(key, tries + 1), 4000 * (tries + 1)); }   // senza rete: riprova, e resta da mandare al prossimo avvio
   });
 }
 let PREFS_OK = null;
@@ -4772,7 +4773,7 @@ function makeSortable(nav, key, idOf, onDone, opt = {}) {
     clearTimeout(timer); timer = null;
     if (!drag) return;
     drag.el.classList.remove('dragging'); nav.classList.remove('sorting'); document.body.classList.remove('nosel');
-    if (commit && drag.moved) { if (opt.save) opt.save(items().map(idOf)); else { saveOrder(key, items().map(idOf)); onDone && onDone(); toast(opt.msg || 'Ordine salvato: vale su tutti i dispositivi.'); } }
+    if (commit && drag.moved) { if (opt.save) opt.save(items().map(idOf)); else { saveOrder(nav.dataset.hk || key, items().map(idOf));   /* (v78) la sezione di adesso: lo stesso gruppo di grafici può stare in Uscite o dentro Entrate */ onDone && onDone(); toast(opt.msg || 'Ordine salvato: vale su tutti i dispositivi.'); } }
     if (commit) justDragged = Date.now();
     drag = null;
   };
@@ -4807,7 +4808,7 @@ function makeSortable(nav, key, idOf, onDone, opt = {}) {
     const it = itemOf(e.target) || [...nav.children].find(c => c.contains(e.target)); if (!it || !idOf(it)) return; e.preventDefault();
     const back = e.key === 'ArrowLeft' || e.key === 'ArrowUp';
     const kids = items(); flip(kids, () => { if (back && it.previousElementSibling) nav.insertBefore(it, it.previousElementSibling); else if (!back && it.nextElementSibling) nav.insertBefore(it.nextElementSibling, it); });
-    (e.target.focus ? e.target : it).focus(); if (opt.save) opt.save(items().map(idOf)); else { saveOrder(key, items().map(idOf)); onDone && onDone(); }
+    (e.target.focus ? e.target : it).focus(); if (opt.save) opt.save(items().map(idOf)); else { saveOrder(nav.dataset.hk || key, items().map(idOf)); onDone && onDone(); }
   });
 }
 /* ordine salvato applicato a un contenitore; gli elementi nuovi restano in coda nel loro ordine */
@@ -4873,8 +4874,8 @@ function hidCards(d, k, scope) {
     if (c.querySelector(':scope > .chide')) return;
     if (c.parentElement && c.parentElement.classList.contains('dash')) c.append(szButton(c, k, id));
     const h = c.querySelector('h3'), t = h ? h.textContent.trim() : id, x = el('button', null, 'chide'); x.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>'; x.type = 'button'; x.title = 'Togli questo riquadro (lo rimetti da Impostazioni › Grafici e tabelle)'; x.setAttribute('aria-label', 'Togli «' + t + '»');
-    x.addEventListener('click', e => { e.stopPropagation(); const tt = (c.querySelector('h3') || {}).textContent || t, entry = [k, id, tt.trim(), SCOPE_N[scope] || ''].join('|');
-      saveOrder(HID_K, [...hidList().filter(y => !(y.split('|')[0] === k && y.split('|')[1] === id)), entry]); c.classList.add('uhid');
+    x.addEventListener('click', e => { e.stopPropagation(); const tt = (c.querySelector('h3') || {}).textContent || t, entry = [c.dataset.hk || k, id, tt.trim(), SCOPE_N[scope] || ''].join('|');
+      saveOrder(HID_K, [...hidList().filter(y => !(y.split('|')[0] === entry.split('|')[0] && ckN(y.split('|')[1]) === ckN(id))), entry]); c.classList.add('uhid');
       toast('Tolto «' + tt.trim() + '». Lo rimetti da Impostazioni › Grafici e tabelle.', { action: 'Annulla', onAction: () => { saveOrder(HID_K, hidList().filter(y => y !== entry)); c.classList.remove('uhid'); } }); });
     c.append(x);
   });
@@ -4888,14 +4889,17 @@ function renderVista() {
       b.addEventListener('click', () => { saveOrder(HID_K, hidList().filter(y => y !== entry)); document.querySelectorAll('section.card.uhid').forEach(c => c.classList.remove('uhid')); restoreHidden(); renderVista(); say($('setMsg'), 'Rimesso «' + t + '».', 'ok'); });
       li.append(el('span', t), el('small', w || ''), b); ul.append(li); });
     p.append(ul);
-    const all = el('button', 'Rimetti tutti', 'link'); all.type = 'button'; all.addEventListener('click', () => { saveOrder(HID_K, []); document.querySelectorAll('section.card.uhid').forEach(c => c.classList.remove('uhid')); renderVista(); say($('setMsg'), 'Tutti i riquadri sono di nuovo visibili.', 'ok'); }); p.append(all); }
+    /* (v78) stato del salvataggio di ordine, larghezze e riquadri tolti: se non arriva al database, qui lo si vede */
+  { let ok = 0, er = '', pend = 0; try { ok = +(localStorage.getItem('budget_casa_prefok') || 0); er = localStorage.getItem('budget_casa_preferr') || ''; for (let i = 0; i < localStorage.length; i++) if ((localStorage.key(i) || '').startsWith('budget_casa_ordp_')) pend++; } catch (_) {}
+    p.append(el('p', er ? 'Sistemazione dei riquadri: non salvata per tutti (' + er + '). Resta su questo dispositivo e si riprova a ogni apertura.' : pend ? 'Sistemazione dei riquadri: ' + pend + ' modifiche ancora da mandare, si riprova a ogni apertura.' : ok ? 'Sistemazione dei riquadri salvata per tutti, l’ultima volta alle ' + new Date(ok).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }) + ' del ' + new Date(ok).toLocaleDateString('it-IT') + '.' : 'Sistemazione dei riquadri: nessuna modifica da questo dispositivo.', 'hint keep' + (er ? ' bad' : ''))); }
+  const all = el('button', 'Rimetti tutti', 'link'); all.type = 'button'; all.addEventListener('click', () => { saveOrder(HID_K, []); document.querySelectorAll('section.card.uhid').forEach(c => c.classList.remove('uhid')); renderVista(); say($('setMsg'), 'Tutti i riquadri sono di nuovo visibili.', 'ok'); }); p.append(all); }
   box.append(p);
 }
 function restoreHidden() { document.querySelectorAll('.dash[data-hk]').forEach(d => hidCards(d, d.dataset.hk, d.dataset.hs)); }
 /* in una schermata: sezioni (aree tematiche) e grafici in ogni sezione, nell’ordine scelto */
 function sortableCards(root, scope) {
   if (!root) return;
-  root.querySelectorAll('.dash').forEach((d, i) => { const sec = d.closest('section.ansec'), k = 'card_' + scope + '_' + (sec ? sec.id : i); applyOrder(d, k, cardId); d.dataset.hk = k; d.dataset.hs = sec ? sec.id : scope; hidCards(d, k, sec ? sec.id : scope); makeSortable(d, k, cardId, null, { handle: 'section.card h3', grid: true, msg: 'Ordine dei grafici salvato: vale su tutti i dispositivi.' }); [...d.children].forEach(c => { const h = c.querySelector && c.querySelector('h3'); if (h && cardId(c)) h.title = 'Tieni premuto il titolo per spostare il grafico'; }); });
+  root.querySelectorAll('.dash').forEach((d, i) => { const sec = d.closest('section.ansec'), ac = d.closest('#andCore'), k = ac ? 'card_and_' + [...ac.querySelectorAll('.dash')].indexOf(d) : 'card_' + scope + '_' + (sec ? sec.id : i);   /* (v78) i grafici di Uscite hanno un solo ordine, anche quando stanno dentro Entrate: prima erano due, e passando da una schermata all’altra sembravano spostarsi */ applyOrder(d, k, cardId); d.dataset.hk = k; d.dataset.hs = sec ? sec.id : scope; hidCards(d, k, sec ? sec.id : scope); makeSortable(d, k, cardId, null, { handle: 'section.card h3', grid: true, msg: 'Ordine dei grafici salvato: vale su tutti i dispositivi.' }); [...d.children].forEach(c => { const h = c.querySelector && c.querySelector('h3'); if (h && cardId(c)) h.title = 'Tieni premuto il titolo per spostare il grafico'; }); });
   const secs = [...root.children].filter(secId); if (secs.length > 1) { const k = 'sec_' + scope; applyOrder(root, k, secId); makeSortable(root, k, secId, null, { handle: 'h2.ansech', grid: true, msg: 'Ordine delle sezioni salvato: vale su tutti i dispositivi.' }); secs.forEach(x => { const h = x.querySelector(':scope > h2.ansech'); if (h) h.title = 'Tieni premuto per spostare la sezione'; }); }
 }/* sezioni dentro le schermate: [id, nome, schermata] (le vecchie schermate, ora raccolte) */
 const AN_SUB = [['check', 'Check-up', 'risp'], ['cassa', 'Entrate e budget', 'entr'], ['ritmo', 'Ritmo dell’anno', 'and'], ['var', 'Variazioni', 'dett'], ['stag', 'Stagionalità', 'dett'], ['conc', 'Concentrazione', 'dett']];
