@@ -164,6 +164,7 @@ ul.list li { display: grid; grid-template-columns: 1fr auto; gap: 0.15rem 0.75re
 ul.list li:first-child { border-top: 0; }
 .contoline { margin: 0 0 1rem; padding: 0.6rem 0.9rem; background: var(--surface); border: 1px solid var(--line); border-radius: 0.75rem; font-size: 0.9375rem; } .contoline b.neg { color: var(--danger); } .contoline b.pos { color: var(--ok); } .contoline .link { padding: 0.25rem 0; }
 ul.list li.mcrow, #gList li.mcrow, #list li.mcrow, #mvList li.mcrow { box-shadow: inset 4px 0 0 var(--mc, transparent) !important; }   /* (29/12) colore della categoria */
+ul.list li > * { min-width: 0; overflow-wrap: anywhere; } #mvList li { scroll-margin-top: 5rem; scroll-margin-bottom: 5rem; }   /* (v61) una riga portata in vista non finisce sotto l’intestazione fissa del mese */   /* (v61) una nota lunga senza spazi non allarga la pagina */
 ul.list li.more { display: block; text-align: center; padding: 0.4rem 1rem; }
 @media (max-width: 40rem) { #form.ready #salva { position: sticky; bottom: calc(4.4rem + env(safe-area-inset-bottom)); z-index: 6; box-shadow: 0 0.4rem 1.2rem -0.4rem color-mix(in srgb, var(--ink) 35%, transparent); } }   /* (v58) «Salva» in vista solo quando c’è qualcosa da salvare (importo e categoria) */
 .what { font-weight: 550; }
@@ -1410,7 +1411,7 @@ details[open].more > summary::before { transform: rotate(45deg); }
             </div>
           </div>
           <label for="nota" id="notaLabel">Nota (facoltativa)</label>
-          <input id="nota" type="text" autocomplete="off">
+          <input id="nota" type="text" autocomplete="off" maxlength="300">
           <label class="check" id="escludiL"><input id="escludi" type="checkbox"> Fuori dai totali</label>
         </details>
 
@@ -1967,7 +1968,7 @@ function formReady() { const f = $('form'), b = $('salva'); if (!f) return; cons
   f.classList.toggle('ready', ok);
   if (!b) return; if (!b.dataset.lab || !ok) b.dataset.lab = b.textContent.replace(/\s·.*$/, '').replace(/^Salva\s[\d.,]+\s€/, 'Salva');
   /* (v58) sul telefono il pulsante fisso dice cosa salva: anche se copre la categoria scelta, la si legge lì */
-  b.textContent = ok && matchMedia('(max-width: 40rem)').matches && tipo !== 'trasferimenti' ? 'Salva ' + euro.format(v) + ' · ' + (catInfo(+$('categoria').value).nome || '') : b.dataset.lab; }
+  b.textContent = ok && matchMedia('(max-width: 40rem)').matches && tipo !== 'trasferimenti' ? 'Salva ' + euro.format(v) + ' · ' + (catInfo(+$('categoria').value).nome || '') + ((+$('anno').value) * 12 + (+$('mese').value) - 1 !== new Date().getFullYear() * 12 + new Date().getMonth() ? ' · ' + MESI_BREVI[+$('mese').value - 1].toLowerCase() : '') : b.dataset.lab; }   // (v61) se il mese non è quello corrente, lo dice anche il pulsante
 ['input', 'change'].forEach(ev => document.getElementById('form').addEventListener(ev, () => formReady()));
 function renderChips() {
   const pool = catPool(), ids = new Set(pool.map(c => c.id)), f = FREQ[tipo];
@@ -2224,7 +2225,7 @@ function showImporto(raw) {
 }
 function parseImporto(s) {
   const v = evalExpr(s);
-  return v !== null && v > 0 ? Math.round(v * 100) / 100 : null;
+  return v !== null && v > 0 && v < 1e8 ? Math.round(v * 100) / 100 : null;   // (v61) oltre 100 milioni è un errore di battitura: niente cifre che escono dai bordi
 }
 function collapseImporto(t, raw) {
   if (isFormula(raw) && parseImporto(raw) !== null) { t.value = fmtImporto(parseImporto(raw)); t.classList.add('fx'); t.title = 'Formula: ' + raw; }
@@ -2239,8 +2240,10 @@ $('importo').addEventListener('input', e => {
 });
 $('importo').addEventListener('focus', e => { if (e.target.dataset.raw !== undefined) { e.target.value = e.target.dataset.raw; e.target.dispatchEvent(new Event('input')); } });
 $('importo').addEventListener('blur', e => { const t = e.target; collapseImporto(t, t.dataset.raw !== undefined ? t.dataset.raw : t.value); if (!$('importoHint').classList.contains('bad')) $('importoHint').textContent = ''; });
-$('form').addEventListener('submit', async e => {
-  e.preventDefault();
+/* (v61) un solo salvataggio alla volta: con la rete lenta il secondo tocco su Salva (o Invio) non crea un doppione */
+let formBusy = false;
+$('form').addEventListener('submit', async e => { e.preventDefault(); if (formBusy || $('salva').disabled) return; formBusy = true; try { await submitForm(e); } finally { formBusy = false; } });
+async function submitForm(e) {
   if ($('salva').disabled) return;   // salvataggio già in corso (rete lenta): il tastierino non deve farne partire un secondo
   if (tipo === 'trasferimenti' || tipo === 'saldi') return saveTrSaldo();
   const importo = parseImporto($('importo').dataset.raw !== undefined ? $('importo').dataset.raw : $('importo').value);
@@ -2291,13 +2294,14 @@ $('form').addEventListener('submit', async e => {
   say($('msg'), '');
   const id = res.data && res.data[0] && res.data[0].id;
   delete $('conto').dataset.manual; $('contoAuto').hidden = true; formReady();   // (v58) la prossima spesa riparte con il conto suggerito
-  toast('Salvata: ' + catNome + ' ' + euro.format(importo), id ? { action: 'Annulla', onAction: async () => {
+  const nowK = new Date().getFullYear() * 12 + new Date().getMonth(), rowK = anno * 12 + row.mese - 1, mTxt = rowK !== nowK ? ' (' + MESI[row.mese - 1].toLowerCase() + ' ' + anno + ')' : '';   // (v61) il mese si scrive se non è quello corrente
+  toast('Salvata: ' + catNome + ' ' + euro.format(importo) + mTxt, id ? { action: 'Annulla', onAction: async () => {
     const r = await db.from(t0).delete().eq('id', id);
     if (r.error) toast('Non sono riuscito ad annullare: ' + errText(r.error), { err: true }); else { toast('Annullata: ' + catNome + ' ' + euro.format(importo)); loadList(); }
   } } : {});
   $('importo').focus();
   loadList();
-});
+}
 
 /* trasferimento o saldo dalla scheda Singola */
 function flashWhat() { const w = document.querySelector('.kpdisp'); if (!w) return; w.classList.remove('flash'); void w.offsetWidth; w.classList.add('flash'); }
@@ -3874,7 +3878,7 @@ function refreshBudget() {
       p.replaceChildren(ln((BU.last >= 12 ? 'spese ' : 'previsti ') + eur0.format(A.forecast) + ' su ' + eur0.format(A.tot) + ' di budget'));
       if (BU.last >= 12) $('bkL1').textContent = $('bkL1').textContent.replace(', a fine anno', ', anno chiuso');
       void sg; }
-    if (A.tot < 0.5) { $('bkL1').textContent = 'Nessun budget per il ' + BU.anno; $('bkBud').textContent = '–'; $('bkBud').className = ''; $('bkBudP').textContent = A.forecast > 0.5 ? 'Uscite previste a fine anno: ' + eur0.format(A.forecast) + '. Il budget si imposta in Pianifica.' : 'Il budget si imposta in Pianifica, anche copiando le voci dell’anno prima.'; }   // niente «in linea» su un budget che non c’è
+    if (A.tot < 0.5) { $('bkL1').textContent = 'Nessun budget per il ' + BU.anno; $('bkBud').textContent = '–'; $('bkBud').className = ''; $('bkBudP').textContent = A.forecast > 0.5 ? 'Uscite previste a fine anno: ' + eur0.format(A.forecast) + '. Il budget si scrive con la matita in «Uscite e budget per mese», o copiando le voci dell’anno prima.' : 'Il budget si scrive con la matita in «Uscite e budget per mese», o copiando le voci dell’anno prima («Copia le voci dall’anno prima», qui sopra).'; }   // (v61) Pianifica non c’è più   // niente «in linea» su un budget che non c’è
     $('bkL2').textContent = 'Tutte le uscite a fine anno'; $('bkPrev').textContent = eur0.format(A.forecast);
     $('bkL3').textContent = 'Budget dell’anno'; $('bkDelta').textContent = eur0.format(A.tot); $('bkDelta').className = '';
     $('bkDeltaP').textContent = 'solo le categorie con una voce';
@@ -4364,12 +4368,15 @@ $('buSave').addEventListener('click', async () => {
   const mDel = [...BU.modDirty].filter(id => !BU.mod.has(id));
   $('buSave').disabled = true; say($('buMsg'), 'Salvataggio in corso…');
   let err = null;
-  if (dels.length) err = (await db.from('budget_voci').delete().in('id', dels)).error;
-  if (!err && upd.length) err = (await db.from('budget_voci').upsert(upd)).error;
-  if (!err && ins.length) err = (await db.from('budget_voci').insert(ins)).error;
+  /* (v61) ogni passo riuscito si segna subito: se la rete cade a metà, il secondo «Salva» rifà solo quello che manca (prima reinseriva le voci nuove: budget doppio) */
+  const insV = real().filter(v => v.isNew);
+  if (dels.length) { err = (await db.from('budget_voci').delete().in('id', dels)).error; if (!err) BU.voci = BU.voci.filter(v => !(v.del && !v.isNew)); }
+  if (!err && upd.length) { err = (await db.from('budget_voci').upsert(upd)).error; if (!err) live().forEach(v => { if (!v.isNew) v.dirty = false; }); }
+  if (!err && ins.length) { const r = await db.from('budget_voci').insert(ins).select('id'); err = r.error; if (!err) insV.forEach((v, i) => { v.isNew = false; v.dirty = false; if (r.data && r.data[i]) v.id = r.data[i].id; }); }
   if (!err && mUp.length) err = (await db.from('budget_modelli').upsert(mUp)).error;
   if (!err && mDel.length) err = (await db.from('budget_modelli').delete().in('categoria_id', mDel)).error;
-  if (err) { $('buSave').disabled = false; say($('buMsg'), 'Non è stato salvato tutto: ' + errText(err) + ' Ricarica la pagina prima di riprovare.', 'err'); return; }
+  if (!err) BU.modDirty.clear();
+  if (err) { $('buSave').disabled = false; say($('buMsg'), 'Non è stato salvato tutto: ' + errText(err) + ' Le modifiche sono ancora qui: premi di nuovo «Salva modifiche» quando torna la rete.', 'err'); return; }
   const y = window.scrollY;
   BU.saved = true; toast('Budget salvato.');
   await loadBudget();
@@ -4837,6 +4844,7 @@ function watchWidth(elm, fn) {
   new ResizeObserver(() => { const nw = elm.clientWidth; if (!nw || Math.abs(nw - w) < 16) return; w = nw; clearTimeout(t); t = setTimeout(fn, 150); }).observe(elm);
 }
 watchWidth($('c24scroll'), () => { if (S.args24 && !$('viewAndamento').hidden) draw24(...S.args24); });
+watchWidth($('andCore'), () => { if (!$('viewAndamento').hidden && S.all && S.all.length) renderSpese(); });   // (v61) dopo una rotazione o un ridimensionamento si ridisegna tutta la schermata, non solo un grafico
 watchWidth($('cPat').parentElement, () => { if (!$('viewPatrimonio').hidden && P.model) renderPat(); });
 watchWidth($('anBody'), () => { if (!$('viewAnalisi').hidden && AN.years.length) renderAnalisi(); });
 let anResize = null, anW = 0;
@@ -5310,9 +5318,9 @@ function scrRisparmio(body, C) {
     row('Abbiamo risparmiato a ' + MESI[kE % 12].toLowerCase() + '?', (Rm >= 0 ? 'Sì, ' : 'No, ') + sgn0.format(Rm), Rm >= 0 ? 'pos' : 'neg', gv(enM, kE) > 0 ? (Rm < -0.5 ? '−' : '') + pct0.format(Math.abs(Rm) / gv(enM, kE)) + ' delle entrate del mese' : '');   // (v58) col segno, come altrove
     { const K = contoAN(Y); if (K && K.usB + K.incB > 0.5) { const d = (Math.round(K.expE) - Math.round(K.usF)) - (Math.round(K.incB) - Math.round(K.usB));   // (29/12) entrate e uscite insieme, come il margine del conto dell’anno
       const mg = Math.round(K.expE) - Math.round(K.usF);   // (v57) la stessa cifra della testa del Budget, poi lo scarto
-      row('L’anno è in linea col budget?', (d < -0.5 ? 'No, ' : 'Sì, ') + 'margine previsto ' + sgn0.format(mg), d < -0.5 ? 'neg' : 'pos', d < -0.5 ? eur0.format(-d) + ' peggio del budget (' + sgn0.format(mg - d) + ')' : d > 0.5 ? eur0.format(d) + ' meglio del budget (' + sgn0.format(mg - d) + ')' : 'come a budget', ['Apri Budget', () => setView('bud')]); } }
+      row('L’anno è in linea col budget?', d < -0.5 ? 'No, ' + eur0.format(-d) + ' peggio' : d > 0.5 ? 'Sì, ' + eur0.format(d) + ' meglio' : 'Sì', d < -0.5 ? 'neg' : 'pos', 'margine previsto ' + sgn0.format(mg) + ', a budget ' + sgn0.format(mg - d), /* (v61) il colore va con lo scarto, non accanto a un margine negativo */ ['Apri Budget', () => setView('bud')]); } }
     if (p1 != null && p0 != null) { const p12 = patTot(kE - 12, gOn), d = p1 - p0, st = Math.abs(d) < Math.max(50, Math.abs(p0) * 0.01); row('Come va il patrimonio?', (st ? 'Stabile nel mese, ' : d > 0 ? 'Cresce nel mese, ' : 'Cala nel mese, ') + sgn0.format(d), d > 0.5 ? 'pos' : d < -0.5 ? 'neg' : '', 'totale ' + eur0.format(p1) + (p12 != null ? ' · in 12 mesi ' + sgn0.format(p1 - p12) : ''), ['Apri Patrimonio', () => setView('pat')]); }
-    if (liq != null && avg12 > 0) { const mm = liq / avg12; row('Quanto abbiamo di liquido?', eur0.format(liq), '', (mm < 0.95 ? 'meno di un mese' : 'bastano per ' + mm.toLocaleString('it-IT', { maximumFractionDigits: 1 }) + (mm < 1.05 ? ' mese' : ' mesi')) + (mm < 0.95 ? ' (' + mm.toLocaleString('it-IT', { maximumFractionDigits: 1 }) + ')' : '') + ' di uscite · la previsione è in Entrate', ['Apri la previsione', () => goAn('entr')]); }   // la risposta a «possiamo permetterci una spesa extra?»
+    if (liq != null && avg12 > 0) { const mm = liq / avg12; row('Quanto abbiamo di liquido?', eur0.format(liq), '', (mm < 0.95 ? 'meno di un mese' : 'bastano per ' + mm.toLocaleString('it-IT', { maximumFractionDigits: 1 }) + (mm < 1.05 ? ' mese' : ' mesi')) + (mm < 0.95 ? ' (' + mm.toLocaleString('it-IT', { maximumFractionDigits: 1 }) + ')' : '') + ' di uscite · la previsione è in Entrate', ['Apri la previsione', () => { goAn('entr'); setTimeout(() => { const c = [...document.querySelectorAll('#anBody section.card h3')].find(h => /^Entrate attese e uscite a budget/.test(h.textContent)); if (c) c.closest('section.card').scrollIntoView({ block: 'start', behavior: RM() ? 'auto' : 'smooth' }); }, 400); }]   /* (v61) dritti al grafico della liquidità prevista */); }   // la risposta a «possiamo permetterci una spesa extra?»
     if (byC.length) row('Dove abbiamo speso di più?', byC[0][0], 'txt', eur0.format(byC[0][1]) + (byC[1] ? ' · poi ' + byC[1][0] + ' ' + eur0.format(byC[1][1]) : ''));
     body.append(card);
   }
@@ -7124,7 +7132,7 @@ function debitoCard(d, rows) {
   const k = kNow(), card = el('div', null, 'cditem'), paid = rows.filter(r => r.k <= k), next = rows.find(r => r.k > k), last = rows[rows.length - 1];
   const res = debitoAt(d, rows, k), y = Math.floor(k / 12), intY = yy => sum(rows.filter(r => Math.floor(r.k / 12) === yy && r.k <= k).map(r => r.int));
   const head = el('div', null, 'cdhead');
-  head.append(el('b', d.nome), el('span', TIPI_DEBITO.find(t => t[0] === d.tipo)?.[1] + ' · TAN ' + String(Number((next || last || {}).tan ?? d.tasso)).replace('.', ',') + '% ' + d.tasso_tipo + (d.bene_id ? ' · ' + (CD.beni.find(b => b.id === d.bene_id) || {}).nome : ''), 'hint'));
+  head.append(el('b', d.nome), el('span', TIPI_DEBITO.find(t => t[0] === d.tipo)?.[1] + ' · TAN ' + String(Number((next || last || {}).tan ?? d.tasso)).replace('.', ',') + '%' + (d.tasso_tipo ? ' ' + d.tasso_tipo : '') + (d.bene_id ? ' · ' + (CD.beni.find(b => b.id === d.bene_id) || {}).nome : ''), 'hint'));
   card.append(head);
   const pct = Number(d.importo) ? 1 - res / Number(d.importo) : 0, prog = el('div', null, 'cdprog'), fill = el('i'); fill.style.width = Math.round(pct * 100) + '%'; prog.append(fill);
   card.append(anKpis([
