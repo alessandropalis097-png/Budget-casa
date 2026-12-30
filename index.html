@@ -1118,6 +1118,8 @@ section.card > h3:first-child, section.card > div:first-child > h3, section.card
 .wbtn .wn { font-weight: 600; }
 .wbtn strong { font-family: var(--serif); font-size: 1.125rem; font-weight: 600; font-variant-numeric: lining-nums tabular-nums; }
 .wbtn strong.neg { color: var(--danger); } .wbtn strong.pos { color: var(--ok); }
+/* (v66) niente riquadri dentro il riquadro: righe d’elenco separate da un filetto, cifra in grassetto come nel conto dell’anno */
+.wbtn { border: 0 !important; border-radius: 0 !important; background: none !important; border-top: 1px solid var(--line) !important; box-shadow: none; } li:first-child > .wbtn { border-top: 0 !important; } .wbtn strong { font-family: inherit; font-size: 1rem; font-weight: 700; }
 .wbtn small { grid-column: 1 / -1; color: var(--muted); font-size: 0.8125rem; }
 tr.flash > td { animation: rowflash 1.6s ease-out; }
 @keyframes rowflash { from { background: color-mix(in srgb, var(--accent) 22%, var(--surface)); } }
