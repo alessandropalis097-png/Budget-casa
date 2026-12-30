@@ -867,8 +867,11 @@ section.ctmacro.dragging, .ctrow.dragging { position: relative; z-index: 5; back
 html:not([data-test]) .ddbar { display: none; }
 html[data-test] .optpop { position: static; box-shadow: none; }
 @media (min-width: 48rem) {   /* da computer le opzioni si aprono in linea, a destra di «Opzioni»: non coprono la frase né i numeri */
-  .yrbar > details.anopts[open] { display: flex; align-items: center; gap: 0.25rem 1rem; flex-wrap: wrap; }
-  .yrbar { flex-wrap: nowrap; } .yrbar > details.anopts[open] { flex: 1 1 auto; min-width: 0; }   /* (v68) aperte restano sulla riga dell’anno, di lato */
+  .yrbar { flex-wrap: nowrap; }   /* (v68) aperte restano sulla riga dell’anno, di lato */
+  /* (v72) ovunque: le opzioni si aprono a destra di «Opzioni», non sotto. Niente flex sul <details> (alcuni browser lo ignorano): il contenuto si posa di lato */
+  details.anopts { position: relative; }
+  html:not([data-test]) details.anopts[open] > .checks, html:not([data-test]) details.anopts[open] > .optpop { position: absolute; left: 100%; top: 0; z-index: 30; display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 1rem; min-height: 2.75rem; width: max-content; max-width: calc(100vw - 22rem); margin: 0; padding: 0 0 0 0.9rem; border: 0; background: var(--bg); box-shadow: none; }
+  html:not([data-test]) details.anopts[open] > .optpop .checks { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; margin: 0; }
   .yrbar .optpop { position: static; padding: 0; border: 0; background: none; box-shadow: none; max-width: none; width: auto; }
   .yrbar .optpop .checks { margin: 0; } .yrbar .optpop > .bar { margin: 0; }
 }   /* solo nella copia dei test, dove le opzioni sono aperte: non coprono il resto */
@@ -1102,6 +1105,9 @@ body.nosel { -webkit-user-select: none; user-select: none; }
 .catchips .cctog::before { content: ""; width: 0.42rem; height: 0.42rem; margin: 0 0.6rem 0 0.15rem; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(-45deg); transition: transform .15s ease-out; }
 .catchips .cctog[aria-expanded="true"]::before { transform: rotate(45deg) translate(-0.1rem, -0.1rem); }   /* stesso segno delle altre aperture */
 .catchips { position: relative; }
+html:not([data-test]) #mvMacroL, html:not([data-test]) #mvCatL { display: none !important; }   /* (v72) sostituiti dalle categorie a scelta */
+.mvcc { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.4rem; margin: 0.25rem 0 0.5rem; } .mvcc .mvccl { font-size: 0.8125rem; color: var(--muted); margin-right: 0.3rem; }
+.mvcc .cclab { min-height: 2.25rem; font-weight: 600; }
 .catchips .ccpop { position: absolute; z-index: 25; top: 0; left: 13.5rem; width: min(46rem, calc(100% - 13.5rem)); max-height: min(70vh, 34rem); overflow: auto; padding: 0.75rem 1rem 0.9rem; background: var(--surface); border: 1px solid var(--line); border-radius: 0.75rem; box-shadow: 0 0.8rem 1.8rem -0.8rem color-mix(in srgb, var(--ink) 35%, transparent); }
 .catchips .cctop { display: flex; justify-content: space-between; align-items: center; } .catchips .ccx { font-size: 0.875rem; }
 .catchips .ccpop .ccgrp { padding-top: 0.5rem; }
@@ -1689,6 +1695,7 @@ details[open].more > summary::before { transform: rotate(45deg); }
           <label class="ctl w" id="mvCatL"><span>Categoria</span><select id="mvCat"></select></label>
           <label class="ctl w"><span>Conto</span><select id="mvConto"></select></label>
         </div>
+        <div class="catchips mvcc" id="mvCatChips"></div>
         <div class="checks">
           <label class="check" id="mvEscL"><input id="mvEsc" type="checkbox"> Solo quelli fuori dai totali</label>
           <button type="button" class="link" id="mvReset">Azzera filtri</button>
@@ -4757,6 +4764,9 @@ const secId = c => (c.matches && c.matches('section.ansec') && c.id) || '';
 const HID_K = 'nascosti', SZ_K = 'larghezze';
 function szList() { try { const o = JSON.parse(localStorage.getItem('budget_casa_ord_' + SZ_K) || '[]'); return Array.isArray(o) ? o.filter(x => typeof x === 'string') : []; } catch (_) { return []; } }
 const SZ_N = { 12: 'intero', 6: 'metà', 4: 'un terzo', 3: 'un quarto' };
+let szT = null;
+let szLast = 0;
+function szRedraw() { if (Date.now() - szLast < 2000) return; clearTimeout(szT); szT = setTimeout(() => { szLast = Date.now(); try { if (curView === 'ana') renderAnalisi(); else if (curView === 'and') renderSpese(); else if (curView === 'bud') budRedraw(); } catch (_) {} }, 0); }   // una volta sola: al secondo giro la larghezza è già quella
 function szButton(c, k, id) {   /* larghezza del riquadro, uguale per tutti come l’ordine: intero → metà → un terzo → un quarto */
   const cur = () => +(c.dataset.sz || (c.classList.contains('span2') ? 12 : 6));
   const b = el('button', null, 'csz'); b.type = 'button'; b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16M4 12l4-4M4 12l4 4M20 12l-4-4M20 12l-4 4"/></svg>';
@@ -4771,7 +4781,7 @@ function hidCards(d, k, scope) {
   [...d.children].filter(c => c.matches && c.matches('section.card')).forEach(c => {
     const id = cardId(c); if (!id) return;
     c.classList.toggle('uhid', hidHas(k, id));
-    { const z = szList().find(y => y.split('|')[0] === k && y.split('|')[1] === id); if (z) c.dataset.sz = z.split('|')[2]; else delete c.dataset.sz; }
+    { const z = szList().find(y => y.split('|')[0] === k && y.split('|')[1] === id), was = c.dataset.sz || ''; if (z) c.dataset.sz = z.split('|')[2]; else delete c.dataset.sz; if ((c.dataset.sz || '') !== was && c.querySelector('svg')) szRedraw(); }
     if (c.querySelector(':scope > .chide')) return;
     if (c.parentElement && c.parentElement.classList.contains('dash')) c.append(szButton(c, k, id));
     const h = c.querySelector('h3'), t = h ? h.textContent.trim() : id, x = el('button', '×', 'chide'); x.type = 'button'; x.title = 'Togli questo riquadro (lo rimetti da Impostazioni › Grafici e tabelle)'; x.setAttribute('aria-label', 'Togli «' + t + '»');
@@ -5012,6 +5022,7 @@ function anCard(dash, title, o = {}) {
   // intestazione e contenuto in due righe di griglia: nelle schede affiancate i grafici partono alla stessa altezza
   const s = el('section', null, 'card an' + (o.span ? ' span2' : '')), hdr = el('div', null, 'chd'), main = el('div', null, 'cmain');
   hdr.append(el('h3', title)); if (o.idTitle) s.dataset.cid = cardKey(o.idTitle);
+  { const id = s.dataset.cid || cardKey(title), z = szList().find(y => y.split('|')[1] === id); if (z) s.dataset.sz = z.split('|')[2]; }   // (v72) la larghezza scelta vale prima di disegnare: il grafico si misura giusto
   if (o.sub) { const sp = el('p', o.sub, 'hint csub'); hdr.append(sp); hintify(sp); }
   const body = el('div', null, 'cv'); main.append(body);
   let out = null;
@@ -5075,7 +5086,7 @@ function hostW(host) {
   const main = host.parentElement, card = main && main.parentElement, dash = card && card.parentElement;
   if (!host.classList.contains('cv') || !main.classList.contains('cmain') || !card.matches('section.card') || !dash || !dash.classList.contains('dash') || host.previousElementSibling) return host.clientWidth;
   if (!svgWc) { svgWc = new WeakMap(); setTimeout(() => { svgWc = null; }, 0); }
-  const m = svgWc.get(dash) || new Map(), k = card.classList.contains('span2') ? 's' : 'n';
+  const m = svgWc.get(dash) || new Map(), k = card.dataset.sz || (card.classList.contains('span2') ? 's' : 'n');   // (v72) la misura va per larghezza: un riquadro allargato o ristretto non usa quella degli altri
   if (!m.get(k)) { const w = host.clientWidth; if (!w) return w; m.set(k, w); svgWc.set(dash, m); }   // un riquadro nascosto (0) non fa da misura
   return m.get(k);
 }
@@ -6625,7 +6636,7 @@ $('mvMore').addEventListener('click', () => { MV.shown += 100; renderMv(); });
 $('mvNew').addEventListener('click', () => { MV.back = null; MV.adding = !MV.adding; MV.grid = false; MV.open = null; renderMv(); });
 $('mvGridBtn').addEventListener('click', () => goSaldi());
 $('mvCsv').addEventListener('click', () => mvCsv(mvFiltered()));
-$('mvReset').addEventListener('click', () => { ['mvAnno', 'mvMese', 'mvMacro', 'mvConto'].forEach(id => { $(id).value = ''; }); $('mvQ').value = ''; $('mvEsc').checked = false; fillMvCats(); MV.shown = 100; renderMv(); });
+$('mvReset').addEventListener('click', () => { ['mvAnno', 'mvMese', 'mvMacro', 'mvConto'].forEach(id => { $(id).value = ''; }); MV.cats && MV.cats.clear(); $('mvQ').value = ''; $('mvEsc').checked = false; fillMvCats(); MV.shown = 100; renderMv(); });
 
 function mvTabs() {
   $('mvTipi').replaceChildren(...MV_TIPI.map(([t, n]) => {
@@ -6675,7 +6686,29 @@ function fillMvFilters() {
   $('mvGridBtn').hidden = MV.tipo !== 'saldi'; $('mvNew').hidden = MV.tipo === 'saldi';   // i saldi si inseriscono solo dalla griglia del mese
   $('mvNew').textContent = MV.tipo === 'saldi' ? '+ Nuovo saldo' : MV.tipo === 'trasferimenti' ? '+ Nuovo trasferimento' : MV.tipo === 'spese' ? '+ Nuova uscita' : '+ Nuova entrata';
 }
+/* (v72, scelta dell’utente) in Movimenti le categorie si scelgono come in Analisi: macro-categorie in evidenza e le loro categorie;
+   un tocco mette o toglie, una pressione lunga tiene solo quella, il nome della macro sceglie tutte le sue categorie */
+if (!MV.cats) MV.cats = new Set();
+function drawMvCatChips() {
+  const box = $('mvCatChips'); if (!box) return; const mov = isMov(); box.hidden = !mov; if (!mov) { box.replaceChildren(); return; }
+  const tipoDb = MV.tipo === 'spese' ? 'uscita' : 'entrata', ms = meta.macros.filter(m => m.tipo === tipoDb), ids = meta.cats.filter(c => ms.some(m => m.id === c.macro_id)).map(c => c.id);
+  MV.cats = new Set([...MV.cats].filter(id => ids.includes(id)));
+  const go = () => { MV.shown = 100; drawMvCatChips(); renderMv(); };
+  const all = el('button', 'Tutte', 'chip small'); all.type = 'button'; all.setAttribute('aria-pressed', !MV.cats.size); all.addEventListener('click', () => { MV.cats.clear(); go(); });
+  const rows = ms.map(m => { const cs = meta.cats.filter(c => c.macro_id === m.id).sort(byCatOrd); if (!cs.length) return null;
+    const row = el('div', null, 'ccgrp'), lab = el('button', mt(m.nome), 'link cclab'); lab.type = 'button'; lab.title = 'Solo le categorie di ' + mt(m.nome);
+    lab.addEventListener('click', () => { const allOn = cs.every(c => MV.cats.has(c.id)); cs.forEach(c => allOn ? MV.cats.delete(c.id) : MV.cats.add(c.id)); go(); });
+    row.append(lab, ...cs.map(c => { const b = el('button', null, 'chip small'), sw = el('i', null, 'mcb'); b.type = 'button'; b.setAttribute('aria-pressed', String(!MV.cats.size || MV.cats.has(c.id)));
+      sw.style.setProperty('--mc', catCol(c.id)); b.append(sw, document.createTextNode(c.nome));
+      holdSolo(b, () => { MV.cats = new Set([c.id]); go(); });
+      b.addEventListener('click', () => { if (!MV.cats.size) MV.cats.add(c.id); else if (MV.cats.has(c.id)) MV.cats.delete(c.id); else MV.cats.add(c.id); go(); });   // come in Analisi: con tutte attive, il primo tocco isola la categoria
+      return b; }));
+    return row; }).filter(Boolean);
+  box.classList.toggle('some', MV.cats.size > 0);
+  box.replaceChildren(el('span', 'Categorie', 'mvccl'), all, ...rows);
+}
 function fillMvCats() {
+  drawMvCatChips();
   const ck = $('mvCat').value, mid = $('mvMacro').value, tipoDb = MV.tipo === 'spese' ? 'uscita' : 'entrata';
   const macros = new Set(meta.macros.filter(m => m.tipo === tipoDb && (!mid || String(m.id) === mid)).map(m => m.id));
   const cats = meta.cats.filter(c => macros.has(c.macro_id)).sort(byCatOrd);
@@ -6687,7 +6720,7 @@ function mvFiltered() {
   const rows = MV.data[MV.tipo] || [], a = $('mvAnno').value, m = $('mvMese').value, mac = $('mvMacro').value, cat = $('mvCat').value, k = $('mvConto').value;
   const q = $('mvQ').value.trim().toLowerCase(), esc = $('mvEsc').checked, mov = isMov();
   return rows.filter(r => (!a || String(r.anno) === a) && (!m || String(r.mese) === m)
-    && (!mov || ((!mac || String(catInfo(r.categoria_id).macroId) === mac) && (!cat || String(r.categoria_id) === cat) && (!esc || r.da_escludere)))
+    && (!mov || ((!mac || String(catInfo(r.categoria_id).macroId) === mac) && (!cat || String(r.categoria_id) === cat) && (!MV.cats || !MV.cats.size || MV.cats.has(r.categoria_id)) && (!esc || r.da_escludere)))
     && (!k || String(r.conto_id) === k || String(r.conto_da_id) === k || String(r.conto_a_id) === k)
     && (!q || [r.nota, mov ? catInfo(r.categoria_id).nome : '', String(r.importo).replace('.', ',')].join(' ').toLowerCase().includes(q)));
 }
@@ -6695,7 +6728,7 @@ function renderMv() {
   { const n = { spese: 'Uscite', entrate: 'Entrate', trasferimenti: 'Trasferimenti', saldi: 'Saldi' }[MV.tipo] || 'Movimenti', y = $('mvAnno') && $('mvAnno').value, mm = $('mvMese') && $('mvMese').value;   // come «Ultime uscite» in Inserisci: l’elenco ha il suo titolo
     $('mvTitle').textContent = n + (mm ? ' di ' + MESI[+mm - 1].toLowerCase() : '') + (y ? ' ' + y : ''); }
   const rows = mvFiltered(), nEsc = rows.filter(r => r.da_escludere).length, tot = sum(rows.filter(r => !r.da_escludere).map(r => r.importo)), ul = $('mvList');   // il totale come in Budget e Analisi: senza le righe «fuori dai totali»
-  const nf = ['mvAnno', 'mvMese', 'mvMacro', 'mvCat', 'mvConto'].filter(id => $(id).value && !$(id).closest('[hidden]') && !(id === 'mvAnno' && $(id).value === String(new Date().getFullYear()))).length + ($('mvEsc').checked ? 1 : 0);
+  const nf = ['mvAnno', 'mvMese', 'mvMacro', 'mvCat', 'mvConto'].filter(id => $(id).value && !$(id).closest('[hidden]') && !(id === 'mvAnno' && $(id).value === String(new Date().getFullYear()))).length + ($('mvEsc').checked ? 1 : 0) + (MV.cats && MV.cats.size && isMov() ? 1 : 0);
   $('mvFiltN').textContent = nf ? nf + (nf === 1 ? ' attivo' : ' attivi') : '';
   const nome = { spese: ['uscita', 'uscite'], entrate: ['entrata', 'entrate'], trasferimenti: ['trasferimento', 'trasferimenti'], saldi: ['saldo', 'saldi'] }[MV.tipo];
   const per = $('mvAnno').value ? (($('mvMese').value ? MESI[+$('mvMese').value - 1].toLowerCase() + ' ' : '') + $('mvAnno').value) : 'tutti gli anni';
