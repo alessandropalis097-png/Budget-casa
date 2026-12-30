@@ -472,16 +472,21 @@ svg.hl .lk.on { opacity: .75; }
   .dash > [data-sz="12"] { grid-column: 1 / -1; } .dash > [data-sz="6"] { grid-column: span 6; } .dash > [data-sz="4"] { grid-column: span 4; } .dash > [data-sz="3"] { grid-column: span 3; }
 }
 section.card > .csz { display: none; }
-section.card > .cinf { position: absolute; top: 0.5rem; right: 4.75rem; width: 1.6rem; height: 1.6rem; min-height: 0; padding: 0; border: 1.5px solid currentColor; border-radius: 50%; background: none; color: var(--muted); font: italic 700 0.8125rem/1 Georgia, serif; cursor: pointer; opacity: 0.7; }
-section.card > .cinf::before { content: ""; position: absolute; inset: -0.55rem; }
-section.card > .cinf:hover, section.card > .cinf[aria-expanded="true"] { opacity: 1; color: var(--accent); }
-@media (max-width: 55.99rem) { section.card > .cinf { right: 2.6rem; } }
+/* (v74) le tre icone del riquadro sono uguali: stessa misura, stesso tratto, stessa distanza */
+section.card > .chide, section.card > .csz, section.card > .cinf { position: absolute; top: 0.45rem; width: 1.9rem; height: 1.9rem; min-height: 0; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--muted); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; opacity: 0.55; transition: opacity .15s ease-out, background-color .15s ease-out; }
+section.card > .chide svg, section.card > .csz svg, section.card > .cinf svg { width: 1.05rem; height: 1.05rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+section.card > .chide { right: 0.45rem; } section.card > .csz { right: 2.45rem; } section.card > .cinf { right: 4.45rem; }
+@media (max-width: 55.99rem) { section.card > .cinf { right: 2.45rem; } }
+section.card:hover > .chide, section.card:hover > .csz, section.card:hover > .cinf, section.card > .cinf[aria-expanded="true"], section.card > :is(.chide, .csz, .cinf):focus-visible { opacity: 1; }
+section.card > :is(.chide, .csz, .cinf):hover { background: color-mix(in srgb, var(--ink) 8%, transparent); color: var(--ink); }
+section.card > .cinf[aria-expanded="true"] { color: var(--accent); }
+section.card > :is(.csz, .cinf)::before { content: ""; position: absolute; inset: -0.45rem; }
 section.card > .cinfo { position: absolute; z-index: 35; top: 2.6rem; right: 0.75rem; left: 0.75rem; max-width: 32rem; margin-left: auto; max-height: 60vh; overflow: auto; padding: 0.75rem 1rem 0.5rem; background: var(--surface); border: 1px solid var(--line); border-radius: 0.75rem; box-shadow: 0 0.8rem 1.8rem -0.8rem color-mix(in srgb, var(--ink) 35%, transparent); font-size: 0.875rem; }
 section.card > .cinfo p { margin: 0 0 0.5rem; } section.card > .cinfo details.howto > summary .more, section.card > .cinfo .hclose { display: none; } section.card > .cinfo details.howto > summary { cursor: default; pointer-events: none; }
 section.card > .cinfo > button.link { float: right; min-height: 2.25rem; margin: -0.4rem -0.3rem 0 0.5rem; }
-section.card { position: relative; } .card .chd h3, section.card > h3 { padding-right: 5.5rem; } section.card .tblhead { padding-right: 5rem; }
-@media (min-width: 56rem) { .dash > section.card > .csz { display: inline-flex; position: absolute; top: 0.45rem; right: 2.6rem; width: 1.9rem; height: 1.9rem; min-height: 0; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--muted); align-items: center; justify-content: center; cursor: pointer; opacity: 0.35; }
-  .dash > section.card:hover > .csz, .dash > section.card > .csz:focus-visible { opacity: 1; } .csz svg { width: 1rem; height: 1rem; fill: none; stroke: currentColor; stroke-width: 2; } }
+section.card { position: relative; } .dash > section.card h3:not(.tblhead h3) { padding-right: 6.25rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } section.card .tblhead { padding-right: 5rem; }
+@media (max-width: 55.99rem) { .dash > section.card h3:not(.tblhead h3) { padding-right: 4.25rem; white-space: normal; } }
+@media (min-width: 56rem) { .dash > section.card > .csz { display: inline-flex; } }
 @media (max-width: 30rem) { .donutwrap { grid-template-columns: 1fr; } .donutwrap svg { max-width: 12rem; margin: 0 auto; } }
 @media (min-width: 64rem) { .span2 .donutwrap { grid-template-columns: 12rem 1fr; column-gap: 2.5rem; } .span2 .dlist { max-width: 34rem; } .span2 .dlist li { break-inside: avoid; } }
 
@@ -662,10 +667,11 @@ tr.sub2 td { color: var(--muted); }
 .cv svg { display: block; max-width: 100%; height: auto; }
 .cv .donutwrap svg { width: 100%; max-width: 12rem; margin: 0 auto; }
 .card .csub { margin: -0.2rem 0 0.5rem; }
-.dash > .card.an { display: grid; grid-row: span 2; grid-template-rows: subgrid; row-gap: 0; align-content: start; }
+.dash > .card.an { display: flex; flex-direction: column; }   /* (v74) prima: due righe di griglia condivise, che con riquadri di tipo diverso lasciavano buchi in alto */
+@media (min-width: 56rem) { .dash > .card.an > .chd { min-height: 4.6rem; } .dash > section.card:not(.an):not(:has(> .tblhead)) > :first-child:not(.legend) + :not(.legend) { margin-top: 2.1rem; } .dash > section.card:not(.an) > .legend:empty { display: none; } }   /* stesso spazio per titolo e legenda: i grafici affiancati partono alla stessa altezza */
 .card.an > .chd, .card.an > .cmain { min-width: 0; }
 .card.an > .chd .legend { margin-bottom: 0.25rem; }
-.dash > .card.st { display: grid; grid-row: span 2; grid-template-rows: subgrid; row-gap: 0; }
+.dash > .card.st { display: flex; flex-direction: column; }
 .card.st > div { min-width: 0; }
 .card .tablewrap { border: 0; border-radius: 0; }
 .bg0{background:var(--c0)} .bg1{background:var(--c1)} .bg2{background:var(--c2)} .bg3{background:var(--c3)} .bg4{background:var(--c4)} .bg5{background:var(--c5)} .bg6{background:var(--c6)} .bg7{background:var(--c7)}
@@ -1115,7 +1121,7 @@ body.nosel { -webkit-user-select: none; user-select: none; }
 .catchips { position: relative; }
 html:not([data-test]) #mvMacroL, html:not([data-test]) #mvCatL { display: none !important; }   /* (v72) sostituiti dalle categorie a scelta */
 .mvcc { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.4rem; margin: 0.25rem 0 0.5rem; } .mvcc .mvccl { font-size: 0.8125rem; color: var(--muted); margin-right: 0.3rem; }
-.mvcc .cclab { min-height: 2.25rem; font-weight: 600; }
+.mvcc .mvmac { display: flex; flex-wrap: wrap; gap: 0.35rem 0.4rem; flex-basis: 100%; } .mvcc .cctog { flex-basis: 100%; text-align: left; min-height: 2.5rem; } .mvcc .chip.part i { background: linear-gradient(135deg, var(--mc) 50%, transparent 50%) !important; }
 .catchips .ccpop { position: absolute; z-index: 25; top: 0; left: 13.5rem; width: min(46rem, calc(100% - 13.5rem)); max-height: min(70vh, 34rem); overflow: auto; padding: 0.75rem 1rem 0.9rem; background: var(--surface); border: 1px solid var(--line); border-radius: 0.75rem; box-shadow: 0 0.8rem 1.8rem -0.8rem color-mix(in srgb, var(--ink) 35%, transparent); }
 .catchips .cctop { display: flex; justify-content: space-between; align-items: center; } .catchips .ccx { font-size: 0.875rem; }
 .catchips .ccpop .ccgrp { padding-top: 0.5rem; }
@@ -1141,7 +1147,6 @@ td.ov-cum.ov-g1, td.ov-cum.ov-g2, td.ov-cum.ov-g3, td.ov-cum.ov-g1 :not(.tri), t
 @media (max-width: 40rem) { #andAnswer:empty { min-height: 4.9rem; } #andCore:not(.embedded) #andSel:not(:has(button)) { min-height: 5.75rem; } .mvtools { min-height: 6.4rem; } }
 #viewBudget.nodata #buCtl, #viewBudget.nodata #buBar, #viewBudget.nodata .buhead .switch { display: none !important; }
 section.card > .chide { position: absolute; top: 0.45rem; right: 0.45rem; width: 1.9rem; height: 1.9rem; min-height: 0; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--muted); font-size: 1.15rem; line-height: 1; cursor: pointer; opacity: 0.35; transition: opacity .15s ease-out, background-color .15s ease-out; }
-section.card:hover > .chide, section.card > .chide:focus-visible { opacity: 1; } section.card > .chide:hover { background: color-mix(in srgb, var(--ink) 8%, transparent); color: var(--ink); }
 @media (hover: none) { section.card > .chide { opacity: 0.72; } }
 section.card > .chide::before { content: ""; position: absolute; inset: -0.45rem; }   /* (v68) area di tocco da 44 px, l’icona resta piccola */   /* (v58) contrasto ≥ 3:1 sul telefono */
 section.card > h3:first-child, section.card > div:first-child > h3, section.card > .chd > h3, section.card > .tblhead { padding-right: 1.8rem; }
@@ -4775,11 +4780,14 @@ const SZ_N = { 12: 'intero', 6: 'metà', 4: 'un terzo', 3: 'un quarto' };
 let szT = null;
 let szLast = 0;
 function szRedraw() { if (Date.now() - szLast < 2000) return; clearTimeout(szT); szT = setTimeout(() => { szLast = Date.now(); try { if (curView === 'ana') renderAnalisi(); else if (curView === 'and') renderSpese(); else if (curView === 'bud') budRedraw(); } catch (_) {} }, 0); }   // una volta sola: al secondo giro la larghezza è già quella
+/* (v74) nessun riquadro più stretto del suo minimo: torte, tabelle, simulazioni e flussi almeno a metà, gli altri grafici almeno un terzo */
+function szMin(c) { if (c.querySelector('.donutwrap, table, .simctl, .sankey, .kpis, .heat, .dlist, .legend .chip:nth-child(7)')) return 6; return 4; }
+function szFit(c) { const m = szMin(c), z = +(c.dataset.sz || 0); if (z && z < m) c.dataset.sz = m; }
 function szButton(c, k, id) {   /* larghezza del riquadro, uguale per tutti come l’ordine: intero → metà → un terzo → un quarto */
   const cur = () => +(c.dataset.sz || (c.classList.contains('span2') ? 12 : 6));
   const b = el('button', null, 'csz'); b.type = 'button'; b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16M4 12l4-4M4 12l4 4M20 12l-4-4M20 12l-4 4"/></svg>';
   const lab = () => { const t = 'Larghezza: ' + SZ_N[cur()] + ' (tocca per cambiare)'; b.title = t; b.setAttribute('aria-label', t); }; lab();
-  b.addEventListener('click', e => { e.stopPropagation(); const seq = [12, 6, 4, 3], n = seq[(seq.indexOf(cur()) + 1) % seq.length]; c.dataset.sz = n;
+  b.addEventListener('click', e => { e.stopPropagation(); const seq = [12, 6, 4, 3].filter(z => z >= szMin(c)), n = seq[(seq.indexOf(cur()) + 1) % seq.length] || 12; c.dataset.sz = n;
     saveOrder(SZ_K, [...szList().filter(y => !(y.split('|')[0] === k && y.split('|')[1] === id)), [k, id, n].join('|')]); lab(); try { if (curView === 'ana') renderAnalisi(); else if (curView === 'and') renderSpese(); else if (curView === 'bud') budRedraw(); else window.dispatchEvent(new Event('resize')); } catch (_) {} });   // i grafici si ridisegnano alla nuova larghezza
   return b; }
 function hidList() { try { const o = JSON.parse(localStorage.getItem('budget_casa_ord_' + HID_K) || '[]'); return Array.isArray(o) ? o.filter(x => typeof x === 'string') : []; } catch (_) { return []; } }
@@ -4793,7 +4801,7 @@ function cardInfo(c) {
   let box = c.querySelector(':scope > .cinfo');
   if (!box) {
     box = el('div', null, 'cinfo'); box.hidden = true; box.id = 'ci' + (++cardInfo.n); box.setAttribute('role', 'note');
-    const b = el('button', 'i', 'cinf'); b.type = 'button'; b.setAttribute('aria-expanded', 'false'); b.setAttribute('aria-controls', box.id);
+    const b = el('button', null, 'cinf'); b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>'; b.type = 'button'; b.setAttribute('aria-expanded', 'false'); b.setAttribute('aria-controls', box.id);
     const h = c.querySelector('h3'); const t = 'Come si legge' + (h ? ' «' + h.textContent.trim() + '»' : ''); b.title = t; b.setAttribute('aria-label', t);
     const x = el('button', 'Chiudi', 'link'); x.type = 'button';
     const tog = o => { box.hidden = !o; b.setAttribute('aria-expanded', String(o)); c.classList.toggle('infoon', o); };
@@ -4809,11 +4817,11 @@ function hidCards(d, k, scope) {
   [...d.children].filter(c => c.matches && c.matches('section.card')).forEach(c => {
     const id = cardId(c); if (!id) return;
     c.classList.toggle('uhid', hidHas(k, id));
-    { const z = szList().find(y => y.split('|')[0] === k && y.split('|')[1] === id), was = c.dataset.sz || ''; if (z) c.dataset.sz = z.split('|')[2]; else delete c.dataset.sz; if ((c.dataset.sz || '') !== was && c.querySelector('svg')) szRedraw(); }
+    { const z = szList().find(y => y.split('|')[0] === k && y.split('|')[1] === id), was = c.dataset.sz || ''; if (z) c.dataset.sz = z.split('|')[2]; else delete c.dataset.sz; szFit(c); if ((c.dataset.sz || '') !== was && c.querySelector('svg')) szRedraw(); }
     cardInfo(c);
     if (c.querySelector(':scope > .chide')) return;
     if (c.parentElement && c.parentElement.classList.contains('dash')) c.append(szButton(c, k, id));
-    const h = c.querySelector('h3'), t = h ? h.textContent.trim() : id, x = el('button', '×', 'chide'); x.type = 'button'; x.title = 'Togli questo riquadro (lo rimetti da Impostazioni › Grafici e tabelle)'; x.setAttribute('aria-label', 'Togli «' + t + '»');
+    const h = c.querySelector('h3'), t = h ? h.textContent.trim() : id, x = el('button', null, 'chide'); x.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>'; x.type = 'button'; x.title = 'Togli questo riquadro (lo rimetti da Impostazioni › Grafici e tabelle)'; x.setAttribute('aria-label', 'Togli «' + t + '»');
     x.addEventListener('click', e => { e.stopPropagation(); const tt = (c.querySelector('h3') || {}).textContent || t, entry = [k, id, tt.trim(), SCOPE_N[scope] || ''].join('|');
       saveOrder(HID_K, [...hidList().filter(y => !(y.split('|')[0] === k && y.split('|')[1] === id)), entry]); c.classList.add('uhid');
       toast('Tolto «' + tt.trim() + '». Lo rimetti da Impostazioni › Grafici e tabelle.', { action: 'Annulla', onAction: () => { saveOrder(HID_K, hidList().filter(y => y !== entry)); c.classList.remove('uhid'); } }); });
@@ -6724,17 +6732,23 @@ function drawMvCatChips() {
   MV.cats = new Set([...MV.cats].filter(id => ids.includes(id)));
   const go = () => { MV.shown = 100; drawMvCatChips(); renderMv(); };
   const all = el('button', 'Tutte', 'chip small'); all.type = 'button'; all.setAttribute('aria-pressed', !MV.cats.size); all.addEventListener('click', () => { MV.cats.clear(); go(); });
-  const rows = ms.map(m => { const cs = meta.cats.filter(c => c.macro_id === m.id).sort(byCatOrd); if (!cs.length) return null;
-    const row = el('div', null, 'ccgrp'), lab = el('button', mt(m.nome), 'link cclab'); lab.type = 'button'; lab.title = 'Solo le categorie di ' + mt(m.nome);
-    lab.addEventListener('click', () => { const allOn = cs.every(c => MV.cats.has(c.id)); cs.forEach(c => allOn ? MV.cats.delete(c.id) : MV.cats.add(c.id)); go(); });
-    row.append(lab, ...cs.map(c => { const b = el('button', null, 'chip small'), sw = el('i', null, 'mcb'); b.type = 'button'; b.setAttribute('aria-pressed', String(!MV.cats.size || MV.cats.has(c.id)));
+  /* (v74) come in Analisi: in vista le macro-categorie; le categorie si aprono sotto con «Scegli le categorie» */
+  const grp = ms.slice().sort((a, b) => macroRank(a.id) - macroRank(b.id)).map(m => ({ m, cs: meta.cats.filter(c => c.macro_id === m.id).sort(byCatOrd) })).filter(g => g.cs.length);
+  const mchips = grp.map(({ m, cs }) => { const b = el('button', null, 'chip'), sw = el('i', null, 'mcb'); b.type = 'button'; sw.style.setProperty('--mc', macroCol(m.nome)); b.append(sw, document.createTextNode(mt(m.nome)));
+    const some = cs.some(c => MV.cats.has(c.id)), allIn = cs.every(c => MV.cats.has(c.id)); b.setAttribute('aria-pressed', String(!MV.cats.size || some)); if (some && !allIn) b.classList.add('part');
+    holdSolo(b, () => { MV.cats = new Set(cs.map(c => c.id)); go(); });
+    b.addEventListener('click', () => { if (!MV.cats.size) cs.forEach(c => MV.cats.add(c.id)); else if (allIn) cs.forEach(c => MV.cats.delete(c.id)); else cs.forEach(c => MV.cats.add(c.id)); go(); });
+    b.title = 'Tocca per mettere o togliere · tieni premuto per vedere solo questa'; return b; });
+  const tg = el('button', (MV.ccOpen ? 'Nascondi le categorie' : 'Scegli le categorie') + (MV.cats.size ? ' (' + MV.cats.size + ')' : ''), 'link cctog'); tg.type = 'button'; tg.setAttribute('aria-expanded', String(!!MV.ccOpen));
+  tg.addEventListener('click', () => { MV.ccOpen = !MV.ccOpen; drawMvCatChips(); });
+  const rows = !MV.ccOpen ? [] : grp.map(({ m, cs }) => { const row = el('div', null, 'ccgrp'); row.append(el('span', mt(m.nome), 'cclab'), ...cs.map(c => { const b = el('button', null, 'chip small'), sw = el('i', null, 'mcb'); b.type = 'button'; b.setAttribute('aria-pressed', String(!MV.cats.size || MV.cats.has(c.id)));
       sw.style.setProperty('--mc', catCol(c.id)); b.append(sw, document.createTextNode(c.nome));
       holdSolo(b, () => { MV.cats = new Set([c.id]); go(); });
-      b.addEventListener('click', () => { if (!MV.cats.size) MV.cats.add(c.id); else if (MV.cats.has(c.id)) MV.cats.delete(c.id); else MV.cats.add(c.id); go(); });   // come in Analisi: con tutte attive, il primo tocco isola la categoria
-      return b; }));
-    return row; }).filter(Boolean);
+      b.addEventListener('click', () => { if (!MV.cats.size) MV.cats.add(c.id); else if (MV.cats.has(c.id)) MV.cats.delete(c.id); else MV.cats.add(c.id); go(); });
+      return b; })); return row; });
   box.classList.toggle('some', MV.cats.size > 0);
-  box.replaceChildren(el('span', 'Categorie', 'mvccl'), all, ...rows);
+  const top = el('div', null, 'mvmac'); top.append(all, ...mchips);
+  box.replaceChildren(top, tg, ...rows);
 }
 function fillMvCats() {
   drawMvCatChips();
