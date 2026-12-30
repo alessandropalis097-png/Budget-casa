@@ -12,8 +12,8 @@
 <meta name="apple-mobile-web-app-title" content="Auto">
 <style>
 @font-face { font-family: "Lora"; src: url(lora.woff) format("woff"); font-weight: 600; font-display: swap; }
-:root { color-scheme: light dark; --bg:#f5f3ee; --surface:#fffefb; --ink:#26241f; --muted:#66615a; --line:#e3ded4; --accent:#3d6b55; --accent-ink:#fff; --danger:#a8392b; --ok:#2d6a3e; --field:#faf8f3; --warn-bg:#fff4d1; --warn-ink:#6b5300; --altre:#a39684; --ale:#3d5f8f; --clo:#c0683a; --serif:"Lora",Georgia,serif; }
-@media (prefers-color-scheme: dark) { :root { --bg:#181919; --surface:#222423; --ink:#eeede9; --muted:#a9a8a2; --line:#353735; --accent:#93c3a6; --accent-ink:#14241b; --danger:#f0907f; --ok:#8fd0a2; --field:#2a2c2b; --warn-bg:#3a3016; --warn-ink:#f2d47a; --altre:#8c8172; --ale:#93b2e0; --clo:#eba079; } }
+:root { color-scheme: light dark; --bg:#f5f3ee; --surface:#fffefb; --ink:#26241f; --muted:#66615a; --line:#e3ded4; --accent:#3d6b55; --accent-ink:#fff; --danger:#a8392b; --ok:#2d6a3e; --field:#faf8f3; --warn-bg:#fff4d1; --warn-ink:#6b5300; --altre:#a39684; --a1:#a8842a; --a3:#22845a; --a2:#7564a8; --a4:#2f7d86; --a5:#94506f; --serif:"Lora",Georgia,serif; }
+@media (prefers-color-scheme: dark) { :root { --bg:#181919; --surface:#222423; --ink:#eeede9; --muted:#a9a8a2; --line:#353735; --accent:#93c3a6; --accent-ink:#14241b; --danger:#f0907f; --ok:#8fd0a2; --field:#2a2c2b; --warn-bg:#3a3016; --warn-ink:#f2d47a; --altre:#8c8172; --a1:#c0972f; --a3:#4fb38a; --a2:#9f86e0; --a4:#6cc0c8; --a5:#d996b6; } }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 html, body { margin: 0; overflow-x: clip; }
@@ -69,7 +69,6 @@ svg { display: block; width: 100%; height: auto; touch-action: pan-y; } svg text
 .legend { font-size: .8125rem; color: var(--muted); display: flex; gap: 1rem; flex-wrap: wrap; margin-top: .375rem; }
 .hb { display: grid; grid-template-columns: fit-content(8rem) 1fr auto; gap: .375rem .625rem; align-items: center; font-size: .9375rem; font-variant-numeric: tabular-nums; }
 .hb i { display: block; height: .875rem; background: var(--accent); border-radius: 0 4px 4px 0; min-width: 2px; } .hb i.neg { background: var(--muted); } .hb span:nth-child(3n) { text-align: right; }
-rect.ale { fill: var(--ale); } rect.clo { fill: var(--clo); } .key.ale { background: var(--ale); } .key.clo { background: var(--clo); }
 .kpis.fam { margin-bottom: .75rem; } .fam .kpi:first-child { grid-column: 1 / -1; }
 .key.o, .cmp i.o { background: var(--altre); }
 .cmp > div { padding: .625rem 0; border-top: 1px solid var(--line); font-variant-numeric: tabular-nums; } .cmp > div:first-child { border-top: 0; }
@@ -81,7 +80,7 @@ th, td { text-align: right; padding: .5rem .5rem; border-bottom: 1px solid var(-
 @media (min-width: 48rem) {
   main { padding-bottom: 3rem; }
   nav { position: static; border: 0; background: none; border-bottom: 1px solid var(--line); margin-bottom: 1.25rem; padding: 0; } nav button { flex: none; min-height: 2.75rem; padding: 0 1.25rem; border-top: 0; border-bottom: 3px solid transparent; } nav button[aria-current=page] { border-bottom-color: var(--accent); }
-  .kpis { grid-template-columns: repeat(4, 1fr); } .dash { grid-template-columns: 1fr 1fr; } .wide { grid-column: 1 / -1; } .kpis.fam { grid-template-columns: repeat(3, 1fr); } .fam .kpi:first-child { grid-column: auto; }
+  .kpis { grid-template-columns: repeat(4, 1fr); } .dash { grid-template-columns: 1fr 1fr; } .wide { grid-column: 1 / -1; } .kpis.fam { grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); } .fam .kpi:first-child { grid-column: auto; }
 }
 </style>
 </head>
@@ -141,7 +140,7 @@ th, td { text-align: right; padding: .5rem .5rem; border-bottom: 1px solid var(-
     </section>
 
     <section id="v-cfr" class="dash" hidden>
-      <div class="card wide"><h2>Costi auto della famiglia</h2><p class="read">Ale: prima Clio, da febbraio 2026 Enyaq. Clo: T-Cross.</p>
+      <div class="card wide"><h2>Costi auto della famiglia</h2><p class="read">Le auto che la famiglia aveva in ogni periodo.</p>
         <div class="two" style="max-width:30rem"><label>Periodo<select id="famAnno"></select></label><label class="chk" style="align-self:end;margin-bottom:.875rem"><input id="famAcq" type="checkbox"><span>Con acquisto, vendita e rate</span></label></div>
         <div id="famK" class="kpis fam"></div><div id="famG"></div>
         <p id="famW" class="msg warn" hidden></p>
@@ -327,7 +326,7 @@ function passo(max) { const p = 10 ** Math.floor(Math.log10(max || 1)); return [
 function base(s, n, min, max, etich, leggi, p, dflt) {
   const W = Math.max(240, s.clientWidth - (s.classList.contains('card') ? 32 : 0)), H = Math.round(Math.min(260, Math.max(176, W * .5))), L = max >= 1e4 ? 54 : 44, B = 24, T = 10, svg = sv('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img' }), st = passo(max - min), w = (W - L - 6) / n;
   const x = i => L + w * (i + .5), y = v => T + (H - T - B) * (1 - (v - min) / (max - min));
-  for (let g = Math.ceil(min / st) * st; g <= max + 1e-9; g += st) svg.append(sv('line', { class: 'grid', x1: L, x2: W, y1: y(g), y2: y(g) }), sv('text', { x: L - 6, y: y(g) + 4, 'text-anchor': 'end' }, f1(g)));
+  for (let g = Math.ceil(min / st) * st; g <= max + 1e-9; g += st) svg.append(sv('line', { class: 'grid', x1: L, x2: W, y1: y(g), y2: y(g) }), sv('text', { x: L - 6, y: y(g) + 4, 'text-anchor': 'end' }, f1(Math.abs(g) < 1e-9 ? 0 : g)));
   if (n === 12 && etich.length === 12 && w < 27) etich = etich.map(([i, t]) => [i, t[0].toUpperCase()]);   // telefono: iniziali dei mesi
   etich.forEach(([i, t]) => svg.append(sv('text', { x: x(i), y: H - 6, 'text-anchor': 'middle' }, t)));
   p.textContent = dflt; svg.setAttribute('aria-label', dflt);
@@ -388,33 +387,34 @@ function riepilogo() {
 
 /* ---------- confronto ---------- */
 const corto = c => c.nome.replace(/^(Renault|VW|Skoda) /, ''), E = c => c.alimentazione === 'elettrica';
-/* chi usa quale auto (id nella tabella «auto»): una nuova auto va aggiunta qui */
-const CHI = { 1: 'Ale', 3: 'Ale', 2: 'Clo' }, PP = ['Ale', 'Clo'], MESIL = ['gennaio','febbraio','marzo','aprile','maggio','giugno','luglio','agosto','settembre','ottobre','novembre','dicembre'];
+/* costi del parco auto: per ogni periodo contano solo le auto che la famiglia aveva allora
+   (dalla prima voce registrata a oggi, o all'ultima voce se l'auto è archiviata) */
+const MESIL = ['gennaio','febbraio','marzo','aprile','maggio','giugno','luglio','agosto','settembre','ottobre','novembre','dicembre'];
+const tinta = c => `var(--a${(c.id - 1) % 5 + 1})`;
 function famiglia() {
-  const A = [...new Set(VOCI.map(x => x.data.slice(0, 4)))].sort(), sel = $('famAnno'), old = sel.value;
+  const A = [...new Set(VOCI.map(x => x.data.slice(0, 4)))].sort(), sel = $('famAnno'), old = sel.value, ora = oggi();
   sel.replaceChildren(new Option('Tutti gli anni', ''), ...[...A].reverse().map(a => new Option(a, a))); sel.value = A.includes(old) ? old : '';
-  const anno = sel.value, acq = $('famAcq').checked, ora = oggi();
-  const tot = (p, pre) => VOCI.reduce((t, x) => t + ((!p || CHI[x.auto_id] === p) && x.data.startsWith(pre) && (acq || x.categoria !== ACQ) ? x.costo : 0), 0);
-  const primo = p => VOCI.filter(x => CHI[x.auto_id] === p).map(x => x.data).sort()[0].slice(0, 7), mm = m => +m.slice(0, 4) * 12 + +m.slice(5, 7), mese = m => MESIL[+m.slice(5, 7) - 1] + ' ' + m.slice(0, 4);
-  // auto attive senza voci da più di 90 giorni: i costi successivi mancano
-  const ferme = AUTO.filter(c => c.attiva).map(c => ({ c, d: VOCI.filter(x => x.auto_id === c.id).map(x => x.data).sort().at(-1) })).filter(x => x.d && new Date(ora) - new Date(x.d) > 90 * 864e5 && (!anno || anno >= x.d.slice(0, 4)));
-  const stop = p => { const f = p && ferme.find(x => CHI[x.c.id] === p); return f ? f.d.slice(0, 7) : null; };
-  // mesi coperti: dal primo mese registrato della persona (o da gennaio) a oggi, a dicembre o all'ultima voce se i dati si fermano
-  const mesi = (p, a) => { const da = p && a <= primo(p).slice(0, 4) || !a ? primo(p || 'Ale') : a + '-01', f0 = a && a < ora.slice(0, 4) ? a + '-12' : ora.slice(0, 7), z = stop(p), fine = z && z < f0 && z.slice(0, 4) >= (a || '') ? z : f0; return Math.max(1, mm(fine) - mm(da) + 1); };
-  const k = (t, v, n, c) => { const d = el('div', null, 'kpi'), h = el('span'); if (c) h.append(el('i', null, 'key ' + c)); h.append(t); d.append(h, el('b', eur(v)), el('small', n)); return d; };
-  $('famK').replaceChildren(
-    k('Famiglia', tot('', anno), anno ? eur(tot('', anno) / mesi('', anno)) + ' al mese' : 'da ' + mese(primo('Ale'))),
-    ...PP.map(p => { const v = tot(p, anno), z = stop(p), da = (anno ? '' : ', da ' + mese(primo(p))) + (z ? (anno ? ', fino a ' : ' a ') + mese(z) : ''); return k(p, v, !anno || anno >= primo(p).slice(0, 4) ? eur(v / mesi(p, anno)) + ' al mese' + da : 'nessun dato', p.toLowerCase()); }));
+  const anno = sel.value, acq = $('famAcq').checked, mm = m => +m.slice(0, 4) * 12 + +m.slice(5, 7), mese = m => MESI[+m.slice(5, 7) - 1] + ' ' + m.slice(0, 4);
+  // P: auto in ordine di arrivo; da / a = mesi in famiglia; ferma = attiva ma senza voci da più di 90 giorni (i costi successivi mancano)
+  const P = AUTO.map(c => { const v = VOCI.filter(x => x.auto_id === c.id), d = v.map(x => x.data).sort(), u = d.at(-1); return { c, v, u, da: d[0]?.slice(0, 7), a: c.attiva ? ora.slice(0, 7) : u?.slice(0, 7), ferma: c.attiva && u && new Date(ora) - new Date(u) > 90 * 864e5 }; }).filter(x => x.u).sort((x, y) => x.da < y.da ? -1 : 1);
+  const tot = (p, k) => (p ? [p] : P).reduce((t, q) => t + q.v.reduce((u, x) => u + (x.data.startsWith(k) && (acq || x.categoria !== ACQ) ? x.costo : 0), 0), 0);
+  const avuta = (p, k) => p.da.slice(0, k.length) <= k && p.a.slice(0, k.length) >= k, IN = P.filter(p => avuta(p, anno));
+  const estremi = (da, a, k) => [k && da < k + '-01' ? k + '-01' : da, k && a > k + '-12' ? k + '-12' : a], n = ([da, a]) => Math.max(1, mm(a) - mm(da) + 1);
+  const kpi = (t, v, nota, c) => { const d = el('div', null, 'kpi'), h = el('span'); if (c) { const i = el('i', null, 'key'); i.style.background = tinta(c); h.append(i); } h.append(t); d.append(h, el('b', eur(v)), ...nota.map(t => el('small', t))); return d; };
+  const F = k => estremi(P[0].da, ora.slice(0, 7), k);
+  $('famK').replaceChildren(kpi('Tutte le auto', tot(null, anno), [eur(tot(null, anno) / n(F(anno))) + ' al mese']),
+    ...IN.map(p => { const e = estremi(p.da, p.ferma ? p.u.slice(0, 7) : p.a, anno), v = tot(p, anno); return kpi(corto(p.c), v, [...(acq ? [] : [eur(v / n(e)) + ' al mese']), e[0] === e[1] ? mese(e[0]) : (e[0].slice(0, 4) === e[1].slice(0, 4) ? MESI[+e[0].slice(5, 7) - 1] : mese(e[0])) + ' – ' + mese(e[1])], p.c); }));
   // colonne sovrapposte: un anno per colonna, oppure i mesi dell'anno scelto
-  const C = anno ? MESI.map((m, i) => ({ t: m, l: MESIL[i] + ' ' + anno, k: anno + '-' + String(i + 1).padStart(2, '0') })) : A.map(a => ({ t: a, l: a, k: a }));
-  C.forEach(c => { c.v = PP.map(p => tot(p, c.k)); }); const hi = Math.max(1, ...C.map(c => c.v.reduce((t, v) => t + Math.max(0, v), 0))), lo = Math.min(0, ...C.map(c => c.v.reduce((t, v) => t + Math.min(0, v), 0)));
-  const box = $('famG'); box.replaceChildren(); const p = el('p', '', 'read'); box.append(p);
-  const g = base(box, C.length, lo, hi * 1.05, C.map((c, i) => [i, c.t]), i => C[i].l + ': ' + eur(C[i].v[0] + C[i].v[1]) + ' (Ale ' + eur(C[i].v[0]) + ', Clo ' + eur(C[i].v[1]) + ')', p, 'Tocca una colonna per i dettagli.');
-  C.forEach((c, i) => { let su = 0, giu = 0; const w = Math.min(g.w * .64, 56); c.v.forEach((v, j) => { if (!v) return; const a = v > 0 ? su : giu, b = a + v; if (v > 0) su = b; else giu = b; const y1 = g.y(Math.max(a, b)), h = Math.abs(g.y(a) - g.y(b)); g.svg.append(sv('rect', { class: PP[j].toLowerCase(), rx: 2, x: g.x(i) - w / 2, width: w, y: y1, height: Math.max(1, h - (j && su !== v ? 2 : 0)) })); }); });
-  legenda(box, ['ale', 'Ale'], ['clo', 'Clo']);
-  $('famW').hidden = !ferme.length; $('famW').textContent = ferme.map(({ c, d }) => corto(c) + ': ultima voce del ' + dIt(d) + '. I costi successivi mancano, quindi i totali del periodo sono più bassi del vero.').join(' ');
-  const riga = (a, t) => { const x = el('tr'); a.forEach(v => { const q = el(t, v); if (t === 'th') q.scope = 'col'; x.append(q); }); return x; }, km = a => AUTO.reduce((t, c) => t + rif(c).filter(x => x.data.startsWith(a)).reduce((u, x) => u + x.d, 0), 0);
-  $('famT').replaceChildren(riga(['Anno', 'Ale', 'Clo', 'Famiglia', 'Al mese', 'Km'], 'th'), ...[...A].reverse().map(a => riga([a, ...PP.map(p => a < primo(p).slice(0, 4) ? '–' : eur(tot(p, a))), eur(tot('', a)), eur(tot('', a) / mesi('', a)), f0(km(a))], 'td')), riga(['Totale', ...PP.map(p => eur(tot(p, ''))), eur(tot('', '')), '', f0(km(''))], 'td'));
+  const C = (anno ? MESI.map((m, i) => ({ t: m, l: MESIL[i] + ' ' + anno, k: anno + '-' + String(i + 1).padStart(2, '0') })) : A.map(a => ({ t: a, l: a, k: a }))).map(c => ({ ...c, v: IN.map(p => tot(p, c.k)) }));
+  const somma = (c, f) => c.v.reduce((t, v) => t + (f(v) ? v : 0), 0), hi = Math.max(1, ...C.map(c => somma(c, v => v > 0))), lo = Math.min(0, ...C.map(c => somma(c, v => v < 0)));
+  const box = $('famG'), p = el('p', '', 'read'); box.replaceChildren(p);
+  const g = base(box, C.length, lo * 1.05, hi * 1.05, C.map((c, i) => [i, c.t]), i => { const c = C[i], Q = IN.map((q, j) => [q, c.v[j]]).filter(([q]) => avuta(q, c.k)); return c.l + ': ' + eur(somma(c, () => true)) + (Q.length ? ' (' + Q.map(([q, v]) => corto(q.c) + ' ' + eur(v)).join(', ') + ')' : ''); }, p, 'Tocca una colonna per i dettagli.');
+  C.forEach((c, i) => { let su = 0, giu = 0; const w = Math.min(g.w * .64, 56); c.v.forEach((v, j) => { if (!v) return; const a = v > 0 ? su : giu, b = a + v; if (v > 0) su = b; else giu = b; const e = sv('rect', { rx: 2, x: g.x(i) - w / 2, width: w, y: g.y(Math.max(a, b)), height: Math.max(1, Math.abs(g.y(a) - g.y(b)) - (a ? 2 : 0)) }); e.style.fill = tinta(IN[j].c); g.svg.append(e); }); });
+  const leg = el('div', null, 'legend'); IN.forEach(q => { const x = el('span'), i = el('i', null, 'key'); i.style.background = tinta(q.c); x.append(i, corto(q.c)); leg.append(x); }); box.append(leg);
+  const ferme = P.filter(q => q.ferma && (!anno || anno >= q.u.slice(0, 4)));
+  $('famW').hidden = !ferme.length; $('famW').textContent = ferme.map(q => corto(q.c) + ': ultima voce del ' + dIt(q.u) + '. I costi successivi mancano, quindi i totali del periodo sono più bassi del vero.').join(' ');
+  const riga = (a, t) => { const x = el('tr'); a.forEach(v => { const q = el(t, v); if (t === 'th') q.scope = 'col'; x.append(q); }); return x; }, km = k => AUTO.reduce((t, c) => t + rif(c).filter(x => x.data.startsWith(k)).reduce((u, x) => u + x.d, 0), 0);
+  $('famT').replaceChildren(riga(['Anno', ...P.map(q => corto(q.c)), 'Totale', 'Al mese', 'Km'], 'th'), ...[...A.slice().reverse(), ''].map(a => riga([a || 'Totale', ...P.map(q => avuta(q, a) ? eur(tot(q, a)) : '–'), eur(tot(null, a)), eur(tot(null, a) / n(F(a))), f0(km(a))], 'td')));
 }
 $('famAnno').onchange = $('famAcq').onchange = famiglia;
 function confronto() {
