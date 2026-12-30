@@ -581,6 +581,16 @@ td.nob { color: var(--muted); font-size: 0.8125rem; white-space: normal; line-he
 #buSum td.nob { max-width: 4.5rem; font-weight: 400; }
 @media (max-width: 40rem) { #buESum th:nth-child(4), #buESum td:nth-child(4), #buESum th:nth-child(5), #buESum td:nth-child(5) { display: none; } #buESum th, #buESum td { padding-left: 0.35rem; padding-right: 0.35rem; } #buESum th:nth-child(2) { white-space: normal; } }   /* sul telefono: senza la colonna Budget, come la previsione delle uscite */
 #buSum td .fbsub { white-space: nowrap; margin-left: auto; }
+svg .lgoff { opacity: 0.08; transition: opacity .15s ease-out; }
+/* (v75) tutte le legende dentro i riquadri sono uguali: niente bordi, la voce tolta si vede più chiara e col quadratino vuoto */
+section.card .legend .chip { border: 0 !important; background: none !important; padding: 0.15rem 0.4rem 0.15rem 0.1rem; min-height: 2rem; border-radius: 0.4rem; }
+section.card .legend button.chip:hover { background: color-mix(in srgb, var(--ink) 6%, transparent) !important; }
+section.card .legend .chip i { outline: 0 !important; }
+section.card .legend .chip[aria-pressed=false] { opacity: 0.5; color: var(--muted); }
+section.card .legend .chip[aria-pressed=false] i { background: transparent !important; box-shadow: inset 0 0 0 1.5px currentColor; }
+.chip.lgt { cursor: pointer; }
+@keyframes vin { from { opacity: 0; transform: translateY(0.4rem); } to { opacity: 1; transform: none; } }
+.vin { animation: vin .22s cubic-bezier(.2,.7,.3,1); }
 .pbar { display: none; } .mmtog { display: none; }
 @media (max-width: 40rem) { #buOver .fxcol, #buEOver .fxcol { display: none; } }   /* sul telefono previsione ed effetto stanno nell’elenco con le barre */
 @media (min-width: 40.01rem) { #viewBudget section.card[data-cid="previsione per categoria"], #viewBudget section.card[data-cid="entrate per categoria"] { display: none !important; } }   /* (v68) su computer previsione ed effetto stanno nella tabella per mese */
@@ -668,7 +678,7 @@ tr.sub2 td { color: var(--muted); }
 .cv .donutwrap svg { width: 100%; max-width: 12rem; margin: 0 auto; }
 .card .csub { margin: -0.2rem 0 0.5rem; }
 .dash > .card.an { display: flex; flex-direction: column; }   /* (v74) prima: due righe di griglia condivise, che con riquadri di tipo diverso lasciavano buchi in alto */
-@media (min-width: 56rem) { .dash > .card.an > .chd { min-height: 4.6rem; } .dash > section.card:not(.an):not(:has(> .tblhead)) > :first-child:not(.legend) + :not(.legend) { margin-top: 2.1rem; } .dash > section.card:not(.an) > .legend:empty { display: none; } }   /* stesso spazio per titolo e legenda: i grafici affiancati partono alla stessa altezza */
+@media (min-width: 56rem) { .dash > .card.an > .chd { min-height: 4.6rem; } .dash > .card.st > div:first-child { min-height: 4.6rem; } .dash > section.card:not(.an):not(.st):not(:has(> .tblhead)) > h3:first-child + :not(.legend) { margin-top: 2.1rem; } .dash > section.card:not(.an) > .legend:empty { display: none; } }   /* stesso spazio per titolo e legenda: i grafici affiancati partono alla stessa altezza */
 .card.an > .chd, .card.an > .cmain { min-width: 0; }
 .card.an > .chd .legend { margin-bottom: 0.25rem; }
 .dash > .card.st { display: flex; flex-direction: column; }
@@ -1121,6 +1131,11 @@ body.nosel { -webkit-user-select: none; user-select: none; }
 .catchips { position: relative; }
 html:not([data-test]) #mvMacroL, html:not([data-test]) #mvCatL { display: none !important; }   /* (v72) sostituiti dalle categorie a scelta */
 .mvcc { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem 0.4rem; margin: 0.25rem 0 0.5rem; } .mvcc .mvccl { font-size: 0.8125rem; color: var(--muted); margin-right: 0.3rem; }
+.mvcc { position: relative; }
+#mvCatChips > .ccpop { position: absolute; z-index: 30; top: calc(100% - 0.25rem); left: 0; right: auto; width: 100%; max-height: min(60vh, 30rem); overflow: auto; padding: 0.6rem 1rem 0.9rem; background: var(--surface); border: 1px solid var(--line); border-radius: 0.75rem; box-shadow: 0 0.8rem 1.8rem -0.8rem color-mix(in srgb, var(--ink) 35%, transparent); }
+@media (min-width: 56rem) { #mvCatChips > .ccpop { top: -0.5rem; left: calc(100% + 1.5rem); width: min(44rem, calc(100vw - 100% - 8rem)); max-height: min(70vh, 34rem); } }   /* da computer il pannello si apre di lato, sopra l’elenco */
+#viewMovimenti > .mvside:has(#mvCatChips > .ccpop) { z-index: 40; }
+#mvCatChips > .ccpop .cctop { display: flex; justify-content: space-between; align-items: center; position: sticky; top: -0.6rem; background: var(--surface); padding: 0.3rem 0; z-index: 1; }
 .mvcc .mvmac { display: flex; flex-wrap: wrap; gap: 0.35rem 0.4rem; flex-basis: 100%; } .mvcc .cctog { flex-basis: 100%; text-align: left; min-height: 2.5rem; } .mvcc .chip.part i { background: linear-gradient(135deg, var(--mc) 50%, transparent 50%) !important; }
 .catchips .ccpop { position: absolute; z-index: 25; top: 0; left: 13.5rem; width: min(46rem, calc(100% - 13.5rem)); max-height: min(70vh, 34rem); overflow: auto; padding: 0.75rem 1rem 0.9rem; background: var(--surface); border: 1px solid var(--line); border-radius: 0.75rem; box-shadow: 0 0.8rem 1.8rem -0.8rem color-mix(in srgb, var(--ink) 35%, transparent); }
 .catchips .cctop { display: flex; justify-content: space-between; align-items: center; } .catchips .ccx { font-size: 0.875rem; }
@@ -2626,7 +2641,7 @@ function goAn(id, sec) {
   AN.screen = id; AN.sec = sec || null;
   if (id === 'and') { { const y = $('anAnno').value; if (y && [...$('annoSel').options].some(o => o.value === y)) $('annoSel').value = y; } andCoreHome(); if (S.side === 'entrata') setAndSide('uscita', true); setView('and'); if (sec) setTimeout(() => anScrollSec(sec), 900); return; }
   if ($('viewAnalisi').hidden) { setView('ana'); return; }
-  drawAnNav(); renderAnalisi(true); pushRoute('ana'); if (sec) anScrollSec(sec);
+  drawAnNav(); renderAnalisi(true); vIn($('anBody')); pushRoute('ana'); if (sec) anScrollSec(sec);
 }
 function anScrollSec(sec) { const n = $('an-' + sec + '-top') || $('an-' + sec); if (n) n.scrollIntoView({ block: 'start' }); }
 /* apre una schermata (o una sua sezione) dal nome: scorciatoie e test */
@@ -2667,9 +2682,11 @@ function goSaldi(y, m) {
 }
 let curView = 'ins';
 const VSCROLL = {};
+function vIn(n) { if (!n || matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.dataset.test) return; n.classList.remove('vin'); void n.offsetWidth; n.classList.add('vin'); n.addEventListener('animationend', () => n.classList.remove('vin'), { once: true }); }
 function setView(v, fromRoute) {
   if (v !== curView) toast.dropLocal();
   if (window.kpHide) { const ae = document.activeElement; if (ae && ae.matches && ae.matches('input')) ae.blur(); window.kpHide(); }
+  const pv0 = curView;
   if (curView && curView !== v) VSCROLL[curView === 'and' ? 'ana' : curView] = window.scrollY;   // (v68) tornando a una scheda si riparte da dove la si era lasciata
   curView = v;
   if (v === 'cat' && !$('viewCategorie').hidden) return;
@@ -2679,6 +2696,7 @@ function setView(v, fromRoute) {
   const views = { ins: 'viewInserisci', men: 'viewMensile', and: 'viewAndamento', pat: 'viewPatrimonio', bud: 'viewBudget', mov: 'viewMovimenti', ana: 'viewAnalisi', cat: 'viewCategorie' };
   const tab = { ins: 'tabIns', men: 'tabIns', and: 'tabAna', pat: 'tabPat', bud: 'tabBud', mov: 'tabMov', ana: 'tabAna' }[v];
   for (const k in views) $(views[k]).hidden = k !== v;
+  if (pv0 !== v) vIn($(views[v]));   // (v75) passando da una scheda all’altra, la nuova entra con una dissolvenza breve
   ['tabIns', 'tabMov', 'tabBud', 'tabPat', 'tabAna'].forEach(id => { if (id === tab) $(id).setAttribute('aria-current', 'page'); else $(id).removeAttribute('aria-current'); });
   $('insNav').hidden = v !== 'ins' && v !== 'men';
   $('tabSing').setAttribute('aria-pressed', v === 'ins'); $('tabMen').setAttribute('aria-pressed', v === 'men');
@@ -4541,16 +4559,33 @@ const AN = { sp: [], en: [], tr: [], saldi: [], voci: [], conti: [], years: [], 
 const AN_SCREENS = [['risp', 'Risparmio'], ['and', 'Uscite'], ['entr', 'Entrate'], ['flussi', 'Flussi'], ['inv', 'Investimenti'], ['dett', 'Dettaglio uscite']];
 /* ordine delle schede scelto da chi usa l’app (tenendo premuta una scheda e trascinandola); si ricorda su questo dispositivo */
 function savedOrder(key, ids) { try { const o = JSON.parse(localStorage.getItem('budget_casa_ord_' + key) || '[]'); if (Array.isArray(o)) { const keep = o.filter(x => ids.includes(x)); return [...keep, ...ids.filter(x => !keep.includes(x))]; } } catch (_) {} return ids.slice(); }
+/* (v75) ordine, riquadri tolti e larghezze: si salvano in coda, uno alla volta e sempre con l’ultimo valore (due tocchi veloci non si scavalcano),
+   con l’ora della modifica: all’avvio vince la versione più recente, non sempre quella del database */
+const PREFQ = {};
 function saveOrder(key, ids) {
-  try { localStorage.setItem('budget_casa_ord_' + key, JSON.stringify(ids)); } catch (_) {}
-  if (typeof db !== 'undefined' && PREFS_OK !== false) db.from('preferenze').upsert({ chiave: key, valore: ids, aggiornato: new Date().toISOString() }).then(r => { if (r && r.error) PREFS_OK = false; }, () => {});   // uguale su tutti i dispositivi
+  try { localStorage.setItem('budget_casa_ord_' + key, JSON.stringify(ids)); localStorage.setItem('budget_casa_ordt_' + key, String(Date.now())); } catch (_) {}
+  prefPush(key);
+}
+function prefPush(key, tries = 0) {
+  if (typeof db === 'undefined') return;
+  PREFQ[key] = (PREFQ[key] || Promise.resolve()).then(async () => {
+    let v; try { v = JSON.parse(localStorage.getItem('budget_casa_ord_' + key) || 'null'); } catch (_) { return; } if (v == null) return;
+    const t = +(localStorage.getItem('budget_casa_ordt_' + key) || Date.now());
+    try { const r = await db.from('preferenze').upsert({ chiave: key, valore: v, aggiornato: new Date(t).toISOString() }); if (r && r.error) throw r.error; PREFS_OK = true; try { localStorage.removeItem('budget_casa_ordp_' + key); } catch (_) {} }
+    catch (_) { try { localStorage.setItem('budget_casa_ordp_' + key, '1'); } catch (_) {} if (tries < 3) setTimeout(() => prefPush(key, tries + 1), 4000 * (tries + 1)); }   // senza rete: riprova, e resta da mandare al prossimo avvio
+  });
 }
 let PREFS_OK = null;
 /* all’avvio: le preferenze salvate sul database prevalgono su quelle del dispositivo */
 async function loadPrefs() {
   try {
-    const r = await db.from('preferenze').select('chiave,valore');
+    const r = await db.from('preferenze').select('chiave,valore,aggiornato');
     if (r.error) { PREFS_OK = false; return; } PREFS_OK = true;
+    { const inDb = new Map((r.data || []).map(x => [x.chiave, x])), local = [];
+      try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith('budget_casa_ord_')) local.push(k.slice(16)); } } catch (_) {}
+      local.forEach(key => { const x = inDb.get(key), lt = +(localStorage.getItem('budget_casa_ordt_' + key) || 0), pend = localStorage.getItem('budget_casa_ordp_' + key);
+        if (!x || pend || (lt && lt > Date.parse(x.aggiornato || 0))) { r.data = (r.data || []).filter(y => y.chiave !== key); prefPush(key); } });   // la modifica fatta qui è più nuova: la si tiene e la si manda
+    }
     if (!(r.data || []).length) {   // prima volta: porto sul database l’ordine già scelto su questo dispositivo
       const up = []; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith('budget_casa_ord_')) up.push({ chiave: k.slice(16), valore: JSON.parse(localStorage.getItem(k)), aggiornato: new Date().toISOString() }); } } catch (_) {}
       if (up.length) db.from('preferenze').upsert(up).then(() => {}, () => {});
@@ -4788,13 +4823,13 @@ function szButton(c, k, id) {   /* larghezza del riquadro, uguale per tutti come
   const b = el('button', null, 'csz'); b.type = 'button'; b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16M4 12l4-4M4 12l4 4M20 12l-4-4M20 12l-4 4"/></svg>';
   const lab = () => { const t = 'Larghezza: ' + SZ_N[cur()] + ' (tocca per cambiare)'; b.title = t; b.setAttribute('aria-label', t); }; lab();
   b.addEventListener('click', e => { e.stopPropagation(); const seq = [12, 6, 4, 3].filter(z => z >= szMin(c)), n = seq[(seq.indexOf(cur()) + 1) % seq.length] || 12; c.dataset.sz = n;
-    saveOrder(SZ_K, [...szList().filter(y => !(y.split('|')[0] === k && y.split('|')[1] === id)), [k, id, n].join('|')]); lab(); try { if (curView === 'ana') renderAnalisi(); else if (curView === 'and') renderSpese(); else if (curView === 'bud') budRedraw(); else window.dispatchEvent(new Event('resize')); } catch (_) {} });   // i grafici si ridisegnano alla nuova larghezza
+    const kk = c.dataset.hk || k; saveOrder(SZ_K, [...szList().filter(y => !(y.split('|')[0] === kk && y.split('|')[1] === id)), [kk, id, n].join('|')]);   /* (v75) la sezione attuale del riquadro, non quella di quando è nato il pulsante */ lab(); try { if (curView === 'ana') renderAnalisi(); else if (curView === 'and') renderSpese(); else if (curView === 'bud') budRedraw(); else window.dispatchEvent(new Event('resize')); } catch (_) {} });   // i grafici si ridisegnano alla nuova larghezza
   return b; }
 function hidList() { try { const o = JSON.parse(localStorage.getItem('budget_casa_ord_' + HID_K) || '[]'); return Array.isArray(o) ? o.filter(x => typeof x === 'string') : []; } catch (_) { return []; } }
 const hidHas = (k, id) => hidList().some(x => x.split('|')[0] === k && x.split('|')[1] === id);
 const SCOPE_N = { pat: 'Patrimonio', and: 'Analisi › Uscite', bud: 'Budget', risp: 'Analisi › Risparmio', entr: 'Analisi › Entrate', flussi: 'Analisi › Flussi', inv: 'Analisi › Investimenti', dett: 'Analisi › Dettaglio uscite', ritmo: 'Analisi › Uscite', check: 'Analisi › Risparmio', cassa: 'Analisi › Entrate', var: 'Analisi › Dettaglio uscite', stag: 'Analisi › Dettaglio uscite', conc: 'Analisi › Dettaglio uscite' };
 /* (v73, scelta dell’utente) riquadri affiancabili: niente note e descrizioni lunghe nel riquadro, la spiegazione si apre dall’icona «i» accanto al titolo */
-const INFO_SEL = ':scope > p.hint:not(.readout):not(.keep), :scope > details.howto, :scope > .chd > p.hint:not(.keep), :scope > .chd > details.howto, :scope > .cmain > p.hint:not(.readout):not(.keep), :scope > .cmain > details.howto';
+const INFO_SEL = ':scope > p.hint:not(.readout):not(.keep), :scope > details.howto, :scope.st > div > p.hint:not(.readout):not(.keep), :scope.st > div > details.howto, :scope > .chd > p.hint:not(.keep), :scope > .chd > details.howto, :scope > .cmain > p.hint:not(.readout):not(.keep), :scope > .cmain > details.howto';
 function cardInfo(c) {
   const items = [...c.querySelectorAll(INFO_SEL)].filter(n => !n.closest('.cinfo') && !n.matches('#buWatchP') && n.textContent.trim());
   if (!items.length) return;
@@ -4816,7 +4851,7 @@ document.addEventListener('pointerdown', e => { document.querySelectorAll('secti
 function hidCards(d, k, scope) {
   [...d.children].filter(c => c.matches && c.matches('section.card')).forEach(c => {
     const id = cardId(c); if (!id) return;
-    c.classList.toggle('uhid', hidHas(k, id));
+    c.classList.toggle('uhid', hidHas(k, id)); c.dataset.hk = k;
     { const z = szList().find(y => y.split('|')[0] === k && y.split('|')[1] === id), was = c.dataset.sz || ''; if (z) c.dataset.sz = z.split('|')[2]; else delete c.dataset.sz; szFit(c); if ((c.dataset.sz || '') !== was && c.querySelector('svg')) szRedraw(); }
     cardInfo(c);
     if (c.querySelector(':scope > .chide')) return;
@@ -5101,11 +5136,26 @@ function anKpis(list) {
   });
   return d;
 }
+/* (v75, scelta dell’utente) in tutti i grafici con una legenda: un tocco toglie o rimette la voce, una pressione lunga lascia solo quella.
+   La voce si riconosce dal colore: i segni del grafico con quel colore si attenuano, senza ridisegnare */
+const lgRGB = c => { const i = c.querySelector('i'); if (!i) return ''; if (c.dataset.col) { const t = el('i'); t.style.color = c.dataset.col; document.body.append(t); const v = getComputedStyle(t).color; t.remove(); return v; }
+  const cs = getComputedStyle(i), bg = cs.backgroundColor; if (bg && bg !== 'rgba(0, 0, 0, 0)' && bg !== 'transparent') return bg; const m = /rgba?\([^)]*\)/.exec(cs.backgroundImage || ''); return m ? m[0] : ''; };
+function lgApply(lg) {
+  const card = lg.closest('section.card') || lg.parentElement; if (!card) return;
+  const off = new Set([...lg.querySelectorAll('.chip.lgt[aria-pressed="false"]')].map(lgRGB).filter(Boolean));
+  card.querySelectorAll('svg rect, svg path, svg circle, svg line, svg polyline, svg polygon').forEach(n => { const cs = getComputedStyle(n), f = cs.fill, st = cs.stroke;
+    n.classList.toggle('lgoff', off.size > 0 && (off.has(f) || off.has(st))); });
+}
+function lgSolo(c) { const lg = c.closest('.legend'); const chips = [...lg.querySelectorAll('.chip.lgt')], already = chips.every(x => (x === c) === (x.getAttribute('aria-pressed') === 'true'));
+  chips.forEach(x => x.setAttribute('aria-pressed', String(already || x === c))); lgApply(lg); }
+document.addEventListener('click', e => { const c = e.target.closest && e.target.closest('.chip.lgt'); if (!c) return; c.setAttribute('aria-pressed', String(c.getAttribute('aria-pressed') !== 'true')); lgApply(c.closest('.legend')); });
 function anLegend(items) {
   const d = el('div', null, 'legend');
   items.forEach(it => {
-    const c = el('span', null, 'chip static'), i = el('i');
+    const c = el('button', null, 'chip lgt'), i = el('i'); c.type = 'button'; c.setAttribute('aria-pressed', 'true'); c.title = 'Tocca per togliere o rimettere · tieni premuto per vedere solo questa';   // (v75) ogni legenda si tocca
     if (it.col) { i.className = 'mcb'; i.style.setProperty('--mc', it.col); } else i.className = it.sw;
+    if (it.dash) c.dataset.col = it.dash;
+    holdSolo(c, () => lgSolo(c));
     if (it.line) { i.style.height = '3px'; i.style.borderRadius = '2px'; }
     if (it.dash) { i.style.height = '3px'; i.style.background = 'repeating-linear-gradient(90deg, ' + it.dash + ' 0 4px, transparent 4px 7px)'; }
     c.append(i, document.createTextNode(mt(it.name))); d.append(c);
@@ -6726,6 +6776,7 @@ function fillMvFilters() {
 /* (v72, scelta dell’utente) in Movimenti le categorie si scelgono come in Analisi: macro-categorie in evidenza e le loro categorie;
    un tocco mette o toglie, una pressione lunga tiene solo quella, il nome della macro sceglie tutte le sue categorie */
 if (!MV.cats) MV.cats = new Set();
+document.addEventListener('pointerdown', e => { const bx = $('mvCatChips'); if (MV.ccOpen && bx && bx.querySelector('.ccpop') && !bx.contains(e.target)) { MV.ccOpen = false; drawMvCatChips(); } });
 function drawMvCatChips() {
   const box = $('mvCatChips'); if (!box) return; const mov = isMov(); box.hidden = !mov; if (!mov) { box.replaceChildren(); return; }
   const tipoDb = MV.tipo === 'spese' ? 'uscita' : 'entrata', ms = meta.macros.filter(m => m.tipo === tipoDb), ids = meta.cats.filter(c => ms.some(m => m.id === c.macro_id)).map(c => c.id);
@@ -6740,7 +6791,7 @@ function drawMvCatChips() {
     b.addEventListener('click', () => { if (!MV.cats.size) cs.forEach(c => MV.cats.add(c.id)); else if (allIn) cs.forEach(c => MV.cats.delete(c.id)); else cs.forEach(c => MV.cats.add(c.id)); go(); });
     b.title = 'Tocca per mettere o togliere · tieni premuto per vedere solo questa'; return b; });
   const tg = el('button', (MV.ccOpen ? 'Nascondi le categorie' : 'Scegli le categorie') + (MV.cats.size ? ' (' + MV.cats.size + ')' : ''), 'link cctog'); tg.type = 'button'; tg.setAttribute('aria-expanded', String(!!MV.ccOpen));
-  tg.addEventListener('click', () => { MV.ccOpen = !MV.ccOpen; drawMvCatChips(); });
+  tg.addEventListener('click', () => { MV.ccOpen = !MV.ccOpen; drawMvCatChips(); if (MV.ccOpen) requestAnimationFrame(() => { const pp = $('mvCatChips').querySelector('.ccpop'); if (pp) pp.scrollIntoView({ block: 'nearest', behavior: RM() ? 'auto' : 'smooth' }); }); });
   const rows = !MV.ccOpen ? [] : grp.map(({ m, cs }) => { const row = el('div', null, 'ccgrp'); row.append(el('span', mt(m.nome), 'cclab'), ...cs.map(c => { const b = el('button', null, 'chip small'), sw = el('i', null, 'mcb'); b.type = 'button'; b.setAttribute('aria-pressed', String(!MV.cats.size || MV.cats.has(c.id)));
       sw.style.setProperty('--mc', catCol(c.id)); b.append(sw, document.createTextNode(c.nome));
       holdSolo(b, () => { MV.cats = new Set([c.id]); go(); });
@@ -6748,7 +6799,13 @@ function drawMvCatChips() {
       return b; })); return row; });
   box.classList.toggle('some', MV.cats.size > 0);
   const top = el('div', null, 'mvmac'); top.append(all, ...mchips);
-  box.replaceChildren(top, tg, ...rows);
+  if (!MV.ccOpen) { box.replaceChildren(top, tg); return; }
+  /* (v75) le categorie in un pannello che si sovrappone e scorre da solo, come in Analisi: la pagina non si allunga */
+  const pop = el('div', null, 'ccpop'), x = el('button', 'Chiudi', 'link ccx'), hd = el('div', null, 'cctop'); x.type = 'button';
+  x.addEventListener('click', () => { MV.ccOpen = false; drawMvCatChips(); const t = $('mvCatChips').querySelector('.cctog'); if (t) t.focus(); });
+  hd.append(el('strong', 'Categorie'), x); pop.append(hd, ...rows);
+  pop.addEventListener('keydown', e => { if (e.key === 'Escape') x.click(); });
+  box.replaceChildren(top, tg, pop);
 }
 function fillMvCats() {
   drawMvCatChips();
