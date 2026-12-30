@@ -4889,10 +4889,10 @@ function renderVista() {
       b.addEventListener('click', () => { saveOrder(HID_K, hidList().filter(y => y !== entry)); document.querySelectorAll('section.card.uhid').forEach(c => c.classList.remove('uhid')); restoreHidden(); renderVista(); say($('setMsg'), 'Rimesso «' + t + '».', 'ok'); });
       li.append(el('span', t), el('small', w || ''), b); ul.append(li); });
     p.append(ul);
-    /* (v78) stato del salvataggio di ordine, larghezze e riquadri tolti: se non arriva al database, qui lo si vede */
+    const all = el('button', 'Rimetti tutti', 'link'); all.type = 'button'; all.addEventListener('click', () => { saveOrder(HID_K, []); document.querySelectorAll('section.card.uhid').forEach(c => c.classList.remove('uhid')); renderVista(); say($('setMsg'), 'Tutti i riquadri sono di nuovo visibili.', 'ok'); }); p.append(all); }
+  /* (v78) stato del salvataggio di ordine, larghezze e riquadri tolti: se non arriva al database, qui lo si vede */
   { let ok = 0, er = '', pend = 0; try { ok = +(localStorage.getItem('budget_casa_prefok') || 0); er = localStorage.getItem('budget_casa_preferr') || ''; for (let i = 0; i < localStorage.length; i++) if ((localStorage.key(i) || '').startsWith('budget_casa_ordp_')) pend++; } catch (_) {}
     p.append(el('p', er ? 'Sistemazione dei riquadri: non salvata per tutti (' + er + '). Resta su questo dispositivo e si riprova a ogni apertura.' : pend ? 'Sistemazione dei riquadri: ' + pend + ' modifiche ancora da mandare, si riprova a ogni apertura.' : ok ? 'Sistemazione dei riquadri salvata per tutti, l’ultima volta alle ' + new Date(ok).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }) + ' del ' + new Date(ok).toLocaleDateString('it-IT') + '.' : 'Sistemazione dei riquadri: nessuna modifica da questo dispositivo.', 'hint keep' + (er ? ' bad' : ''))); }
-  const all = el('button', 'Rimetti tutti', 'link'); all.type = 'button'; all.addEventListener('click', () => { saveOrder(HID_K, []); document.querySelectorAll('section.card.uhid').forEach(c => c.classList.remove('uhid')); renderVista(); say($('setMsg'), 'Tutti i riquadri sono di nuovo visibili.', 'ok'); }); p.append(all); }
   box.append(p);
 }
 function restoreHidden() { document.querySelectorAll('.dash[data-hk]').forEach(d => hidCards(d, d.dataset.hk, d.dataset.hs)); }
