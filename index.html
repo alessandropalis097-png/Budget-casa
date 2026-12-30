@@ -467,7 +467,13 @@ svg.hl .lk.on { opacity: .75; }
 @media (min-width: 56rem) {
   .dash { grid-template-columns: 1fr 1fr; }
   .span2 { grid-column: 1 / -1; }
+  /* (v68, idea dell’utente) riquadri come widget: intero, metà, un terzo, un quarto; la griglia ha 12 colonne */
+  .dash { grid-template-columns: repeat(12, minmax(0, 1fr)); } .dash > * { grid-column: span 6; } .dash > .span2 { grid-column: 1 / -1; }
+  .dash > [data-sz="12"] { grid-column: 1 / -1; } .dash > [data-sz="6"] { grid-column: span 6; } .dash > [data-sz="4"] { grid-column: span 4; } .dash > [data-sz="3"] { grid-column: span 3; }
 }
+section.card > .csz { display: none; }
+@media (min-width: 56rem) { .dash > section.card > .csz { display: inline-flex; position: absolute; top: 0.45rem; right: 2.6rem; width: 1.9rem; height: 1.9rem; min-height: 0; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--muted); align-items: center; justify-content: center; cursor: pointer; opacity: 0.35; }
+  .dash > section.card:hover > .csz, .dash > section.card > .csz:focus-visible { opacity: 1; } .csz svg { width: 1rem; height: 1rem; fill: none; stroke: currentColor; stroke-width: 2; } }
 @media (max-width: 30rem) { .donutwrap { grid-template-columns: 1fr; } .donutwrap svg { max-width: 12rem; margin: 0 auto; } }
 @media (min-width: 64rem) { .span2 .donutwrap { grid-template-columns: 12rem 1fr; column-gap: 2.5rem; } .span2 .dlist { max-width: 34rem; } .span2 .dlist li { break-inside: avoid; } }
 
@@ -4748,7 +4754,16 @@ const cardId = c => { if (c.dataset && c.dataset.cid) return c.dataset.cid; cons
 const secId = c => (c.matches && c.matches('section.ansec') && c.id) || '';
 /* grafici e tabelle si possono togliere (× in alto a destra) e rimettere dalle Impostazioni › Grafici e tabelle, nello stesso posto:
    l’ordine salvato non cambia, il riquadro è solo nascosto. Vale per tutti (tabella preferenze, come l’ordine) */
-const HID_K = 'nascosti';
+const HID_K = 'nascosti', SZ_K = 'larghezze';
+function szList() { try { const o = JSON.parse(localStorage.getItem('budget_casa_ord_' + SZ_K) || '[]'); return Array.isArray(o) ? o.filter(x => typeof x === 'string') : []; } catch (_) { return []; } }
+const SZ_N = { 12: 'intero', 6: 'metà', 4: 'un terzo', 3: 'un quarto' };
+function szButton(c, k, id) {   /* larghezza del riquadro, uguale per tutti come l’ordine: intero → metà → un terzo → un quarto */
+  const cur = () => +(c.dataset.sz || (c.classList.contains('span2') ? 12 : 6));
+  const b = el('button', null, 'csz'); b.type = 'button'; b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16M4 12l4-4M4 12l4 4M20 12l-4-4M20 12l-4 4"/></svg>';
+  const lab = () => { const t = 'Larghezza: ' + SZ_N[cur()] + ' (tocca per cambiare)'; b.title = t; b.setAttribute('aria-label', t); }; lab();
+  b.addEventListener('click', e => { e.stopPropagation(); const seq = [12, 6, 4, 3], n = seq[(seq.indexOf(cur()) + 1) % seq.length]; c.dataset.sz = n;
+    saveOrder(SZ_K, [...szList().filter(y => !(y.split('|')[0] === k && y.split('|')[1] === id)), [k, id, n].join('|')]); lab(); try { if (curView === 'ana') renderAnalisi(); else if (curView === 'and') renderSpese(); else if (curView === 'bud') budRedraw(); else window.dispatchEvent(new Event('resize')); } catch (_) {} });   // i grafici si ridisegnano alla nuova larghezza
+  return b; }
 function hidList() { try { const o = JSON.parse(localStorage.getItem('budget_casa_ord_' + HID_K) || '[]'); return Array.isArray(o) ? o.filter(x => typeof x === 'string') : []; } catch (_) { return []; } }
 const hidHas = (k, id) => hidList().some(x => x.split('|')[0] === k && x.split('|')[1] === id);
 const SCOPE_N = { pat: 'Patrimonio', and: 'Analisi › Uscite', bud: 'Budget', risp: 'Analisi › Risparmio', entr: 'Analisi › Entrate', flussi: 'Analisi › Flussi', inv: 'Analisi › Investimenti', dett: 'Analisi › Dettaglio uscite', ritmo: 'Analisi › Uscite', check: 'Analisi › Risparmio', cassa: 'Analisi › Entrate', var: 'Analisi › Dettaglio uscite', stag: 'Analisi › Dettaglio uscite', conc: 'Analisi › Dettaglio uscite' };
@@ -4756,7 +4771,9 @@ function hidCards(d, k, scope) {
   [...d.children].filter(c => c.matches && c.matches('section.card')).forEach(c => {
     const id = cardId(c); if (!id) return;
     c.classList.toggle('uhid', hidHas(k, id));
+    { const z = szList().find(y => y.split('|')[0] === k && y.split('|')[1] === id); if (z) c.dataset.sz = z.split('|')[2]; else delete c.dataset.sz; }
     if (c.querySelector(':scope > .chide')) return;
+    if (c.parentElement && c.parentElement.classList.contains('dash')) c.append(szButton(c, k, id));
     const h = c.querySelector('h3'), t = h ? h.textContent.trim() : id, x = el('button', '×', 'chide'); x.type = 'button'; x.title = 'Togli questo riquadro (lo rimetti da Impostazioni › Grafici e tabelle)'; x.setAttribute('aria-label', 'Togli «' + t + '»');
     x.addEventListener('click', e => { e.stopPropagation(); const tt = (c.querySelector('h3') || {}).textContent || t, entry = [k, id, tt.trim(), SCOPE_N[scope] || ''].join('|');
       saveOrder(HID_K, [...hidList().filter(y => !(y.split('|')[0] === k && y.split('|')[1] === id)), entry]); c.classList.add('uhid');
