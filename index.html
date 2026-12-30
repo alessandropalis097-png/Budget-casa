@@ -8306,7 +8306,9 @@ function gSaldi(box, rows, y, m) {
     // prima i nuovi, poi tolgo i vecchi: se qualcosa va storto non si perde nulla
     let newIds = [];
     if (out.length) { const r = await db.from('saldi').insert(out).select('id'); if (r.error) { save.disabled = false; say(msg, 'Non è stato salvato nulla: ' + errText(r.error), 'err'); return; } newIds = (r.data || []).map(x => x.id); }
-    for (const r of cur) { const d = await db.from('saldi').delete().eq('id', r.id); if (d.error) { save.disabled = false; say(msg, 'Nuovi saldi salvati, ma non riesco a togliere quelli vecchi: ' + d.error.message + '. Controlla in Movimenti.', 'err'); return; } }
+    { const gone = new Set(); for (const r of [...cur]) { const d = await db.from('saldi').delete().eq('id', r.id); if (d.error) { save.disabled = false;
+      cur.splice(0, cur.length, ...cur.filter(x => !gone.has(x.id)), ...newIds.map(id => ({ id })));   // (v62) un secondo Salva toglie anche i nuovi appena inseriti: niente saldi doppi
+      say(msg, 'Nuovi saldi salvati, ma non riesco a togliere quelli vecchi: ' + errText(d.error) + ' Premi di nuovo Salva quando torna la rete.', 'err'); return; } gone.add(r.id); } }
     say($('gMsg'), (cur.length ? 'Saldi di ' : 'Salvati i saldi di ') + MESI[m - 1].toLowerCase() + ' ' + y + (cur.length ? ' aggiornati' : '') + ': ' + out.length + (out.length === 1 ? ' conto' : ' conti') + (cur.length && tolti > 0 ? ', ' + tolti + ' tolt' + (tolti === 1 ? 'o' : 'i') : '') + ', totale ' + euro.format(sum(out.map(x => x.importo))) + '.', 'ok');
     /* se alcuni conti restano senza saldo, il confronto col mese prima si fa solo sui conti salvati: altrimenti sembra un crollo */
     const savedC = new Set(out.map(x => x.conto_id));
