@@ -862,6 +862,7 @@ html:not([data-test]) .ddbar { display: none; }
 html[data-test] .optpop { position: static; box-shadow: none; }
 @media (min-width: 48rem) {   /* da computer le opzioni si aprono in linea, a destra di «Opzioni»: non coprono la frase né i numeri */
   .yrbar > details.anopts[open] { display: flex; align-items: center; gap: 0.25rem 1rem; flex-wrap: wrap; }
+  .yrbar { flex-wrap: nowrap; } .yrbar > details.anopts[open] { flex: 1 1 auto; min-width: 0; }   /* (v68) aperte restano sulla riga dell’anno, di lato */
   .yrbar .optpop { position: static; padding: 0; border: 0; background: none; box-shadow: none; max-width: none; width: auto; }
   .yrbar .optpop .checks { margin: 0; } .yrbar .optpop > .bar { margin: 0; }
 }   /* solo nella copia dei test, dove le opzioni sono aperte: non coprono il resto */
@@ -1143,6 +1144,7 @@ tr.flash > td { animation: rowflash 1.6s ease-out; }
 @media (prefers-reduced-motion: reduce) { .kpdisp.flash { animation: none; } }
 /* F25: le legende che si toccano mostrano lo stato come una casella */
 button.chip[aria-pressed] i { outline: 1.5px solid currentColor; outline-offset: 1px; }
+[data-hold] { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 button.chip[aria-pressed=false] i { background: transparent !important; }
 @media (min-width: 64rem) { #legend .chip { padding: 0 0.55rem; gap: 0.35rem; min-height: 2.25rem; font-size: 0.84375rem; } #legend { gap: 0.35rem; } }   /* le macro stanno su una riga da computer */
 #momLegend .chip i { outline: 0; width: 1.1rem; border-radius: 2px; }   /* anni: campione di linea, non casella */
@@ -2464,6 +2466,34 @@ async function fetchAllEntrateAgg() {
 }
 /* il blocco di Uscite si sposta dentro Analisi › Entrate (e torna a casa quando si apre Uscite) */
 /* una scelta di macro-categorie o categorie vale per tutta la schermata: in Entrate si ridisegna tutto */
+/* (v68, regola dell’utente 30/12) nelle scelte: un tocco mette o toglie, una pressione lunga tiene solo quell’elemento;
+   nei grafici un doppio clic (o doppio tocco) su una fetta o una barra applica quella scelta a tutta la schermata, e un altro doppio clic la toglie */
+const SOLO = {};
+function holdSolo(elm, fn) { elm.dataset.hold = '1'; elm._hold = fn; }
+(() => {
+  let t = null, x0 = 0, y0 = 0, tgt = null, fired = false;
+  document.addEventListener('pointerdown', e => { const h = e.target.closest && e.target.closest('[data-hold]'); if (!h || e.button > 0) return; tgt = h; fired = false; x0 = e.clientX; y0 = e.clientY; clearTimeout(t);
+    t = setTimeout(() => { if (!tgt) return; fired = true; try { navigator.vibrate && navigator.vibrate(15); } catch (_) {} const f = tgt._hold; tgt = null; f && f(); }, 480); }, true);
+  const stop = () => { clearTimeout(t); tgt = null; };
+  document.addEventListener('pointermove', e => { if (tgt && Math.hypot(e.clientX - x0, e.clientY - y0) > 10) stop(); }, true);
+  ['pointerup', 'pointercancel', 'scroll'].forEach(ev => document.addEventListener(ev, stop, true));
+  document.addEventListener('click', e => { if (fired && e.target.closest && e.target.closest('[data-hold]')) { e.stopPropagation(); e.preventDefault(); fired = false; } }, true);   // dopo la pressione lunga, niente tocco normale
+  document.addEventListener('contextmenu', e => { if (e.target.closest && e.target.closest('[data-hold]')) e.preventDefault(); }, true);
+  const soloAt = (cx, cy) => { const t2 = document.elementsFromPoint(cx, cy).find(n => n.dataset && n.dataset.solo); if (!t2) return false; const [g, k] = t2.dataset.solo.split('|'); if (!SOLO[g]) return false; SOLO[g](k); return true; };
+  document.addEventListener('dblclick', e => { if (soloAt(e.clientX, e.clientY)) { e.preventDefault(); window.getSelection && window.getSelection().removeAllRanges(); } });
+  let lt = 0, lx = 0, ly = 0;   // doppio tocco sul telefono
+  document.addEventListener('pointerup', e => { if (e.pointerType !== 'touch') return; const now = Date.now();
+    if (now - lt < 320 && Math.hypot(e.clientX - lx, e.clientY - ly) < 30) { lt = 0; if (soloAt(e.clientX, e.clientY)) e.preventDefault(); return; }
+    lt = now; lx = e.clientX; ly = e.clientY; }, true);
+})();
+SOLO.and = key => {   /* tiene solo quella serie (macro-categoria o categoria): se è già sola, le rimette tutte */
+  const keys = (S.curSer ? S.curSer.list : []).map(x => x.key), others = keys.filter(k => k !== key);
+  const already = others.length && others.every(k => S.hidden.has(k)) && !S.hidden.has(key);
+  S.hidden = already ? new Set() : new Set(others);
+  if (!S.catAll && key[0] === 'm') { S.catAll = true; S.cats = new Set(); }
+  selChanged();
+  toast(already ? 'Di nuovo tutte le voci' : 'Solo «' + mt(((S.curSer.list.find(x => x.key === key)) || {}).name || '') + '» in tutta la schermata', { local: true, action: already ? null : 'Mostra tutte', onAction: () => { S.hidden = new Set(); selChanged(); } });
+};
 function selChanged() { if ($('andCore').classList.contains('embedded')) renderAnalisi(); else renderSpese(); }
 function andCoreHome() {
   const sl = $('andSel'), core = $('andCore'); if (sl && core && sl.parentElement !== core) core.querySelector('.kpis') ? core.querySelector('.kpis').before(sl) : core.prepend(sl); const c = $('andCore'), v = $('viewAndamento'); if (c && c.parentElement !== v) { v.append(c); c.classList.remove('embedded'); } }   // come in Entrate: la scelta sopra i numeri
@@ -2800,7 +2830,7 @@ function renderSpese() {
   const vis = rows.filter(r => !S.hidden.has('m' + r.macro_id) && !S.hidden.has('c' + r.categoria_id));
   const tot = new Map();
   vis.forEach(r => { const k = r.anno * 12 + r.mese - 1; tot.set(k, (tot.get(k) || 0) + Number(r.totale)); });
-  const ser = buildSeries(rows, S.macros.size > 1 ? 'macro' : 'cat');
+  const ser = buildSeries(rows, S.macros.size > 1 ? 'macro' : 'cat'); S.curSer = ser;
   /* anno in corso: composizione, tabella e «per anno» contano i mesi chiusi, come i riquadri e il ritmo (il mese aperto è detto nel riquadro del totale) */
   const cutK = S.closedK, openY = cutK != null && Math.floor(cutK / 12) === year && year * 12 + 11 > cutK && [...present].some(k => k > cutK && Math.floor(k / 12) === year);   // (v68) solo l’anno in corso: un anno futuro dal budget si mostra intero
   { const nV = new Set(S.all.filter(r => r.virt && r.anno === year).map(r => r.mese)).size, t = ctxText(year, cutK, nV, $('anBud').checked); $('andCtx').textContent = t; $('andCtx').hidden = !t || $('andCore').classList.contains('embedded'); }
@@ -2893,6 +2923,7 @@ function drawCatChips(year) {
     const m = meta.macros.find(x => x.id === c.macro_id) || {}, b = el('button', null, 'chip small'); b.type = 'button'; b.setAttribute('aria-pressed', String(on(c.id))); b.title = mt(m.nome || '');
     const sw = el('i', null, 'mcb'); sw.style.setProperty('--mc', catCol(c.id));   // la stessa sfumatura della categoria nei grafici e nelle legende
     b.append(sw, document.createTextNode(c.nome));
+    holdSolo(b, () => { S.catAll = false; S.cats = new Set([c.id]); S.hidden = new Set([...S.hidden].filter(k => k !== 'm' + c.macro_id)); selChanged(); toast('Solo «' + c.nome + '»', { local: true, action: 'Tutte', onAction: () => { S.catAll = true; S.cats = new Set(); selChanged(); } }); });
     b.addEventListener('click', () => { const n = S.catAll ? new Set(ids) : new Set(S.cats); if (S.catAll) { n.clear(); n.add(c.id); } else { n.has(c.id) ? n.delete(c.id) : n.add(c.id); } if (!n.size) { setC(new Set(ids)); return; } setC(n); });   // con tutte attive, il primo tocco isola la categoria
     return b;
   };
@@ -2913,6 +2944,7 @@ function drawLegend(ser, rows, year) {
     const b = el('button', null, 'chip'); b.type = 'button'; b.setAttribute('aria-pressed', !S.hidden.has(s.key));
     const sw = el('i', null, 'mcb'); sw.style.setProperty('--mc', s.col);
     b.append(sw, document.createTextNode(mt(s.name)));
+    holdSolo(b, () => SOLO.and(s.key)); b.title = 'Tocca per mettere o togliere · tieni premuto per vedere solo questa';
     b.addEventListener('click', () => {
       S.hidden.has(s.key) ? S.hidden.delete(s.key) : S.hidden.add(s.key);
       if (!S.catAll) {   // togliendo una macro, se ne vanno anche le sue categorie scelte
@@ -3081,7 +3113,7 @@ function draw24(rows, ser, present, year) {
     for (const s of ser.list) {
       const v = (byM.get(k) || new Map()).get(s.key) || 0;
       if (!v) continue;
-      plot.append(sv('rect', { x: x + 3, y: y(acc + v), width: bw - 6, height: Math.max(0.5, y(acc) - y(acc + v)), class: 'mcf' + (S.closedK != null && k > S.closedK ? ' openbar' : ''), style: '--mc:' + s.col }));   // mese aperto: barra in trasparenza
+      plot.append(sv('rect', { x: x + 3, y: y(acc + v), width: bw - 6, height: Math.max(0.5, y(acc) - y(acc + v)), class: 'mcf' + (S.closedK != null && k > S.closedK ? ' openbar' : ''), style: '--mc:' + s.col, 'data-solo': 'and|' + s.key }));   // mese aperto: barra in trasparenza
       acc += v;
     }
     plot.append(sv('text', { x: x + bw / 2, y: H - 18, 'text-anchor': 'middle', class: 'ax-text' }, MESI_BREVI[mo]));
@@ -3187,7 +3219,7 @@ function drawDonut(yRows, ser, year) {
   items.forEach(x => {
     const len = C * x.v / total;
     svg.append(sv('circle', { cx: 100, cy: 100, r, fill: 'none', 'stroke-width': 28, 'stroke-dasharray': (len - gap) + ' ' + (C - len + gap),
-      'stroke-dashoffset': -off, transform: 'rotate(-90 100 100)', class: 'mck', style: '--mc:' + x.s.col }));
+      'stroke-dashoffset': -off, transform: 'rotate(-90 100 100)', class: 'mck', style: '--mc:' + x.s.col, 'data-solo': 'and|' + x.s.key }));
     off += len;
   });
   ttArcs(svg, [...svg.querySelectorAll('circle')], items.map(x => ({ name: x.s.name, v: x.v, col: x.s.col })), total);
@@ -3196,6 +3228,7 @@ function drawDonut(yRows, ser, year) {
   items.forEach(x => {
     const li = el('li'), sw = el('i', null, 'mcb');
     sw.style.setProperty('--mc', x.s.col);
+    li.dataset.solo = 'and|' + x.s.key; li.title = 'Doppio clic: solo questa voce in tutta la schermata';
     li.append(sw, el('span', x.s.name), el('span', eur0.format(x.v)), el('span', pct0.format(x.v / total), 'pc'));
     list.append(li);
   });
