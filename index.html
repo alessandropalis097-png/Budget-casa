@@ -1503,9 +1503,11 @@ details[open].more > summary::before { transform: rotate(45deg); }
       </div>
       <div class="checks">
         <label class="check"><input id="inclEsc" type="checkbox"> <span id="inclEscT">Includi anche le spese fuori dai totali</span></label>
+        <label class="check"><input id="andBud" type="checkbox"> Per i mesi senza dati usa il budget</label>
       </div>
       </details>
       <p class="msg" id="andMsg" role="status" aria-live="polite"></p>
+      <p class="ctxline" id="andCtx" hidden></p>
       <p class="answer" id="andAnswer"></p>
       <div id="andSel">   <!-- la scelta di macro-categorie e categorie: vale per tutta la schermata (in Entrate sta in cima) -->
       <div class="legend" id="legend" aria-label="Serie dei grafici: tocca per nascondere o mostrare"></div>
@@ -2647,7 +2649,27 @@ $('tabMen').addEventListener('click', () => setView('men'));
 $('tabPat').addEventListener('click', () => setView('pat'));
 $('tabBud').addEventListener('click', () => setView('bud'));
 $('tabAna').addEventListener('click', () => setView(AN.screen === 'and' ? 'and' : 'ana'));
-$('annoSel').addEventListener('change', () => { if (S.ready) renderSpese(); });
+/* (v68, scelta dell’utente 30/12) Analisi › Uscite come le altre analisi: anni futuri con il budget, stessa opzione «usa il budget», stesso anno in tutte le schermate */
+function andMix() {
+  const real = S.real || S.all || [], v = $('anBud').checked && AN.spVirt ? (S.side === 'entrata' ? AN.enVirt : AN.spVirt) : [];
+  return [...real, ...v.map(r => ({ anno: r.anno, mese: r.mese, macro_id: r.macro, macro: r.macroNome, categoria_id: r.cat, categoria: r.catNome, da_escludere: false, totale: r.imp, virt: true }))];
+}
+function andYears() {
+  const real = new Set((S.real || S.all || []).map(r => r.anno)), virt = AN.spVirt ? (S.side === 'entrata' ? AN.enVirt : AN.spVirt).map(r => r.anno) : [];
+  const years = [...new Set([...real, ...virt])].sort((a, b) => b - a);   // gli anni con solo il budget restano sceglibili, come in Analisi
+  const keep = parseInt(($('anAnno') && $('anAnno').value) || $('annoSel').value, 10), now = new Date().getFullYear();
+  $('annoSel').replaceChildren(...years.map(y => { const o = el('option', String(y)); o.value = y; return o; }));
+  $('annoSel').value = years.includes(keep) ? keep : years.includes(now) ? now : years[0];
+  andBudAuto();
+}
+function andBudAuto() {   // anno con solo il budget: l’opzione si accende da sola, e si spegne tornando a un anno con dati (come in Analisi)
+  const y = parseInt($('annoSel').value, 10), onlyBud = !(S.real || []).some(r => r.anno === y);
+  if (!$('anBud').checked && onlyBud) { $('anBud').checked = true; AN.budAuto = true; }
+  else if (AN.budAuto && !onlyBud) { $('anBud').checked = false; AN.budAuto = false; }
+  $('andBud').checked = $('anBud').checked; S.all = andMix();
+}
+$('annoSel').addEventListener('change', () => { if (!S.ready) return; andBudAuto(); { const y = $('annoSel').value; if ([...$('anAnno').options].some(o => o.value === y)) $('anAnno').value = y; } renderSpese(); });
+$('andBud').addEventListener('change', () => { $('anBud').checked = $('andBud').checked; AN.budAuto = false; if (AN.spReal) anYears(); S.all = andMix(); if (S.ready) renderSpese(); });
 $('inclEsc').addEventListener('change', () => { if (S.ready) renderSpese(); });
 document.addEventListener('click', e => {
   document.querySelectorAll('details.dd[open]').forEach(d => { if (!d.contains(e.target)) d.open = false; });
@@ -2675,17 +2697,16 @@ async function loadAndamento() {
   try {
     const all = side === 'entrata' ? await fetchAllEntrateAgg() : await fetchAllSpese();
     if (req !== andReq || side !== S.side) return;
-    S.all = all;
+    S.real = all;
+    if (!AN.spReal || !AN.spVirt) { try { await loadAnalisi(true); } catch (_) {} if (req !== andReq || side !== S.side) return; }   // (v68) il budget degli anni futuri viene dai dati delle analisi
+    S.all = andMix();
     const sl = await db.from('saldi').select('anno,mese').order('anno', { ascending: false }).order('mese', { ascending: false }).limit(1);
     S.closedK = !sl.error && sl.data && sl.data.length ? Math.max(...sl.data.map(r => r.anno * 12 + r.mese - 1)) : null;   // ultimo mese chiuso (con i saldi)
     $('andCore').classList.toggle('aempty', !S.all.length);
     if (!S.all.length) { say($('andMsg'), S.side === 'entrata' ? 'Non ci sono ancora entrate registrate: i grafici compaiono con le prime, da Inserisci.' : 'Non ci sono ancora spese registrate: i grafici compaiono con le prime uscite, da Inserisci.'); return; }
     if (!S.ready && S.side === 'entrata') S.all.forEach(r => expanded.add(r.macro_id));   // entrate: poche macro, le apro subito
     if (!S.ready) { S.macros = new Set(S.all.map(r => r.macro_id)); S.ready = true; }
-    const years = [...new Set(S.all.map(r => r.anno))].sort((a, b) => b - a);
-    const keep = parseInt(($('anAnno') && $('anAnno').value) || $('annoSel').value, 10);   // l’anno scelto in Analisi vale anche qui
-    $('annoSel').replaceChildren(...years.map(y => { const o = el('option', String(y)); o.value = y; return o; }));
-    $('annoSel').value = years.includes(keep) ? keep : years[0];
+    andYears();
     say($('andMsg'), '');
     renderSpese();
   } catch (e) {
@@ -2781,7 +2802,8 @@ function renderSpese() {
   vis.forEach(r => { const k = r.anno * 12 + r.mese - 1; tot.set(k, (tot.get(k) || 0) + Number(r.totale)); });
   const ser = buildSeries(rows, S.macros.size > 1 ? 'macro' : 'cat');
   /* anno in corso: composizione, tabella e «per anno» contano i mesi chiusi, come i riquadri e il ritmo (il mese aperto è detto nel riquadro del totale) */
-  const cutK = S.closedK, openY = cutK != null && year * 12 + 11 > cutK && [...present].some(k => k > cutK && Math.floor(k / 12) === year);
+  const cutK = S.closedK, openY = cutK != null && Math.floor(cutK / 12) === year && year * 12 + 11 > cutK && [...present].some(k => k > cutK && Math.floor(k / 12) === year);   // (v68) solo l’anno in corso: un anno futuro dal budget si mostra intero
+  { const nV = new Set(S.all.filter(r => r.virt && r.anno === year).map(r => r.mese)).size, t = ctxText(year, cutK, nV, $('anBud').checked); $('andCtx').textContent = t; $('andCtx').hidden = !t || $('andCore').classList.contains('embedded'); }
   const yRows = vis.filter(r => r.anno === year && (!openY || r.anno * 12 + r.mese - 1 <= cutK));
   const totC = openY ? new Map([...tot].filter(([k]) => k <= cutK)) : tot;
   drawKpis(tot, present, year);
@@ -2831,19 +2853,21 @@ function drawKpis(tot, present, year) {
   const idx = Array.from({ length: 12 }, (_, i) => i).filter(i => present.has(year * 12 + i));
   const closed = idx.filter(isClosed), open = idx.filter(i => !isClosed(i));
   const totC = sum(closed.map(i => months[i])), totO = sum(open.map(i => months[i]));
-  const last = closed.length ? closed[closed.length - 1] + 1 : 0;
+  const allV = idx.length > 0 && !S.all.some(r => r.anno === year && !r.virt);   // (v68) anno tutto dal budget: previsione, non mesi aperti
+  const last = allV ? 12 : closed.length ? closed[closed.length - 1] + 1 : 0;
   const prev = sum(Array.from({ length: last }, (_, i) => tot.get((year - 1) * 12 + i) || 0));
   $('kTot').textContent = eur0.format(totO > 0.5 && closed.length ? totC : total);   // stesso periodo di tutta la schermata: i mesi chiusi; il mese aperto è detto a parte
   $('kTotS').textContent = totO > 0.5 && closed.length ? 'gen–' + MESI_BREVI[closed[closed.length - 1]].toLowerCase() + ' · +' + eur0.format(totO) + ' ' + (open.length === 1 ? 'a ' + MESI[open[0]].toLowerCase() + ', in corso' : 'nei mesi aperti') : totO > 0.5 ? 'di cui ' + eur0.format(totO) + ' nei mesi aperti' : (idx.length ? (idx.length >= 12 ? 'anno intero' : 'gen–' + MESI_BREVI[idx[idx.length - 1]].toLowerCase()) : '');   // ogni scheda ha la sua riga sotto
   $('kAvg').textContent = closed.length ? eur0.format(totC / closed.length) : (idx.length ? eur0.format(total / idx.length) : '–');
   $('kAvgS').textContent = closed.length ? 'sui ' + closed.length + (closed.length === 1 ? ' mese chiuso' : ' mesi chiusi') : (idx.length ? 'su ' + idx.length + ' mesi registrati' : '');
+  if (allV) { $('kTot').textContent = eur0.format(total); $('kTotS').textContent = 'previsione dal budget, tutto l’anno'; $('kAvg').textContent = eur0.format(total / 12); $('kAvgS').textContent = 'sui 12 mesi del budget'; }
   $('kPrev').textContent = prev > 0 ? eur0.format(prev) : '–';
-  $('kDelta').textContent = prev > 0 ? (last ? 'gen–' + MESI_BREVI[last - 1].toLowerCase() + ', mesi chiusi' : '') : '';   // la percentuale è già nella frase in alto
+  $('kDelta').textContent = prev > 0 ? (allV ? 'tutto l’anno' : last ? 'gen–' + MESI_BREVI[last - 1].toLowerCase() + ', mesi chiusi' : '') : '';   // la percentuale è già nella frase in alto
   /* la risposta in una frase, prima dei numeri */
   const E = S.side === 'entrata', hi = idx.length ? idx.reduce((a, i) => months[i] > months[a] ? i : a, idx[0]) : null;
   void hi; $('andAnswer').replaceChildren();
-  if (prev > 0 && last) { const d = totC - prev, bad = E ? d < -0.5 : d > 0.5;   // confronto con lo stesso periodo dell’anno prima
-    $('andAnswer').append(...ansEl('Da gennaio a ' + MESI[last - 1].toLowerCase() + ' ' + (E ? 'sono entrati' : 'abbiamo speso') + (Math.abs(d) < 0.5 ? ' come nel ' + (year - 1) + ':' : ' ' + (d > 0 ? 'più' : 'meno') + ' del ' + (year - 1) + ' (' + pct.format(totC / prev - 1) + '):'), Math.abs(d) < 0.5 ? eur0.format(totC) : sgn0.format(d), Math.abs(d) < 0.5 ? '' : bad ? 'neg' : 'pos').childNodes); }
+  if (prev > 0 && last) { const d = (allV ? total : totC) - prev, bad = E ? d < -0.5 : d > 0.5;   // confronto con lo stesso periodo dell’anno prima
+    $('andAnswer').append(...ansEl((allV ? 'Nel ' + year + ', a budget, ' + (E ? 'entrerebbero' : 'spenderemmo') : 'Da gennaio a ' + MESI[last - 1].toLowerCase() + ' ' + (E ? 'sono entrati' : 'abbiamo speso')) + (Math.abs(d) < 0.5 ? ' come nel ' + (year - 1) + ':' : ' ' + (d > 0 ? 'più' : 'meno') + ' del ' + (year - 1) + ' (' + pct.format((allV ? total : totC) / prev - 1) + '):'), Math.abs(d) < 0.5 ? eur0.format(totC) : sgn0.format(d), Math.abs(d) < 0.5 ? '' : bad ? 'neg' : 'pos').childNodes); }
 }
 document.addEventListener('pointerdown', e => { const bx = $('catChipsAnd'); if (S.catOpen && bx && bx.querySelector('.ccpop') && !bx.contains(e.target)) { S.catOpen = false; drawCatChips(S.ccYear); } });   // il pannello delle categorie si chiude toccando fuori
 document.addEventListener('keydown', e => { const bx = $('catChipsAnd'); if (e.key === 'Escape' && S.catOpen && bx && bx.querySelector('.ccpop')) { S.catOpen = false; drawCatChips(S.ccYear); bx.querySelector('.cctog').focus(); } });
@@ -3723,8 +3747,8 @@ function drawConto(box, d, go) {
   box.append(g, det);
 }
 const contoGo = {
-  entr: () => { setView('bud'); setBuSide('entrata'); requestAnimationFrame(() => { const c = document.querySelector('#buDash [data-cid="entrate per categoria"]'); if (c) c.scrollIntoView({ block: 'start', behavior: RM() ? 'auto' : 'smooth' }); }); },
-  usc: () => { setView('bud'); setBuSide('uscita'); requestAnimationFrame(() => { const c = document.querySelector('#buDash [data-cid="previsione per categoria"]'); if (c) c.scrollIntoView({ block: 'start', behavior: RM() ? 'auto' : 'smooth' }); }); },
+  entr: () => { setView('bud'); setBuSide('entrata'); requestAnimationFrame(() => { const c = document.querySelector(matchMedia('(min-width: 40.01rem)').matches ? '#buDash [data-cid="entrate e budget per mese"]' : '#buDash [data-cid="entrate per categoria"]'); if (c) c.scrollIntoView({ block: 'start', behavior: RM() ? 'auto' : 'smooth' }); }); },
+  usc: () => { setView('bud'); setBuSide('uscita'); requestAnimationFrame(() => { const c = document.querySelector(matchMedia('(min-width: 40.01rem)').matches ? '#buDash [data-cid="uscite e budget per mese"]' : '#buDash [data-cid="previsione per categoria"]'); if (c) c.scrollIntoView({ block: 'start', behavior: RM() ? 'auto' : 'smooth' }); }); },
   risp: () => { setView('ana'); goAn('risp'); }
 };
 
@@ -4804,14 +4828,15 @@ async function loadAnalisi(dataOnly) {
 }
 $('anAnno').addEventListener('change', () => {
   const y = parseInt($('anAnno').value, 10);
-  if (AN.screen === 'inv') { AN.inv.year = y; renderAnalisi(); return; }   // in Investimenti l’anno sceglie tra consuntivo e proiezione
   const onlyBud = !AN.spReal.some(r => r.anno === y && r.k <= AN.realEnd);
   if (!$('anBud').checked && onlyBud) { $('anBud').checked = true; AN.budAuto = true; }   // anno solo a budget: acceso da solo…
   else if (AN.budAuto && !onlyBud) { $('anBud').checked = false; AN.budAuto = false; }   // …e spento da solo quando si torna a un anno con dati, così lo stesso anno dà sempre lo stesso numero
+  $('andBud').checked = $('anBud').checked; if ([...$('annoSel').options].some(o => +o.value === y)) $('annoSel').value = y;
+  if (AN.screen === 'inv') { AN.inv.year = y; if ((AN.years || []).includes(y)) AN.invPrevY = y; renderAnalisi(); return; }   // in Investimenti l’anno sceglie tra consuntivo e proiezione; (v68) e vale anche tornando alle altre analisi
   renderAnalisi();
 });
 $('anEsc').addEventListener('change', () => renderAnalisi());
-$('anBud').addEventListener('change', () => { AN.budAuto = false; renderAnalisi(); });   // scelta a mano: resta com’è
+$('anBud').addEventListener('change', () => { AN.budAuto = false; $('andBud').checked = $('anBud').checked; renderAnalisi(); });   // scelta a mano: resta com’è
 $('anCap').addEventListener('change', () => renderAnalisi());
 /* mesi chiusi e budget al posto dei dati mancanti.
    Uscite: un mese è chiuso quando ha saldi registrati (fino all’ultimo mese con saldi).
@@ -5266,11 +5291,19 @@ function anFold() {
   });
 }
 /* anno con mesi presi dal budget: lo si dice in cima, perché i numeri sono una previsione e non un consuntivo */
+/* (v68) una sola riga di contesto, uguale in tutte le analisi (Uscite comprese): mesi chiusi, mese aperto, mesi dal budget */
+function ctxText(Y, closedK, n, bud) {
+  if (bud && n >= 12) return 'Previsione ' + Y + ': tutti i mesi vengono dal budget (le categorie senza budget contano 0). Non è un consuntivo.';
+  const parts = [];
+  if (closedK != null && Math.floor(closedK / 12) === Y && closedK % 12 < 11) parts.push(Y + ' in corso: i totali contano i mesi chiusi (' + (closedK % 12 === 0 ? 'gennaio' : 'gen–' + MESI_BREVI[closedK % 12].toLowerCase()) + '); ' + MESI[closedK % 12 + 1].toLowerCase() + ' è ancora aperto');
+  if (bud && n) parts.push((parts.length ? '' : Y + ': ') + n + (n === 1 ? ' mese viene' : ' mesi vengono') + ' dal budget, gli altri sono reali');
+  return parts.length ? parts.join('; ') + '.' : '';
+}
 function anBudNote() {
   if (AN.screen === 'inv') return;
   const Y = parseInt($('anAnno').value, 10), n = AN.sp.filter(r => r.virt && r.anno === Y).map(r => r.k).filter((k, i, a) => a.indexOf(k) === i).length;
-  if (!n || !$('anBud').checked) return;
-  const p = el('p', n >= 12 ? 'Previsione ' + Y + ': tutti i mesi vengono dal budget (le categorie senza budget contano 0). Non è un consuntivo.' : Y + ': ' + n + (n === 1 ? ' mese viene' : ' mesi vengono') + ' dal budget, gli altri sono reali.', 'ctxline budnote');
+  const t = ctxText(Y, AN.realEnd, n, $('anBud').checked); if (!t) return;
+  const p = el('p', t, 'ctxline budnote');
   $('anBody').prepend(p);
 }
 function anJump(body = $('anBody'), where) {   // (v65) anche in Analisi › Uscite (che vive in un’altra vista)
@@ -6375,7 +6408,8 @@ function scrInvestimenti(body, C) {
   const Y0 = Math.floor(H.end / 12), yFirst = Math.floor(H.start / 12), yList = [];
   for (let y = Y0 + 30; y > Y0 + 10; y--) if (y % 5 === 0) yList.push(y);
   for (let y = Y0 + 10; y >= yFirst; y--) yList.push(y);
-  if (AN.inv.year == null || !yList.includes(AN.inv.year)) AN.inv.year = yList.includes(C.Y) && C.Y <= Y0 ? C.Y : Y0;
+  if (!AN.invYrs) AN.inv.year = null;   // (v68) entrando in Investimenti vale l’anno scelto nelle altre analisi
+  if (AN.inv.year == null || !yList.includes(AN.inv.year)) AN.inv.year = yList.includes(C.Y) ? C.Y : Y0;
   const Y = AN.inv.year, aSel = $('anAnno');
   if (!AN.invYrs) { AN.invPrevY = C.Y; AN.invYrs = true; }
   const og = (lab, ys) => { const g = el('optgroup'); g.label = lab; g.append(...ys.map(y => { const o = el('option', String(y)); o.value = y; return o; })); return g; };   // anni futuri raggruppati: il menu resta stretto come altrove
