@@ -651,7 +651,7 @@ tr.sub2 td { color: var(--muted); }
 .lnIP{stroke:var(--ink); stroke-dasharray:5 4; opacity:0.75}
 .ax-zero { stroke: var(--muted); }
 .ref { stroke: var(--muted); stroke-dasharray: 4 4; stroke-width: 1; }
-.fBad{fill:var(--danger)} .fOk{fill:var(--ok)} .fAcc{fill:var(--accent)} .fMut{fill:var(--muted)}
+.fBad{fill:var(--danger)} .fOk{fill:var(--ok)} .fAcc{fill:var(--accent)} .fMut{fill:var(--muted)} .o60{opacity:.62} .o30{opacity:.34}
 #anNav { position: relative; } .navarr { display: none; }
 .tabink { position: absolute; bottom: 0; height: 3px; background: var(--accent); transform-origin: 0 0; pointer-events: none; }
 #anNav .tabchip.inkhide { box-shadow: none !important; }
@@ -2257,7 +2257,7 @@ async function submitForm(e) {
   const anno = parseInt($('anno').value, 10);
   if (!anno) { say($('msg'), 'Inserisci l’anno.', 'err'); return; }
   const catId = parseInt($('categoria').value, 10);
-  if (!catId) { say($('msg'), 'Scegli la categoria: tocca una di quelle più usate o cercala per nome.', 'err'); $('catQ').focus(); return; }
+  if (!catId) { say($('msg'), 'Scegli la categoria: tocca una di quelle più usate o cercala per nome.', 'err'); toast('Manca la categoria: toccane una o cercala per nome.', { err: true, local: true }); $('catQ').focus(); return; }   // (v64) il messaggio si vede anche col modulo scorso
   const row = {
     anno,
     mese: parseInt($('mese').value, 10),
@@ -2295,7 +2295,7 @@ async function submitForm(e) {
   const id = res.data && res.data[0] && res.data[0].id;
   delete $('conto').dataset.manual; $('contoAuto').hidden = true; formReady();   // (v58) la prossima spesa riparte con il conto suggerito
   const nowK = new Date().getFullYear() * 12 + new Date().getMonth(), rowK = anno * 12 + row.mese - 1, mTxt = rowK !== nowK ? ' (' + MESI[row.mese - 1].toLowerCase() + ' ' + anno + ')' : '';   // (v61) il mese si scrive se non è quello corrente
-  toast('Salvata: ' + catNome + ' ' + euro.format(importo) + mTxt, id ? { action: 'Annulla', onAction: async () => {
+  toast('Salvata: ' + catNome + ' ' + euro.format(importo) + mTxt, id ? { local: true, action: 'Annulla', onAction: async () => {
     const r = await db.from(t0).delete().eq('id', id);
     if (r.error) toast('Non sono riuscito ad annullare: ' + errText(r.error), { err: true }); else { toast('Annullata: ' + catNome + ' ' + euro.format(importo)); loadList(); }
   } } : {});
@@ -3889,7 +3889,12 @@ function refreshBudget() {
   { /* (29/12, revisione v55) in testa un solo numero finale, il margine previsto (lo stesso del conto dell’anno); sotto, da dove viene:
        il margine a budget più l’effetto delle uscite e delle entrate rispetto al budget. Stessa struttura in Uscite ed Entrate. */
     const K = contoCore(BU.cats, BU.catsE), noB = E ? inc < 0.5 : A.tot < 0.5;
-    if (!noB && K.usB + K.incB > 0.5) {
+    if (K.usB + K.incB <= 0.5 && K.usF + K.expE > 0.5) {   // (v64) anno senza nessun budget: in testa comunque il margine (entrate − uscite), uguale nei due lati
+      const mg0 = Math.round(K.expE) - Math.round(K.usF), closed0 = BU.last >= 12;
+      $('bkL1').textContent = closed0 ? 'Margine dell’anno' : 'Margine previsto a fine anno';
+      $('bkBud').textContent = (mg0 > 0.5 ? '+' : mg0 < -0.5 ? '−' : '') + eur0.format(Math.abs(mg0)); $('bkBud').className = mg0 < -0.5 ? 'neg' : mg0 > 0.5 ? 'pos' : '';
+      $('bkBudP').textContent = (closed0 ? 'entrate ' : 'entrate attese ') + eur0.format(K.expE) + ' − uscite ' + (closed0 ? '' : 'previste ') + eur0.format(K.usF) + ' · nessun budget per il ' + BU.anno + (closed0 ? '' : ': si scrive con la matita in «Uscite e budget per mese»');
+    } else if (!noB && K.usB + K.incB > 0.5) {
       const eff = v => (v > 0.5 ? '+' : v < -0.5 ? '−' : '') + eur0.format(Math.abs(v)), cl = v => v < -0.5 ? 'neg' : v > 0.5 ? 'pos' : '';
       const ln = (t, v, extra) => { const x = el('span', null); x.style.display = 'block'; x.append(t + ' '); if (v != null) x.append(el('b', eff(v), cl(v))); if (extra) x.append(' ' + extra); return x; };
       const eU = Math.round(K.usB) - Math.round(K.usF), eE = Math.round(K.expE) - Math.round(K.incB), mB = Math.round(K.incB) - Math.round(K.usB), mg = mB + eU + eE;
@@ -5109,7 +5114,7 @@ function heatTable(host, cols, rows, o = {}) {
   const thead = el('thead'); thead.append(head); t.append(thead);
   const body = el('tbody');
   const gmax = Math.max(1e-9, ...rows.flatMap(r => r.vals.filter(v => v != null)));
-  const HC = { acc: cssRgb('--accent'), srf: cssRgb('--surface') };
+  const HC = { acc: cssRgb(o.hue || '--c3'), srf: cssRgb('--surface') };   // (v64) spese in prugna come ovunque; le entrate passano il loro verde
   rows.forEach(r => {
     const tr = el('tr', null, r.cls || ''), f = el('td', r.label);
     if (r.col) paint(tr, r.col);
@@ -5427,7 +5432,8 @@ function scrEntrate(body, C) {
 
   const c5 = anCard(dash, 'Entrate per categoria e anno', { span: true, note: ys.some(y => C.lastOf(y) < 12) ? 'L’anno con asterisco è parziale (fino a ' + MESI[C.lastOf(ys.find(y => C.lastOf(y) < 12)) - 1].toLowerCase() + ').' : '' });
   const cats = [...new Set(en.map(r => r.cat))].map(id => ({ id, nome: (meta.cats.find(c => c.id === id) || {}).nome || '?', tot: sum(en.filter(r => r.cat === id).map(r => r.imp)) })).sort((a, b) => b.tot - a.tot);
-  heatTable(c5.body, ys.map(y => y + (C.lastOf(y) < 12 ? '*' : '')), cats.map(c => { const ci = catInfo(c.id); return { label: c.nome, col: macroCol(ci.macro || ''), cls: 'cat mcat', vals: ys.map(y => sum(en.filter(r => r.cat === c.id && r.anno === y).map(r => r.imp))) }; }), { first: 'Categoria', total: true });   // striscia della macro come nelle altre tabelle di categorie
+  const heatHue = '--c2';   // (v64) entrate: verde delle entrate
+  heatTable(c5.body, ys.map(y => y + (C.lastOf(y) < 12 ? '*' : '')), cats.map(c => { const ci = catInfo(c.id); return { label: c.nome, col: macroCol(ci.macro || ''), cls: 'cat mcat', vals: ys.map(y => sum(en.filter(r => r.cat === c.id && r.anno === y).map(r => r.imp))) }; }), { first: 'Categoria', total: true, hue: heatHue });   // striscia della macro come nelle altre tabelle di categorie
 }
 
 /* 3. Ritmo dell’anno: spesa cumulata contro anni precedenti e budget */
@@ -5577,7 +5583,7 @@ function scrStagionalita(body, C) {
   const tops = meta.macros.filter(m => m.tipo === 'uscita').map(m => {
     const M = sumBy(sp.filter(r => r.macro === m.id), r => r.k);
     const av = range(0, 12).map(i => full.length ? sum(full.map(y => gv(M, y * 12 + i))) / full.length : 0);
-    const mx = Math.max(...av), t = sum(av); return { name: m.nome, col: macroCol(m.nome), v: t ? mx / t : 0, mese: av.indexOf(mx), t };
+    const mx = Math.max(...av), t = sum(av); return { name: macroTitle(m.nome), col: macroCol(m.nome), v: t ? mx / t : 0, mese: av.indexOf(mx), t };   // (v64) niente maiuscolo nelle etichette tagliate
   }).filter(x => x.t > 0).sort((a, b) => b.v - a.v);
   hbars(c3.body, tops.map(x => ({ name: x.name, v: x.v, col: x.col, txt: MESI_BREVI[x.mese] + ' · ' + pct0.format(x.v), tip: x.name + ': il mese più caro è ' + MESI[x.mese].toLowerCase() + ', con il ' + pct0.format(x.v) + ' della spesa annua (1/12 = 8%)' })), { out: c3.out });
   const yN = sp.filter(r => r.anno === Y);
@@ -5600,7 +5606,7 @@ function pareto(host, items, out) {
   [0, 0.5, 0.8, 1].forEach(p => s.append(sv('text', { x: W - R + 4, y: yp(p) + 3.5, class: 'ax-text' }, pct0.format(p))));
   s.append(sv('line', { x1: L, x2: W - R, y1: yp(0.8), y2: yp(0.8), class: 'ref' }));
   let c = 0; const cum = items.map(it => (c += it.v) / tot);
-  items.forEach((it, i) => s.append(sv('rect', { x: L + i * bw + bw * 0.12, y: y(it.v), width: Math.max(1, bw * 0.76), height: Math.max(0.5, y(0) - y(it.v)), class: i === 0 || cum[i - 1] < 0.8 ? 'fAcc' : 'fMut' })));
+  items.forEach((it, i) => s.append(sv('rect', { x: L + i * bw + bw * 0.12, y: y(it.v), width: Math.max(1, bw * 0.76), height: Math.max(0.5, y(0) - y(it.v)), class: i === 0 || cum[i - 1] < 0.8 ? 'f3' : 'fMut' })));   // (v64) le spese in prugna
   const pc = items.map((it, i) => ({ t: (i + 1) + '. ' + it.name, head: eur0.format(it.v), rows: [{ n: 'Quota sul totale', v: pct1.format(it.v / tot) }, { n: 'Cumulato', v: pct0.format(cum[i]), cur: true }], foot: cum[i] <= 0.8 || i === 0 || cum[i - 1] < 0.8 ? 'Tra le categorie che fanno l’80% della spesa' : '' }));
   s.append(sv('path', { d: linePath(cum, i => L + i * bw + bw / 2, yp), class: 'ln lnc' }));
   hitAreas(s, n, L, bw, H, i => pc[i], out, 'band');
@@ -5844,7 +5850,7 @@ function scrConcentrazione(body, C) {
     ['Registrazione più grande', big.length ? eur0.format(big[0].imp) : '–', big.length ? big[0].catNome + (big[0].nota ? ' · ' + big[0].nota : '') : 'solo dati del budget']
   ]));
   const dash = el('div', null, 'dash'); body.append(dash);
-  const c1 = anCard(dash, 'Pareto delle categorie, ' + Y, { span: true, readout: true, sub: 'Barre: spesa per categoria, dalla più alta. Linea: quota cumulata (scala a destra). In blu le categorie che insieme fanno l’80%.' });
+  const c1 = anCard(dash, 'Pareto delle categorie, ' + Y, { span: true, readout: true, sub: 'Barre: spesa per categoria, dalla più alta. Linea: quota cumulata (scala a destra). In colore pieno le categorie che insieme fanno l’80%.' });
   pareto(c1.body, cats, c1.out);
 
   /* ricorrenti / intermittenti / occasionali negli ultimi 12 mesi chiusi */
@@ -5852,7 +5858,7 @@ function scrConcentrazione(body, C) {
   const inW = sp.filter(r => r.k >= kE - 11 && r.k <= kE), mesiCat = new Map();
   inW.forEach(r => { if (!mesiCat.has(r.cat)) mesiCat.set(r.cat, new Set()); mesiCat.get(r.cat).add(r.k); });
   const cls = id => { const n = mesiCat.get(id).size; return n >= Math.max(1, Math.round(nW * 0.75)) ? 0 : n <= 3 ? 2 : 1; };
-  const thrR = Math.max(1, Math.round(nW * 0.75)), CL = [['Ricorrenti', 'f0', 'bg0', 'in ' + thrR + '–' + nW + ' mesi su ' + nW], ['Intermittenti', 'f5', 'bg5', 'in 4–' + Math.max(4, thrR - 1) + ' mesi'], ['Occasionali', 'f3', 'bg3', 'in 1–3 mesi']];   // (v61) soglie con i numeri
+  const thrR = Math.max(1, Math.round(nW * 0.75)), CL = [['Ricorrenti', 'f3', 'bg3', 'in ' + thrR + '–' + nW + ' mesi su ' + nW], ['Intermittenti', 'f3 o60', 'bg3 o60', 'in 4–' + Math.max(4, thrR - 1) + ' mesi'], ['Occasionali', 'f3 o30', 'bg3 o30', 'in 1–3 mesi']   /* (v64) un solo colore (le spese) in tre intensità: niente blu delle persone */];   // (v61) soglie con i numeri
   const c3 = anCard(dash, 'Spese ricorrenti, intermittenti e occasionali', { span: true, readout: true, sub: 'Ultimi ' + nW + ' mesi registrati, fino a ' + MESI[kE % 12].toLowerCase() + ' ' + Math.floor(kE / 12) + '. Ogni categoria è classificata in base a quanti mesi ha spese.' });
   c3.hdr.append(anLegend(CL.map(x => ({ name: x[0] + ' (' + x[3] + ')', sw: x[2] }))));
   const ks = range(kE - 11, kE + 1), vals = CL.map((_, j) => ks.map(k => sum(inW.filter(r => r.k === k && cls(r.cat) === j).map(r => r.imp))));
