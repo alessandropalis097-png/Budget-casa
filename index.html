@@ -4570,7 +4570,7 @@ $('buCopy').addEventListener('click', async () => {
 const AN = { sp: [], en: [], tr: [], saldi: [], voci: [], conti: [], years: [], screen: 'risp', pat: null };
 const AN_SCREENS = [['risp', 'Risparmio'], ['and', 'Uscite'], ['entr', 'Entrate'], ['flussi', 'Flussi'], ['inv', 'Investimenti'], ['dett', 'Dettaglio uscite']];
 /* ordine delle schede scelto da chi usa l’app (tenendo premuta una scheda e trascinandola); si ricorda su questo dispositivo */
-function savedOrder(key, ids) { try { const o = JSON.parse(localStorage.getItem('budget_casa_ord_' + key) || '[]'); if (Array.isArray(o)) { const keep = o.filter(x => ids.includes(x)); return [...keep, ...ids.filter(x => !keep.includes(x))]; } } catch (_) {} return ids.slice(); }
+function savedOrder(key, ids) { try { const o = JSON.parse(localStorage.getItem('budget_casa_ord_' + key) || '[]'); if (Array.isArray(o)) { const nm = String(key).startsWith('card_') ? ckN : (x => x), keep = []; o.forEach(x => { const id = ids.find(y => nm(y) === nm(x)); if (id != null && !keep.includes(id)) keep.push(id); }); return [...keep, ...ids.filter(x => !keep.includes(x))]; } } catch (_) {} return ids.slice(); }   // (v77) nei riquadri si confronta l’identità senza mese e anno
 /* (v75) ordine, riquadri tolti e larghezze: si salvano in coda, uno alla volta e sempre con l’ultimo valore (due tocchi veloci non si scavalcano),
    con l’ora della modifica: all’avvio vince la versione più recente, non sempre quella del database */
 const PREFQ = {};
@@ -4816,7 +4816,11 @@ function applyOrder(box, key, idOf) {
   const ord = savedOrder(key, kids.map(idOf)); ord.forEach(id => { const c = kids.find(k => idOf(k) === id); if (c) box.append(c); });
   [...box.children].filter(c => !idOf(c)).forEach(c => box.append(c));
 }
-const cardKey = t => fold(String(t).replace(/[0-9*–()]/g, '').replace(/\s+/g, ' ').trim()).slice(0, 60);
+/* (v77) l’identità di un riquadro non cambia con il mese o l’anno nel titolo («Composizione 2026, gen–nov», «… Novembre 2026»):
+   prima, al cambio di mese, ordine, larghezza e riquadri tolti non si ritrovavano e i grafici sembravano spostarsi da soli */
+const MESI_RE = /\b(gennaio|febbraio|marzo|aprile|maggio|giugno|luglio|agosto|settembre|ottobre|novembre|dicembre|(gen|feb|mar|apr|mag|giu|lug|ago|set|ott|nov|dic)(gen|feb|mar|apr|mag|giu|lug|ago|set|ott|nov|dic)?)\b/g;
+const ckN = x => String(x).toLowerCase().replace(/[–-]/g, ' ').replace(MESI_RE, ' ').replace(/\s+/g, ' ').replace(/[\s,·:]+$/g, '').replace(/\s+,/g, ',').trim();
+const cardKey = t => ckN(fold(String(t).replace(/[0-9*–()]/g, '').replace(/\s+/g, ' ').trim())).slice(0, 60);
 const cardId = c => { if (c.dataset && c.dataset.cid) return c.dataset.cid; const h = c.matches && c.matches('section.card') && c.querySelector('h3'); return h ? cardKey(h.textContent) : ''; };   // data-cid: titolo che cambia con l’anno ma ordine salvato che resta
 const secId = c => (c.matches && c.matches('section.ansec') && c.id) || '';
 /* grafici e tabelle si possono togliere (× in alto a destra) e rimettere dalle Impostazioni › Grafici e tabelle, nello stesso posto:
@@ -4835,10 +4839,10 @@ function szButton(c, k, id) {   /* larghezza del riquadro, uguale per tutti come
   const b = el('button', null, 'csz'); b.type = 'button'; b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16M4 12l4-4M4 12l4 4M20 12l-4-4M20 12l-4 4"/></svg>';
   const lab = () => { const t = 'Larghezza: ' + SZ_N[cur()] + ' (tocca per cambiare)'; b.title = t; b.setAttribute('aria-label', t); }; lab();
   b.addEventListener('click', e => { e.stopPropagation(); const seq = [12, 6, 4, 3].filter(z => z >= szMin(c)), n = seq[(seq.indexOf(cur()) + 1) % seq.length] || 12; c.dataset.sz = n;
-    const kk = c.dataset.hk || k; saveOrder(SZ_K, [...szList().filter(y => !(y.split('|')[0] === kk && y.split('|')[1] === id)), [kk, id, n].join('|')]);   /* (v75) la sezione attuale del riquadro, non quella di quando è nato il pulsante */ lab(); try { if (curView === 'ana') renderAnalisi(); else if (curView === 'and') renderSpese(); else if (curView === 'bud') budRedraw(); else window.dispatchEvent(new Event('resize')); } catch (_) {} });   // i grafici si ridisegnano alla nuova larghezza
+    const kk = c.dataset.hk || k; saveOrder(SZ_K, [...szList().filter(y => !(y.split('|')[0] === kk && ckN(y.split('|')[1]) === ckN(id))), [kk, id, n].join('|')]);   /* (v75) la sezione attuale del riquadro, non quella di quando è nato il pulsante */ lab(); try { if (curView === 'ana') renderAnalisi(); else if (curView === 'and') renderSpese(); else if (curView === 'bud') budRedraw(); else window.dispatchEvent(new Event('resize')); } catch (_) {} });   // i grafici si ridisegnano alla nuova larghezza
   return b; }
 function hidList() { try { const o = JSON.parse(localStorage.getItem('budget_casa_ord_' + HID_K) || '[]'); return Array.isArray(o) ? o.filter(x => typeof x === 'string') : []; } catch (_) { return []; } }
-const hidHas = (k, id) => hidList().some(x => x.split('|')[0] === k && x.split('|')[1] === id);
+const hidHas = (k, id) => hidList().some(x => x.split('|')[0] === k && ckN(x.split('|')[1]) === ckN(id));
 const SCOPE_N = { pat: 'Patrimonio', and: 'Analisi › Uscite', bud: 'Budget', risp: 'Analisi › Risparmio', entr: 'Analisi › Entrate', flussi: 'Analisi › Flussi', inv: 'Analisi › Investimenti', dett: 'Analisi › Dettaglio uscite', ritmo: 'Analisi › Uscite', check: 'Analisi › Risparmio', cassa: 'Analisi › Entrate', var: 'Analisi › Dettaglio uscite', stag: 'Analisi › Dettaglio uscite', conc: 'Analisi › Dettaglio uscite' };
 /* (v73, scelta dell’utente) riquadri affiancabili: niente note e descrizioni lunghe nel riquadro, la spiegazione si apre dall’icona «i» accanto al titolo */
 const INFO_SEL = ':scope > p.hint:not(.readout):not(.keep), :scope > details.howto, :scope.st > div > p.hint:not(.readout):not(.keep), :scope.st > div > details.howto, :scope > .chd > p.hint:not(.keep), :scope > .chd > details.howto, :scope > .cmain > p.hint:not(.readout):not(.keep), :scope > .cmain > details.howto';
@@ -4864,7 +4868,7 @@ function hidCards(d, k, scope) {
   [...d.children].filter(c => c.matches && c.matches('section.card')).forEach(c => {
     const id = cardId(c); if (!id) return;
     c.classList.toggle('uhid', hidHas(k, id)); c.dataset.hk = k;
-    { const z = szList().find(y => y.split('|')[0] === k && y.split('|')[1] === id), was = c.dataset.sz || ''; if (z) c.dataset.sz = z.split('|')[2]; else delete c.dataset.sz; szFit(c); if ((c.dataset.sz || '') !== was && c.querySelector('svg')) szRedraw(); }
+    { const z = szList().find(y => y.split('|')[0] === k && ckN(y.split('|')[1]) === ckN(id)), was = c.dataset.sz || ''; if (z) c.dataset.sz = z.split('|')[2]; else delete c.dataset.sz; szFit(c); if ((c.dataset.sz || '') !== was && c.querySelector('svg')) szRedraw(); }
     cardInfo(c);
     if (c.querySelector(':scope > .chide')) return;
     if (c.parentElement && c.parentElement.classList.contains('dash')) c.append(szButton(c, k, id));
@@ -5106,7 +5110,7 @@ function anCard(dash, title, o = {}) {
   // intestazione e contenuto in due righe di griglia: nelle schede affiancate i grafici partono alla stessa altezza
   const s = el('section', null, 'card an' + (o.span ? ' span2' : '')), hdr = el('div', null, 'chd'), main = el('div', null, 'cmain');
   hdr.append(el('h3', title)); if (o.idTitle) s.dataset.cid = cardKey(o.idTitle);
-  { const id = s.dataset.cid || cardKey(title), z = szList().find(y => y.split('|')[1] === id); if (z) s.dataset.sz = z.split('|')[2]; }   // (v72) la larghezza scelta vale prima di disegnare: il grafico si misura giusto
+  { const id = s.dataset.cid || cardKey(title), z = szList().find(y => ckN(y.split('|')[1]) === ckN(id)); if (z) s.dataset.sz = z.split('|')[2]; }   // (v72) la larghezza scelta vale prima di disegnare: il grafico si misura giusto
   if (o.sub) { const sp = el('p', o.sub, 'hint csub'); hdr.append(sp); hintify(sp); }
   const body = el('div', null, 'cv'); main.append(body);
   let out = null;
