@@ -751,7 +751,7 @@ details.filt[open] > summary { border-color: var(--accent); color: var(--accent)
 .simctl { display: grid; grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); gap: 0.6rem 0.75rem; align-items: start; margin-bottom: 0.5rem; }
 .simctl > button { align-self: end; grid-row: span 3; }
 .simctl label { margin: 0; display: grid; grid-row: span 3; grid-template-rows: subgrid; row-gap: 0.25rem; align-content: start; font-size: 0.8125rem; color: var(--muted); }   /* etichette, campi e unità sulla stessa linea in tutte le colonne */
-.simctl input, .simctl select { width: 100%; }
+.simctl input, .simctl select { width: 100%; } .simctl input { font-size: 1rem; }   /* (v66) campi a 16 px come nel resto dell’app (e niente zoom su iPhone) */
 .simctl small { font-size: 0.75rem; }
 .simctl select.unit { min-height: 0; height: auto; padding: 0.1rem 0.25rem; font-size: 0.75rem; color: var(--muted); background: transparent; border: 0; margin: 0 0 0 -0.25rem; width: auto; }
 .simctl .secondary { min-height: 2.75rem; margin: 0 0 1.2rem; }
