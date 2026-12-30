@@ -392,7 +392,8 @@ function riepilogo() {
 /* ---------- confronto ---------- */
 const E = c => c.alimentazione === 'elettrica';
 /* costi del parco auto: per ogni periodo contano solo le auto che la famiglia aveva allora
-   (dalla prima voce registrata a oggi, o all'ultima voce se l'auto è archiviata) */
+   (dalla prima voce registrata a oggi; se è archiviata, all'ultima spesa d'uso o alla vendita che la segue entro 90 giorni:
+   la Peugeot è stata venduta due volte e la seconda vendita, anni dopo, non allunga il periodo d'uso) */
 const MESIL = ['gennaio','febbraio','marzo','aprile','maggio','giugno','luglio','agosto','settembre','ottobre','novembre','dicembre'];
 const tinta = c => `var(--a${(c.id - 1) % 5 + 1})`;
 function famiglia() {
@@ -400,14 +401,14 @@ function famiglia() {
   sel.replaceChildren(new Option('Tutti gli anni', ''), ...[...A].reverse().map(a => new Option(a, a))); sel.value = A.includes(old) ? old : '';
   const anno = sel.value, acq = $('famAcq').checked, mm = m => +m.slice(0, 4) * 12 + +m.slice(5, 7), mese = m => MESI[+m.slice(5, 7) - 1] + ' ' + m.slice(0, 4);
   // P: auto in ordine di arrivo; da / a = mesi in famiglia; ferma = attiva ma senza voci da più di 90 giorni (i costi successivi mancano)
-  const P = AUTO.map(c => { const v = VOCI.filter(x => x.auto_id === c.id), d = v.map(x => x.data).sort(), u = d.at(-1); return { c, v, u, da: d[0]?.slice(0, 7), a: c.attiva ? ora.slice(0, 7) : u?.slice(0, 7), ferma: c.attiva && u && new Date(ora) - new Date(u) > 90 * 864e5 }; }).filter(x => x.u).sort((x, y) => x.da < y.da ? -1 : 1);
+  const P = AUTO.map(c => { const v = VOCI.filter(x => x.auto_id === c.id), d = v.map(x => x.data).sort(), u = d.at(-1), uso = v.filter(x => x.categoria !== ACQ).map(x => x.data).sort().at(-1) || u, ven = d.find(x => x > uso && new Date(x) - new Date(uso) <= 90 * 864e5); return { c, v, u, da: d[0]?.slice(0, 7), a: (c.attiva ? ora : ven || uso)?.slice(0, 7), ferma: c.attiva && u && new Date(ora) - new Date(u) > 90 * 864e5 }; }).filter(x => x.u).sort((x, y) => x.da < y.da ? -1 : 1);
   const tot = (p, k) => (p ? [p] : P).reduce((t, q) => t + q.v.reduce((u, x) => u + (x.data.startsWith(k) && (acq || x.categoria !== ACQ) ? x.costo : 0), 0), 0);
-  const avuta = (p, k) => p.da.slice(0, k.length) <= k && p.a.slice(0, k.length) >= k, IN = P.filter(p => avuta(p, anno));
+  const inUso = (p, k) => p.da.slice(0, k.length) <= k && p.a.slice(0, k.length) >= k, avuta = (p, k) => (p.c.attiva && inUso(p, k)) || p.v.some(x => x.data.startsWith(k) && (acq || x.categoria !== ACQ)), IN = P.filter(p => avuta(p, anno));
   const estremi = (da, a, k) => [k && da < k + '-01' ? k + '-01' : da, k && a > k + '-12' ? k + '-12' : a], n = ([da, a]) => Math.max(1, mm(a) - mm(da) + 1);
   const kpi = (t, v, nota, c) => { const d = el('div', null, 'kpi'), h = el('span'); if (c) { const i = el('i', null, 'key'); i.style.background = tinta(c); h.append(i); } h.append(t); d.append(h, el('b', eur(v)), ...nota.map(t => el('small', t))); return d; };
   const F = k => estremi(P[0].da, ora.slice(0, 7), k);
   $('famK').replaceChildren(kpi('Tutte le auto', tot(null, anno), [eur(tot(null, anno) / n(F(anno))) + ' al mese']),
-    ...IN.map(p => { const e = estremi(p.da, p.ferma ? p.u.slice(0, 7) : p.a, anno), v = tot(p, anno); return kpi(corto(p.c), v, [...(acq ? [] : [eur(v / n(e)) + ' al mese']), e[0] === e[1] ? mese(e[0]) : (e[0].slice(0, 4) === e[1].slice(0, 4) ? MESI[+e[0].slice(5, 7) - 1] : mese(e[0])) + ' – ' + mese(e[1])], p.c); }));
+    ...IN.map(p => { if (!inUso(p, anno)) return kpi(corto(p.c), tot(p, anno), ['vendita, ' + mese(p.v.filter(x => x.data.startsWith(anno)).map(x => x.data).sort().at(-1))], p.c); const e = estremi(p.da, p.ferma ? p.u.slice(0, 7) : p.a, anno), v = tot(p, anno); return kpi(corto(p.c), v, [...(acq ? [] : [eur(v / n(e)) + ' al mese']), e[0] === e[1] ? mese(e[0]) : (e[0].slice(0, 4) === e[1].slice(0, 4) ? MESI[+e[0].slice(5, 7) - 1] : mese(e[0])) + ' – ' + mese(e[1])], p.c); }));
   // colonne sovrapposte: un anno per colonna, oppure i mesi dell'anno scelto
   const C = (anno ? MESI.map((m, i) => ({ t: m, l: MESIL[i] + ' ' + anno, k: anno + '-' + String(i + 1).padStart(2, '0') })) : A.map(a => ({ t: a, l: a, k: a }))).map(c => ({ ...c, v: IN.map(p => tot(p, c.k)) }));
   const somma = (c, f) => c.v.reduce((t, v) => t + (f(v) ? v : 0), 0), hi = Math.max(1, ...C.map(c => somma(c, v => v > 0))), lo = Math.min(0, ...C.map(c => somma(c, v => v < 0)));
