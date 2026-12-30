@@ -12,8 +12,8 @@
 <meta name="apple-mobile-web-app-title" content="Auto">
 <style>
 @font-face { font-family: "Lora"; src: url(lora.woff) format("woff"); font-weight: 600; font-display: swap; }
-:root { color-scheme: light dark; --bg:#f5f3ee; --surface:#fffefb; --ink:#26241f; --muted:#66615a; --line:#e3ded4; --accent:#3d6b55; --accent-ink:#fff; --danger:#a8392b; --ok:#2d6a3e; --field:#faf8f3; --warn-bg:#fff4d1; --warn-ink:#6b5300; --serif:"Lora",Georgia,serif; }
-@media (prefers-color-scheme: dark) { :root { --bg:#181919; --surface:#222423; --ink:#eeede9; --muted:#a9a8a2; --line:#353735; --accent:#93c3a6; --accent-ink:#14241b; --danger:#f0907f; --ok:#8fd0a2; --field:#2a2c2b; --warn-bg:#3a3016; --warn-ink:#f2d47a; } }
+:root { color-scheme: light dark; --bg:#f5f3ee; --surface:#fffefb; --ink:#26241f; --muted:#66615a; --line:#e3ded4; --accent:#3d6b55; --accent-ink:#fff; --danger:#a8392b; --ok:#2d6a3e; --field:#faf8f3; --warn-bg:#fff4d1; --warn-ink:#6b5300; --altre:#a39684; --serif:"Lora",Georgia,serif; }
+@media (prefers-color-scheme: dark) { :root { --bg:#181919; --surface:#222423; --ink:#eeede9; --muted:#a9a8a2; --line:#353735; --accent:#93c3a6; --accent-ink:#14241b; --danger:#f0907f; --ok:#8fd0a2; --field:#2a2c2b; --warn-bg:#3a3016; --warn-ink:#f2d47a; --altre:#8c8172; } }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 html, body { margin: 0; overflow-x: clip; }
@@ -48,7 +48,7 @@ input[type=date] { -webkit-appearance: none; appearance: none; min-width: 0; max
 .msg { margin: .75rem 0 0; min-height: 1.45em; } .msg.err { color: var(--danger); } .msg.ok { color: var(--ok); }
 .msg.warn { background: var(--warn-bg); color: var(--warn-ink); border-radius: .5rem; padding: .625rem .75rem; }
 nav { position: fixed; inset: auto 0 0; display: flex; background: var(--surface); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom, 0px); z-index: 5; }
-nav button { flex: 1; min-height: 3.5rem; border: 0; background: none; color: var(--muted); font: inherit; cursor: pointer; border-top: 3px solid transparent; }
+nav button { flex: 1; padding: 0 .125rem; font-size: clamp(.875rem, 4vw, 1rem) !important; min-height: 3.5rem; border: 0; background: none; color: var(--muted); font: inherit; cursor: pointer; border-top: 3px solid transparent; }
 nav button[aria-current=page] { color: var(--accent); font-weight: 600; border-top-color: var(--accent); }
 .list { list-style: none; margin: 0; padding: 0; }
 .list button { display: grid; grid-template-columns: 1fr auto; gap: 0 1rem; width: 100%; text-align: left; background: none; border: 0; border-top: 1px solid var(--line); padding: .625rem 0; color: var(--ink); font: inherit; cursor: pointer; font-variant-numeric: tabular-nums; }
@@ -69,6 +69,10 @@ svg { display: block; width: 100%; height: auto; touch-action: pan-y; } svg text
 .legend { font-size: .8125rem; color: var(--muted); display: flex; gap: 1rem; flex-wrap: wrap; margin-top: .375rem; }
 .hb { display: grid; grid-template-columns: fit-content(8rem) 1fr auto; gap: .375rem .625rem; align-items: center; font-size: .9375rem; font-variant-numeric: tabular-nums; }
 .hb i { display: block; height: .875rem; background: var(--accent); border-radius: 0 4px 4px 0; min-width: 2px; } .hb i.neg { background: var(--muted); } .hb span:nth-child(3n) { text-align: right; }
+.key.o, .cmp i.o { background: var(--altre); }
+.cmp > div { padding: .625rem 0; border-top: 1px solid var(--line); font-variant-numeric: tabular-nums; } .cmp > div:first-child { border-top: 0; }
+.cmp .t { display: flex; justify-content: space-between; gap: 1rem; } .cmp b { font-weight: 600; } .cmp small { color: var(--muted); font-size: .8125rem; display: block; }
+.cmp .b { display: flex; gap: 2px; margin: .375rem 0; } .cmp .b i { height: .875rem; background: var(--accent); } .cmp .b i:last-child { border-radius: 0 4px 4px 0; } .cmp .b i.o { background: var(--altre); }
 .scroll { overflow-x: auto; } table { border-collapse: collapse; width: 100%; font-size: .875rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
 th, td { text-align: right; padding: .5rem .5rem; border-bottom: 1px solid var(--line); } th { color: var(--muted); font-weight: 500; } th:first-child, td:first-child { text-align: left; padding-left: 0; position: sticky; left: 0; background: var(--surface); } tr:last-child td { border-bottom: 0; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
@@ -91,7 +95,7 @@ th, td { text-align: right; padding: .5rem .5rem; border-bottom: 1px solid var(-
     <p id="loginMsg" class="msg" role="status"></p>
   </form>
   <div id="app" hidden>
-    <nav aria-label="Sezioni"><button data-v="ins">Inserisci</button><button data-v="sto">Storico</button><button data-v="rie">Riepilogo</button></nav>
+    <nav aria-label="Sezioni"><button data-v="ins">Inserisci</button><button data-v="sto">Storico</button><button data-v="rie">Riepilogo</button><button data-v="cfr">Confronto</button></nav>
     <div id="cars" class="seg narrow" role="group" aria-label="Auto"></div>
 
     <section id="v-ins" class="narrow">
@@ -133,6 +137,16 @@ th, td { text-align: right; padding: .5rem .5rem; border-bottom: 1px solid var(-
       <div class="card"><div id="kpis" class="kpis" style="margin:0"></div></div>
       <div class="dash" id="dash" style="margin-top:1rem"></div>
     </section>
+
+    <section id="v-cfr" class="dash" hidden>
+      <div class="card"><h2>Quale auto per questo viaggio</h2><p class="read">Solo carburante o ricarica, con il consumo medio di ogni auto.</p>
+        <div class="two" id="vIn"><label style="grid-column:1/-1">Km del viaggio<input id="vKm" inputmode="decimal" value="100"></label></div>
+        <div id="vOut" aria-live="polite"></div></div>
+      <div class="card"><h2>Costo per 100 km</h2><p class="read">Da quando registrate i dati, senza acquisto e rate.</p><div id="c100" class="cmp"></div>
+        <div class="legend"><span><i class="key"></i>carburante o ricarica</span><span><i class="key o"></i>altre spese</span></div>
+        <p class="hint" style="margin-bottom:0">Le spese sono divise per i km fatti finora: quelle recenti, come un treno di gomme, pesano di più sulle auto con pochi km.</p></div>
+      <div class="card wide"><h2 id="risT"></h2><p class="read" id="risP"></p><div id="ris" class="kpis" style="margin:0"></div></div>
+    </section>
   </div>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" integrity="sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o" crossorigin="anonymous"></script>
@@ -173,11 +187,11 @@ function rif(c = car, extra) {
   let p = Number(c.km_iniziali);
   return r.map(x => { const d = x.km - p; p = x.km; const e = c.alimentazione === 'elettrica' ? x.quantita_auto : x.quantita; return { ...x, d, e, cons: d > 0 && e && !x.salta_consumo ? d / e : null }; });
 }
-function stat(anno) {
-  const inA = x => !anno || x.data.startsWith(anno), R = rif().filter(inA), S = VOCI.filter(x => x.auto_id === car.id && x.tipo === 'spesa' && inA(x)), sum = (a, f) => a.reduce((t, x) => t + f(x), 0);
+function stat(anno, c = car) {
+  const inA = x => !anno || x.data.startsWith(anno), R = rif(c).filter(inA), S = VOCI.filter(x => x.auto_id === c.id && x.tipo === 'spesa' && inA(x)), sum = (a, f) => a.reduce((t, x) => t + f(x), 0);
   const ok = R.filter(x => x.cons), km = sum(R, x => x.d), carb = sum(R, x => x.costo), acq = sum(S.filter(x => x.categoria === ACQ), x => x.costo), altre = sum(S, x => x.costo) - acq, col = sum(R, x => x.quantita);
-  const L = R.filter(x => x.quantita_auto);
-  return { R, S, km, carb, acq, altre, col, cons: ok.length ? sum(ok, x => x.d) / sum(ok, x => x.e) : null, perdita: L.length ? 1 - sum(L, x => x.quantita_auto) / sum(L, x => x.quantita) : null, ekm: km > 0 ? (carb + altre) / km : null, ekmA: km > 0 ? (carb + altre + acq) / km : null };
+  const L = R.filter(x => x.quantita_auto), P = R.filter(x => x.d > 0 && !x.salta_consumo), pk = sum(P, x => x.d), en = pk ? sum(P, x => x.costo) / pk : null, kmu = pk ? pk / sum(P, x => x.quantita) : null;   // en: € di energia per km; kmu: km per litro o per kWh pagato
+  return { R, S, km, carb, acq, altre, col, cons: ok.length ? sum(ok, x => x.d) / sum(ok, x => x.e) : null, perdita: L.length ? 1 - sum(L, x => x.quantita_auto) / sum(L, x => x.quantita) : null, en, kmu, ekm: km > 0 && en != null ? en + altre / km : null, ekmA: km > 0 && en != null ? en + (altre + acq) / km : null };
 }
 const anni = () => [...new Set(VOCI.filter(x => x.auto_id === car.id).map(x => x.data.slice(0, 4)))].sort().reverse();
 
@@ -185,7 +199,8 @@ const anni = () => [...new Set(VOCI.filter(x => x.auto_id === car.id).map(x => x
 function render() {
   $('cars').replaceChildren(...AUTO.map(a => { const b = el('button', a.nome.replace(/^(Renault|VW|Skoda) /, '')); b.type = 'button'; if (!a.attiva) b.append(el('small', 'archiviata')); b.setAttribute('aria-pressed', a.id === car.id); b.onclick = () => { car = a; try { localStorage.setItem('auto_scelta', a.id); } catch {} reset(); riempiAnni(); render(); }; return b; }));
   document.querySelectorAll('nav button').forEach(b => b.dataset.v === view ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
-  for (const v of ['ins', 'sto', 'rie']) $('v-' + v).hidden = v !== view;
+  for (const v of ['ins', 'sto', 'rie', 'cfr']) $('v-' + v).hidden = v !== view;
+  $('cars').hidden = view === 'cfr'; if (view === 'cfr') confronto();
   if (view === 'sto') storico(); if (view === 'rie') riepilogo();
 }
 function riempiAnni() {
@@ -363,6 +378,43 @@ function riepilogo() {
     d.append(t); c.append(d);
   }
 }
+
+/* ---------- confronto ---------- */
+const corto = c => c.nome.replace(/^(Renault|VW|Skoda) /, ''), E = c => c.alimentazione === 'elettrica';
+function confronto() {
+  const D = AUTO.map(c => ({ c, s: stat('', c) })).filter(x => x.s.en != null);
+  // prezzi di oggi: partono dall'ultimo pagato, uno per tipo di alimentazione
+  for (const t of new Set(D.filter(x => x.c.attiva).map(x => x.c.alimentazione))) if (!$('p-' + t)) {
+    const u = D.filter(x => x.c.attiva && x.c.alimentazione === t).map(x => x.s.R.at(-1)).sort((a, b) => a.data < b.data ? 1 : -1)[0], l = el('label', t === 'elettrica' ? 'Tariffa €/kWh' : (t === 'diesel' ? 'Diesel' : 'Benzina') + ' €/l'), i = el('input');
+    i.id = 'p-' + t; i.inputMode = 'decimal'; i.value = inp(u.costo / u.quantita); l.append(i, el('span', 'Ultimo pagato: ' + dIt(u.data), 'hint')); $('vIn').append(l);
+  }
+  viaggio(D);
+  const el1 = D.find(x => E(x.c) && x.c.attiva), alt = D.filter(x => !E(x.c));
+  $('ris').parentElement.hidden = !el1 || !alt.length;
+  if (el1) {
+    $('risT').textContent = 'Risparmio della ' + corto(el1.c); $('risP').textContent = 'Energia per i ' + f0(el1.s.km) + ' km fatti finora, ai prezzi medi pagati.';
+    $('ris').style.gridTemplateColumns = '1fr 1fr';
+    $('ris').replaceChildren(...alt.map(x => { const v = el1.s.km * (x.s.en - el1.s.en), d = el('div', null, 'kpi'); d.append(el('span', 'Rispetto alla ' + corto(x.c)), el('b', eur(Math.abs(v))), el('small', v >= 0 ? 'in meno' : 'in più')); return d; }));
+  }
+  const mx = Math.max(...D.map(x => x.s.ekm));
+  $('c100').replaceChildren(...D.map(({ c, s }) => {
+    const d = el('div'), t = el('div', null, 't'), b = el('div', null, 'b'), a = el('i'), o = el('i', null, 'o'), n = el('span', corto(c));
+    a.style.width = s.en / mx * 100 + '%'; o.style.width = Math.max(0, s.ekm - s.en) / mx * 100 + '%'; b.append(a, o); t.append(n, el('b', eur(s.ekm * 100)));
+    d.append(t, b, el('small', eur(s.en * 100) + (E(c) ? ' ricarica, ' : ' carburante, ') + eur((s.ekm - s.en) * 100) + ' altre spese. ' + f0(s.km) + ' km, dati fino al ' + dIt(s.R.at(-1).data) + '.')); return d;
+  }));
+}
+function viaggio(D) {
+  D = (D || AUTO.map(c => ({ c, s: stat('', c) }))).filter(x => x.c.attiva && x.s.kmu);
+  const km = num($('vKm').value, true), V = D.map(x => ({ ...x, p: num($('p-' + x.c.alimentazione).value) }));
+  if (!(km > 0) || V.some(x => x.p == null || !(x.p >= 0))) return $('vOut').replaceChildren(el('p', 'Scrivi i km e i prezzi per vedere il confronto.', 'read'));
+  V.forEach(x => x.v = km / x.s.kmu * x.p); V.sort((a, b) => a.v - b.v);
+  const mx = Math.max(...V.map(x => x.v), .01), box = el('div', null, 'cmp');
+  V.forEach((x, i) => { const d = el('div'), t = el('div', null, 't'), b = el('div', null, 'b'), a = el('i'); a.style.width = x.v / mx * 100 + '%'; b.append(a); t.append(el('span', corto(x.c) + (i === 0 && V.length > 1 && V[1].v - x.v > .005 ? ', conviene' : '')), el('b', eur(x.v))); d.append(t, b); box.append(d); });
+  const e = V.find(x => E(x.c)), t = V.filter(x => !E(x.c)).sort((a, b) => a.p / a.s.kmu - b.p / b.s.kmu)[0], out = [box];
+  if (e && t) out.push(el('p', 'Con questi prezzi la ' + corto(e.c) + ' conviene finché la ricarica costa meno di ' + f2(t.p / t.s.kmu * e.s.kmu) + ' €/kWh.', 'hint'));
+  $('vOut').replaceChildren(...out);
+}
+$('vIn').addEventListener('input', () => viaggio());
 
 /* ---------- accesso ---------- */
 let avviato = false;
