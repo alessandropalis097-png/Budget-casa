@@ -1966,7 +1966,7 @@ document.getElementById('conto').addEventListener('input', e => { if (e.isTruste
 /* (v58) sul telefono, con importo e categoria scelti, «Salva» resta in vista sopra la barra delle schede (prima andava cercato scorrendo) */
 function formReady() { const f = $('form'), b = $('salva'); if (!f) return; const v = parseImporto($('importo').value), ok = v !== null && v > 0 && (tipo === 'trasferimenti' || !!$('categoria').value);
   f.classList.toggle('ready', ok);
-  if (!b) return; if (!b.dataset.lab || !ok) b.dataset.lab = b.textContent.replace(/\s·.*$/, '').replace(/^Salva\s[\d.,]+\s€/, 'Salva');
+  if (!b) return; b.dataset.lab = { spese: 'Salva uscita', entrate: 'Salva entrata', trasferimenti: 'Salva trasferimento', saldi: 'Salva saldo' }[tipo] || 'Salva';   // (v65) l’etichetta torna sempre giusta (prima, dopo il primo salvataggio, restava «Salva»)
   /* (v58) sul telefono il pulsante fisso dice cosa salva: anche se copre la categoria scelta, la si legge lì */
   b.textContent = ok && matchMedia('(max-width: 40rem)').matches && tipo !== 'trasferimenti' ? 'Salva ' + euro.format(v) + ' · ' + (catInfo(+$('categoria').value).nome || '') + ((+$('anno').value) * 12 + (+$('mese').value) - 1 !== new Date().getFullYear() * 12 + new Date().getMonth() ? ' · ' + MESI_BREVI[+$('mese').value - 1].toLowerCase() : '') : b.dataset.lab; }   // (v61) se il mese non è quello corrente, lo dice anche il pulsante
 ['input', 'change'].forEach(ev => document.getElementById('form').addEventListener(ev, () => formReady()));
@@ -2771,7 +2771,7 @@ function renderSpese() {
   { const t = $('tbl'), h = t && t.closest('section.card') && t.closest('section.card').querySelector('h3'); if (h) h.textContent = 'Dettaglio per macro-categoria e categoria' + (openY ? ', gen–' + MESI_BREVI[cutK % 12].toLowerCase() + ' (' + (MESI[(cutK % 12) + 1] || '').toLowerCase() + ' in corso: lo vedi in Budget)' : ''); }   // la tabella conta i mesi chiusi: lo dice il titolo
   drawTable(aggregate(yRows, true));
   drawAndRitmo();
-  requestAnimationFrame(() => { if ($('andCore').offsetParent) anFold(); });   // telefono: tabelle larghe apribili a richiesta
+  requestAnimationFrame(() => { if ($('andCore').offsetParent) anFold(); if (!$('viewAndamento').hidden && !$('andCore').classList.contains('embedded')) anJump($('viewAndamento'), $('andCore').querySelector('.andyr') || null); });   // telefono: tabelle larghe apribili a richiesta; (v65) «Vai a» anche qui
 }
 /* Andamento: in fondo il ritmo dell’anno (spesa cumulata e confronto col budget), con gli stessi dati delle analisi */
 let andRitmoLoading = false;
@@ -5214,8 +5214,8 @@ function anBudNote() {
   const p = el('p', n >= 12 ? 'Previsione ' + Y + ': tutti i mesi vengono dal budget (le categorie senza budget contano 0). Non è un consuntivo.' : Y + ': ' + n + (n === 1 ? ' mese viene' : ' mesi vengono') + ' dal budget, gli altri sono reali.', 'ctxline budnote');
   $('anBody').prepend(p);
 }
-function anJump() {
-  const body = $('anBody'); body.querySelector('.anjump')?.remove();
+function anJump(body = $('anBody'), where) {   // (v65) anche in Analisi › Uscite (che vive in un’altra vista)
+  body.querySelector('.anjump')?.remove();
   if (!matchMedia('(max-width: 40rem)').matches) return;
   const cards = [...body.querySelectorAll('section.card')].filter(c => c.querySelector('h3') && c.offsetParent !== null);
   if (cards.length < 3) return;   // (v59) in tutte le sotto-schede con più di 2 riquadri
@@ -5224,7 +5224,7 @@ function anJump() {
   cards.forEach(c => { const t = c.querySelector('h3').textContent.replace(/,\s*\d{4}.*$/, '').trim(), b = el('button', t.length > 28 ? t.slice(0, 26) + '…' : t, 'ajb'); b.type = 'button'; b.title = t;
     b.addEventListener('click', () => { const y = c.getBoundingClientRect().top + window.scrollY - 12; window.scrollTo({ top: y, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); c.classList.add('flash'); setTimeout(() => c.classList.remove('flash'), 1400); });
     nav.append(b); });
-  body.prepend(nav);
+  if (where) where.after(nav); else body.prepend(nav);
 }
 function drawAnalisi() {
   andCoreHome();   // prima di ridisegnare, il blocco delle entrate mese per mese torna al sicuro (sennò si perderebbe)
