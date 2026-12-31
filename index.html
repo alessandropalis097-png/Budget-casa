@@ -582,6 +582,20 @@ td.nob { color: var(--muted); font-size: 0.8125rem; white-space: normal; line-he
 #buSum td.nob { max-width: 4.5rem; font-weight: 400; }
 @media (max-width: 40rem) { #buESum th:nth-child(4), #buESum td:nth-child(4), #buESum th:nth-child(5), #buESum td:nth-child(5) { display: none; } #buESum th, #buESum td { padding-left: 0.35rem; padding-right: 0.35rem; } #buESum th:nth-child(2) { white-space: normal; } }   /* sul telefono: senza la colonna Budget, come la previsione delle uscite */
 #buSum td .fbsub { white-space: nowrap; margin-left: auto; }
+/* (v81) Sistema i riquadri */
+.lybtn { position: fixed; z-index: 60; right: 1rem; bottom: calc(1rem + env(safe-area-inset-bottom)); display: inline-flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; padding: 0 1rem 0 0.8rem; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--ink); font-weight: 600; box-shadow: 0 0.6rem 1.4rem -0.7rem color-mix(in srgb, var(--ink) 40%, transparent); cursor: pointer; }
+.lybtn svg { width: 1.1rem; height: 1.1rem; fill: none; stroke: currentColor; stroke-width: 1.8; } .lybtn:hover { border-color: var(--accent); color: var(--accent); }
+@media (max-width: 40rem) { .lybtn { bottom: calc(4.75rem + env(safe-area-inset-bottom)); padding: 0; width: 2.9rem; justify-content: center; } .lybtn span { display: none; } }
+.lybar { position: fixed; z-index: 70; left: 50%; transform: translateX(-50%); bottom: calc(1rem + env(safe-area-inset-bottom)); width: min(46rem, calc(100vw - 1.5rem)); display: flex; align-items: center; gap: 0.75rem 1rem; flex-wrap: wrap; justify-content: space-between; padding: 0.7rem 0.8rem 0.7rem 1.1rem; border-radius: 1rem; background: var(--ink); color: var(--bg); box-shadow: 0 1rem 2rem -1rem rgba(0,0,0,.5); }
+.lybar p { margin: 0; font-size: 0.9rem; } .lybar .lyact { display: flex; gap: 0.5rem; align-items: center; margin-left: auto; } .lybar .link { color: var(--bg); min-height: 2.75rem; } .lybar .primary { min-height: 2.75rem; padding: 0 1.4rem; }
+@media (max-width: 40rem) { .lybar { bottom: calc(4.5rem + env(safe-area-inset-bottom)); } .lybar p span { display: none; } }
+body:not(.lyedit) section.card > .chide, body:not(.lyedit) section.card > .csz { display: none !important; }   /* fuori dalla sistemazione niente × e ↔: i riquadri stanno fermi */
+body.lyedit .dash > section.card { outline: 2px dashed color-mix(in srgb, var(--accent) 45%, transparent); outline-offset: 3px; }
+body.lyedit .dash > section.card h3 { cursor: grab; touch-action: none; -webkit-user-select: none; user-select: none; }
+body.lyedit .dash > section.card > .chide, body.lyedit .dash > section.card > .csz { opacity: 1; }
+body.lyedit .dash > section.card.dragging { outline-style: solid; box-shadow: 0 1.2rem 2.4rem -1rem color-mix(in srgb, var(--ink) 45%, transparent); }
+body.lyedit main { padding-bottom: 6rem; }
+@media (max-width: 55.99rem) { section.card > .csz { display: none !important; } }   /* sul telefono i riquadri sono tutti a piena larghezza */
 svg .lgoff { opacity: 0.08; transition: opacity .15s ease-out; }
 /* (v75) tutte le legende dentro i riquadri sono uguali: niente bordi, la voce tolta si vede più chiara e col quadratino vuoto */
 section.card .legend .chip { border: 0 !important; background: none !important; padding: 0.15rem 0.4rem 0.15rem 0.1rem; min-height: 2rem; border-radius: 0.4rem; }
@@ -1116,7 +1130,7 @@ summary .num.sub, .bm .sub { color: color-mix(in srgb, var(--ink) 78%, var(--mut
 section.card.dragging, section.ansec.dragging { position: relative; z-index: 5; box-shadow: 0 0.8rem 1.6rem -0.6rem color-mix(in srgb, var(--ink) 40%, transparent); outline: 2px solid color-mix(in srgb, var(--accent) 55%, transparent); outline-offset: 2px; border-radius: 0.75rem; }
 section.card h3, h2.ansech { -webkit-touch-callout: none; }
 .sorting section.card h3, .sorting h2.ansech { cursor: grabbing; }
-@media (hover: hover) { .dash > section.card h3 { cursor: grab; } }
+
 .tabchip.dragging { position: relative; z-index: 2; background: var(--surface) !important; box-shadow: 0 0.4rem 1rem -0.3rem color-mix(in srgb, var(--ink) 35%, transparent) !important; border-radius: 0.5rem; transform: scale(1.04); color: var(--accent) !important; }
 .sorting { cursor: grabbing; }
 #anNav .tabchip, #setNav .tabchip, #insNav button, .bumode button { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
@@ -2710,7 +2724,7 @@ function setView(v, fromRoute) {
   const views = { ins: 'viewInserisci', men: 'viewMensile', and: 'viewAndamento', pat: 'viewPatrimonio', bud: 'viewBudget', mov: 'viewMovimenti', ana: 'viewAnalisi', cat: 'viewCategorie' };
   const tab = { ins: 'tabIns', men: 'tabIns', and: 'tabAna', pat: 'tabPat', bud: 'tabBud', mov: 'tabMov', ana: 'tabAna' }[v];
   for (const k in views) $(views[k]).hidden = k !== v;
-  if (pv0 !== v) vIn($(views[v]));
+  if (pv0 !== v) { if (LYW) lyDone(); vIn($(views[v])); } lyWire(); setTimeout(lyBtnShow, 0);
   if (v === 'pat') sortableCards($('viewPatrimonio'), 'pat'); else if (v === 'and') sortableCards($('viewAndamento'), 'and');   // (v78) ogni volta che si apre, con l’ordine salvato più recente   // (v75) passando da una scheda all’altra, la nuova entra con una dissolvenza breve
   ['tabIns', 'tabMov', 'tabBud', 'tabPat', 'tabAna'].forEach(id => { if (id === tab) $(id).setAttribute('aria-current', 'page'); else $(id).removeAttribute('aria-current'); });
   $('insNav').hidden = v !== 'ins' && v !== 'men';
@@ -4780,8 +4794,8 @@ function makeSortable(nav, key, idOf, onDone, opt = {}) {
     drag = null;
   };
   nav.addEventListener('pointerdown', e => {
-    if (e.button > 0) return; const it = itemOf(e.target); if (!it) return;
-    start = { x: e.clientX, y: e.clientY, id: e.pointerId, mouse: e.pointerType === 'mouse', it };
+    if (e.button > 0) return; if (opt.editOnly && !document.body.classList.contains('lyedit')) return; const it = itemOf(e.target); if (!it) return;
+    start = { x: e.clientX, y: e.clientY, id: e.pointerId, mouse: e.pointerType === 'mouse' || !!opt.editOnly, it };   // in «Sistema i riquadri» si trascina subito, anche col dito
     clearTimeout(timer);
     timer = setTimeout(start.go = () => { if (drag) return; drag = { el: it, moved: false }; it.classList.add('dragging'); nav.classList.add('sorting'); document.body.classList.add('nosel'); try { nav.setPointerCapture(start.id); } catch (_) {} if (navigator.vibrate) try { navigator.vibrate(12); } catch (_) {} }, 450);
   });
@@ -4814,6 +4828,51 @@ function makeSortable(nav, key, idOf, onDone, opt = {}) {
   });
 }
 /* ordine salvato applicato a un contenitore; gli elementi nuovi restano in coda nel loro ordine */
+/* (v81) DISPOSIZIONE DEI RIQUADRI, rifatta in modo solido (scelta dell’utente 31/12):
+   - un solo documento per tutta l’app («disposizione»): per ogni gruppo di riquadri l’ordine e le larghezze, salvato tutto insieme e con l’ora;
+     all’avvio vince la copia più recente fra questo dispositivo e il database (niente più liste separate che si scavalcano);
+   - i riquadri si spostano solo in «Sistema i riquadri»: si trascina, si cambia la larghezza, si toglie; con «Fatto» si salva tutto in una volta e si vede se è arrivato a tutti;
+   - mentre si sistema, ogni ridisegno usa la copia di lavoro: nessun dato che arriva dopo può rimettere le cose come prima. */
+const LY_K = 'disposizione';
+let LYW = null;   // copia di lavoro mentre si sistema
+function lyRead() { try { const o = JSON.parse(localStorage.getItem('budget_casa_ord_' + LY_K) || 'null'); if (o && typeof o === 'object' && !Array.isArray(o) && o.g) return o; } catch (_) {} return { v: 1, g: {} }; }
+function lyCur() { return LYW || lyRead(); }
+function lyMigrate(k, ids) {   // la prima volta: dall’ordine e dalle larghezze salvati prima
+  const z = {}; try { szList().forEach(y => { const [kk, id, n] = y.split('|'); if (kk === k) z[ckN(id)] = +n; }); } catch (_) {}
+  return { ids: savedOrder(k, ids).map(ckN), z };
+}
+function lyApply(d, k) {
+  const kids = [...d.children].filter(c => cardId(c)); if (!kids.length) return;
+  const ids = kids.map(cardId), e = lyCur().g[k] || lyMigrate(k, ids), pos = c => { const i = e.ids.indexOf(ckN(cardId(c))); return i < 0 ? 1e4 + kids.indexOf(c) : i; };
+  const sorted = kids.slice().sort((a, b) => pos(a) - pos(b));
+  if (sorted.some((c, i) => c !== kids[i])) sorted.forEach(c => d.append(c));   // si muove solo se serve
+  sorted.forEach(c => { const z = (e.z || {})[ckN(cardId(c))]; if (z) c.dataset.sz = z; else delete c.dataset.sz; szFit(c); });
+}
+function lyCapture(d) {   // durante la sistemazione: la disposizione di adesso di quel gruppo, nella copia di lavoro
+  if (!LYW || !d || !d.dataset.hk) return; const kids = [...d.children].filter(c => cardId(c)), z = {};
+  kids.forEach(c => { if (c.dataset.sz) z[ckN(cardId(c))] = +c.dataset.sz; });
+  LYW.g[d.dataset.hk] = { ids: kids.map(c => ckN(cardId(c))), z };
+}
+function lyEdit(on) {
+  if (on) { LYW = JSON.parse(JSON.stringify(lyRead())); document.querySelectorAll('.dash[data-hk]').forEach(lyCapture); document.body.classList.add('lyedit'); $('lyBar').hidden = false; $('lyBtn').hidden = true; $('lyDone').focus({ preventScroll: true }); return; }
+  document.body.classList.remove('lyedit'); $('lyBar').hidden = true; lyBtnShow();
+}
+async function lyDone() {
+  if (!LYW) return lyEdit(false);
+  document.querySelectorAll('.dash[data-hk]').forEach(lyCapture);
+  const L = LYW; L.t = Date.now(); LYW = null; lyEdit(false);
+  saveOrder(LY_K, L);
+  toast('Disposizione salvata…', { local: true });
+  try { await PREFQ[LY_K]; } catch (_) {}
+  let pend = '', err = ''; try { pend = localStorage.getItem('budget_casa_ordp_' + LY_K) || ''; err = localStorage.getItem('budget_casa_preferr') || ''; } catch (_) {}
+  toast(pend ? 'Disposizione salvata su questo dispositivo, non ancora per tutti' + (err ? ' (' + err + ')' : '') + '. Si riprova da sola.' : 'Disposizione salvata: vale su tutti i dispositivi.', { local: true });
+}
+function lyCancel() { LYW = null; lyEdit(false); lyRedrawAll(); }
+function lyRedrawAll() { document.querySelectorAll('.dash[data-hk]').forEach(d => { lyApply(d, d.dataset.hk); szPack(d); }); szRedraw(); }
+function lyBtnShow() { const b = $('lyBtn'); if (!b) return; b.hidden = document.body.classList.contains('lyedit') || !['bud', 'pat', 'ana', 'and'].includes(curView); }
+function lyWire() { if (!$('lyBtn') || $('lyBtn').dataset.w) return; $('lyBtn').dataset.w = '1';
+  $('lyBtn').addEventListener('click', () => lyEdit(true)); $('lyDone').addEventListener('click', lyDone); $('lyCancel').addEventListener('click', lyCancel);
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.body.classList.contains('lyedit') && !document.querySelector('dialog[open]')) lyCancel(); }); }
 function applyOrder(box, key, idOf) {
   if (!box) return; const kids = [...box.children].filter(c => idOf(c)); if (kids.length < 2) return;
   const ord = savedOrder(key, kids.map(idOf)); ord.forEach(id => { const c = kids.find(k => idOf(k) === id); if (c) box.append(c); });
@@ -4864,7 +4923,7 @@ function szButton(c, k, id) {   /* larghezza del riquadro, uguale per tutti come
   const lab = () => { const t = 'Larghezza: ' + SZ_N[cur()] + ' (tocca per cambiare)'; b.title = t; b.setAttribute('aria-label', t); }; lab();
   b.addEventListener('click', e => { e.stopPropagation(); const seq = [12, 6, 4, 3].filter(z => z >= szMin(c)), n = seq[(seq.indexOf(cur()) + 1) % seq.length] || 12; c.dataset.sz = n; if (c.parentElement) szPack(c.parentElement);
     if (+c.dataset.span > n) toast('Larghezza: ' + SZ_N[n] + '. Finché accanto non c’è un altro riquadro, si allarga fino al bordo per non lasciare buchi.', { local: true });
-    const kk = c.dataset.hk || k; saveOrder(SZ_K, [...szList().filter(y => !(y.split('|')[0] === kk && ckN(y.split('|')[1]) === ckN(id))), [kk, id, n].join('|')]);   /* (v75) la sezione attuale del riquadro, non quella di quando è nato il pulsante */ lab(); try { if (curView === 'ana') renderAnalisi(); else if (curView === 'and') renderSpese(); else if (curView === 'bud') budRedraw(); else window.dispatchEvent(new Event('resize')); } catch (_) {} });   // i grafici si ridisegnano alla nuova larghezza
+    lyCapture(c.parentElement);   /* (v81) si salva con «Fatto» */   /* (v75) la sezione attuale del riquadro, non quella di quando è nato il pulsante */ lab(); try { if (curView === 'ana') renderAnalisi(); else if (curView === 'and') renderSpese(); else if (curView === 'bud') budRedraw(); else window.dispatchEvent(new Event('resize')); } catch (_) {} });   // i grafici si ridisegnano alla nuova larghezza
   return b; }
 function hidList() { try { const o = JSON.parse(localStorage.getItem('budget_casa_ord_' + HID_K) || '[]'); return Array.isArray(o) ? o.filter(x => typeof x === 'string') : []; } catch (_) { return []; } }
 const hidHas = (k, id) => hidList().some(x => x.split('|')[0] === k && ckN(x.split('|')[1]) === ckN(id));
@@ -4893,7 +4952,7 @@ function hidCards(d, k, scope) {
   [...d.children].filter(c => c.matches && c.matches('section.card')).forEach(c => {
     const id = cardId(c); if (!id) return;
     c.classList.toggle('uhid', hidHas(k, id)); c.dataset.hk = k;
-    { const z = szList().find(y => y.split('|')[0] === k && ckN(y.split('|')[1]) === ckN(id)), was = c.dataset.sz || ''; if (z) c.dataset.sz = z.split('|')[2]; else delete c.dataset.sz; szFit(c); if ((c.dataset.sz || '') !== was && c.querySelector('svg')) szRedraw(); }
+    szFit(c);
     cardInfo(c);
     if (c.querySelector(':scope > .chide')) return;
     if (c.parentElement && c.parentElement.classList.contains('dash')) c.append(szButton(c, k, id));
@@ -4924,7 +4983,7 @@ function restoreHidden() { document.querySelectorAll('.dash[data-hk]').forEach(d
 function sortableCards(root, scope) { try { sortableCards0(root, scope); } finally { if (packAll(root)) szRedraw(); } }
 function sortableCards0(root, scope) {
   if (!root) return;
-  root.querySelectorAll('.dash').forEach((d, i) => { const sec = d.closest('section.ansec'), ac = d.closest('#andCore'), k = ac ? 'card_and_' + [...ac.querySelectorAll('.dash')].indexOf(d) : 'card_' + scope + '_' + (sec ? sec.id : i);   /* (v78) i grafici di Uscite hanno un solo ordine, anche quando stanno dentro Entrate: prima erano due, e passando da una schermata all’altra sembravano spostarsi */ applyOrder(d, k, cardId); d.dataset.hk = k; d.dataset.hs = sec ? sec.id : scope; hidCards(d, k, sec ? sec.id : scope); makeSortable(d, k, cardId, null, { handle: 'section.card h3', grid: true, msg: 'Ordine dei grafici salvato: vale su tutti i dispositivi.' }); [...d.children].forEach(c => { const h = c.querySelector && c.querySelector('h3'); if (h && cardId(c)) h.title = 'Trascina il titolo per spostare il grafico (sul telefono: tienilo premuto)'; }); });
+  root.querySelectorAll('.dash').forEach((d, i) => { const sec = d.closest('section.ansec'), ac = d.closest('#andCore'), k = ac ? 'card_and_' + [...ac.querySelectorAll('.dash')].indexOf(d) : 'card_' + scope + '_' + (sec ? sec.id : i);   /* (v78) i grafici di Uscite hanno un solo ordine, anche quando stanno dentro Entrate: prima erano due, e passando da una schermata all’altra sembravano spostarsi */ d.dataset.hk = k; d.dataset.hs = sec ? sec.id : scope; lyApply(d, k); hidCards(d, k, sec ? sec.id : scope); makeSortable(d, k, cardId, null, { handle: 'section.card h3', grid: true, editOnly: true, save: () => lyCapture(d) }); [...d.children].forEach(c => { const h = c.querySelector && c.querySelector('h3'); if (h && cardId(c)) h.title = ''; }); });
   const secs = [...root.children].filter(secId); if (secs.length > 1) { const k = 'sec_' + scope; applyOrder(root, k, secId); makeSortable(root, k, secId, null, { handle: 'h2.ansech', grid: true, msg: 'Ordine delle sezioni salvato: vale su tutti i dispositivi.' }); secs.forEach(x => { const h = x.querySelector(':scope > h2.ansech'); if (h) h.title = 'Tieni premuto per spostare la sezione'; }); }
 }/* sezioni dentro le schermate: [id, nome, schermata] (le vecchie schermate, ora raccolte) */
 const AN_SUB = [['check', 'Check-up', 'risp'], ['cassa', 'Entrate e budget', 'entr'], ['ritmo', 'Ritmo dell’anno', 'and'], ['var', 'Variazioni', 'dett'], ['stag', 'Stagionalità', 'dett'], ['conc', 'Concentrazione', 'dett']];
@@ -5139,7 +5198,7 @@ function anCard(dash, title, o = {}) {
   // intestazione e contenuto in due righe di griglia: nelle schede affiancate i grafici partono alla stessa altezza
   const s = el('section', null, 'card an' + (o.span ? ' span2' : '')), hdr = el('div', null, 'chd'), main = el('div', null, 'cmain');
   hdr.append(el('h3', title)); if (o.idTitle) s.dataset.cid = cardKey(o.idTitle);
-  { const id = s.dataset.cid || cardKey(title), z = szList().find(y => ckN(y.split('|')[1]) === ckN(id)); if (z) s.dataset.sz = z.split('|')[2];
+  { const id = s.dataset.cid || cardKey(title), sec = dash.closest && dash.closest('section.ansec'), g = sec ? lyCur().g['card_' + AN.screen + '_' + sec.id] : null, z = g && g.z ? g.z[ckN(id)] : null; if (z) s.dataset.sz = z;
     for (const [kk, v] of PACK) if (kk.endsWith('|' + ckN(id))) { s.dataset.span = v; s.style.gridColumn = v >= 12 ? '1 / -1' : 'span ' + v; break; } }   // (v79) la larghezza con cui era apparso l’ultima volta: il grafico si misura giusto al primo colpo   // (v72) la larghezza scelta vale prima di disegnare: il grafico si misura giusto
   if (o.sub) { const sp = el('p', o.sub, 'hint csub'); hdr.append(sp); hintify(sp); }
   const body = el('div', null, 'cv'); main.append(body);
@@ -6744,7 +6803,7 @@ function applyStaticOrders() {
     makeSortable(nav, key, b => b.id);
   });
   ['andAltri', 'patAltri'].forEach(id => { const w = $(id); if (!w) return; const inner = w.querySelector(':scope > .dash'), prev = w.previousElementSibling; if (inner && prev && prev.classList.contains('dash')) { prev.append(...inner.children); w.remove(); } });   // un’unica griglia di grafici
-  sortableCards($('viewAndamento'), 'and'); sortableCards($('viewPatrimonio'), 'pat');
+  sortableCards($('viewAndamento'), 'and'); sortableCards($('viewPatrimonio'), 'pat'); if (typeof AN !== 'undefined' && AN.screen && $('anBody')) sortableCards($('anBody'), AN.screen); if (BU.sorted) sortableCards($('buCtl'), 'bud');
 }
 applyStaticOrders();
 NUMTW.start(); CHARTTW.start();
@@ -8977,5 +9036,7 @@ function edgesNow() {
 new MutationObserver(() => { if (wePend) return; wePend = true; requestAnimationFrame(() => { wePend = false; edgesNow(); }); }).observe(document.getElementById('app'), { childList: true, subtree: true });
 window.addEventListener('resize', () => { if (wePend) return; wePend = true; requestAnimationFrame(() => { wePend = false; edgesNow(); }); });
 </script>
+<button type="button" id="lyBtn" class="lybtn" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/></svg><span>Sistema i riquadri</span></button>
+<div id="lyBar" class="lybar" role="region" aria-label="Sistema i riquadri" hidden><p><strong>Sistema i riquadri.</strong> <span>Trascina un riquadro dal titolo, cambia la larghezza con ↔, toglilo con ×.</span></p><span class="lyact"><button type="button" id="lyCancel" class="link">Annulla</button><button type="button" id="lyDone" class="primary">Fatto</button></span></div>
 </body>
 </html>
