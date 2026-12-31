@@ -325,7 +325,8 @@ td.zero { color: var(--muted); }
 .grow { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; background: var(--surface); border: 1px solid var(--line); border-radius: 0.6rem; padding: 0.6rem; margin-bottom: 0.5rem; }
 @media (max-width: 47.99rem) { .grow { padding: 0.75rem 1rem; } }   /* i campi delle righe partono dove partono quelli della card sopra */
 @media (prefers-color-scheme: dark) { .ctmerge .secondary.confirm, .ctform .del.confirm { color: #1d1411; } }
-@media (min-width: 64rem) { #viewMensile .panel > .seg { max-width: 34rem; } }   /* il segmentato non si stira su tutta la larghezza */
+@media (min-width: 64rem) { #viewMensile .panel > .seg { max-width: 34rem; } }
+@media (min-width: 40rem) { #viewMensile .panel { align-items: flex-end; } #viewMensile .panel > .row.rowm select { min-height: 3.1875rem; } #viewMensile .panel > .row.rowm, #viewMensile .panel > .seg { margin-bottom: 0; margin-top: 0; } }   /* (v82) Mese e Anno allineati al segmentato: stessa altezza, stessa base */   /* il segmentato non si stira su tutta la larghezza */
 .grow .c-cat, .grow .c-nota { grid-column: 1 / -1; }
 .grow .c-foot { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; }
 .gbad { color: var(--danger); }
@@ -477,6 +478,9 @@ section.card > .csz { display: none; }
 section.card > .chide, section.card > .csz, section.card > .cinf { position: absolute; top: 0.45rem; width: 1.9rem; height: 1.9rem; min-height: 0; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--muted); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; opacity: 0.55; transition: opacity .15s ease-out, background-color .15s ease-out; }
 section.card > .chide svg, section.card > .csz svg, section.card > .cinf svg { width: 1.05rem; height: 1.05rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
 section.card > .chide { right: 0.45rem; } section.card > .csz { right: 2.45rem; } section.card > .cinf { right: 4.45rem; }
+section.card > :is(.chide, .csz, .cinf) { top: var(--ict, 0.45rem); }
+body:not(.lyedit) section.card > .cinf { right: 0.45rem; }   /* fuori dalla sistemazione la «i» sta nell’angolo */
+body:not(.lyedit) .dash > section.card h3:not(.tblhead h3) { padding-right: 2.5rem; }   /* (v82) centrate sulla prima riga del titolo */
 @media (max-width: 55.99rem) { section.card > .cinf { right: 2.45rem; } }
 section.card:hover > .chide, section.card:hover > .csz, section.card:hover > .cinf, section.card > .cinf[aria-expanded="true"], section.card > :is(.chide, .csz, .cinf):focus-visible { opacity: 1; }
 section.card > :is(.chide, .csz, .cinf):hover { background: color-mix(in srgb, var(--ink) 8%, transparent); color: var(--ink); }
@@ -583,9 +587,10 @@ td.nob { color: var(--muted); font-size: 0.8125rem; white-space: normal; line-he
 @media (max-width: 40rem) { #buESum th:nth-child(4), #buESum td:nth-child(4), #buESum th:nth-child(5), #buESum td:nth-child(5) { display: none; } #buESum th, #buESum td { padding-left: 0.35rem; padding-right: 0.35rem; } #buESum th:nth-child(2) { white-space: normal; } }   /* sul telefono: senza la colonna Budget, come la previsione delle uscite */
 #buSum td .fbsub { white-space: nowrap; margin-left: auto; }
 /* (v81) Sistema i riquadri */
-.lybtn { position: fixed; z-index: 60; right: 1rem; bottom: calc(1rem + env(safe-area-inset-bottom)); display: inline-flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; padding: 0 1rem 0 0.8rem; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--ink); font-weight: 600; box-shadow: 0 0.6rem 1.4rem -0.7rem color-mix(in srgb, var(--ink) 40%, transparent); cursor: pointer; }
-.lybtn svg { width: 1.1rem; height: 1.1rem; fill: none; stroke: currentColor; stroke-width: 1.8; } .lybtn:hover { border-color: var(--accent); color: var(--accent); }
-@media (max-width: 40rem) { .lybtn { bottom: calc(4.75rem + env(safe-area-inset-bottom)); padding: 0; width: 2.9rem; justify-content: center; } .lybtn span { display: none; } }
+.lybtn { position: fixed; z-index: 60; right: 1rem; bottom: calc(1rem + env(safe-area-inset-bottom)); display: inline-flex; align-items: center; gap: 0; height: 2.5rem; min-height: 0; padding: 0 0.65rem; overflow: hidden; white-space: nowrap; transition: gap .18s ease-out, padding .18s ease-out; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--ink); font-weight: 600; box-shadow: 0 0.6rem 1.4rem -0.7rem color-mix(in srgb, var(--ink) 40%, transparent); cursor: pointer; }
+.lybtn svg { width: 1.1rem; height: 1.1rem; fill: none; stroke: currentColor; stroke-width: 1.8; flex: none; } .lybtn:hover { border-color: var(--accent); color: var(--accent); }
+.lybtn span { max-width: 0; opacity: 0; transition: max-width .2s ease-out, opacity .15s ease-out; } .lybtn:hover span, .lybtn:focus-visible span { max-width: 12rem; opacity: 1; } .lybtn:hover, .lybtn:focus-visible { gap: 0.5rem; padding: 0 0.95rem 0 0.75rem; }   /* (v82) piccola: si apre solo passandoci sopra */
+@media (max-width: 40rem) { .lybtn { bottom: calc(4.75rem + env(safe-area-inset-bottom)); width: 2.5rem; padding: 0; justify-content: center; } .lybtn span { display: none; } }
 .lybar { position: fixed; z-index: 70; left: 50%; transform: translateX(-50%); bottom: calc(1rem + env(safe-area-inset-bottom)); width: min(46rem, calc(100vw - 1.5rem)); display: flex; align-items: center; gap: 0.75rem 1rem; flex-wrap: wrap; justify-content: space-between; padding: 0.7rem 0.8rem 0.7rem 1.1rem; border-radius: 1rem; background: var(--ink); color: var(--bg); box-shadow: 0 1rem 2rem -1rem rgba(0,0,0,.5); }
 .lybar p { margin: 0; font-size: 0.9rem; } .lybar .lyact { display: flex; gap: 0.5rem; align-items: center; margin-left: auto; } .lybar .link { color: var(--bg); min-height: 2.75rem; } .lybar .primary { min-height: 2.75rem; padding: 0 1.4rem; }
 @media (max-width: 40rem) { .lybar { bottom: calc(4.5rem + env(safe-area-inset-bottom)); } .lybar p span { display: none; } }
@@ -596,6 +601,9 @@ body.lyedit .dash > section.card > .chide, body.lyedit .dash > section.card > .c
 body.lyedit .dash > section.card.dragging { outline-style: solid; box-shadow: 0 1.2rem 2.4rem -1rem color-mix(in srgb, var(--ink) 45%, transparent); }
 body.lyedit main { padding-bottom: 6rem; }
 @media (max-width: 55.99rem) { section.card > .csz { display: none !important; } }   /* sul telefono i riquadri sono tutti a piena larghezza */
+/* (v82) legende più chiare: le linee si vedono come linee */
+.legend i.lnsw { width: 1.35rem !important; height: 3px !important; border-radius: 2px; align-self: center; flex: none; }
+.legend .chip { gap: 0.45rem; }
 svg .lgoff { opacity: 0.08; transition: opacity .15s ease-out; }
 /* (v75) tutte le legende dentro i riquadri sono uguali: niente bordi, la voce tolta si vede più chiara e col quadratino vuoto */
 section.card .legend .chip { border: 0 !important; background: none !important; padding: 0.15rem 0.4rem 0.15rem 0.1rem; min-height: 2rem; border-radius: 0.4rem; }
@@ -1153,12 +1161,12 @@ html:not([data-test]) #mvMacroL, html:not([data-test]) #mvCatL { display: none !
 #viewMovimenti > .mvside:has(#mvCatChips > .ccpop) { z-index: 40; }
 #mvCatChips > .ccpop .cctop { display: flex; justify-content: space-between; align-items: center; position: sticky; top: -0.6rem; background: var(--surface); padding: 0.3rem 0; z-index: 1; }
 /* (v76) scelte delle categorie più curate, in Movimenti e in Analisi: pillole piene del colore della voce quando è scelta, contorno leggero quando no */
-.catchips .chip { border: 1px solid var(--line); border-style: solid !important; background: var(--surface); border-radius: 999px; gap: 0.45rem; padding: 0.2rem 0.8rem 0.2rem 0.6rem; font-weight: 500; transition: background-color .15s ease-out, border-color .15s ease-out, color .15s ease-out; }
-.catchips .chip i { width: 0.65rem; height: 0.65rem; border-radius: 50%; outline: 0 !important; flex: none; }
-.catchips .chip[aria-pressed=true] { background: color-mix(in srgb, var(--mc, var(--accent)) 13%, var(--surface)); border-color: color-mix(in srgb, var(--mc, var(--accent)) 40%, var(--line)); color: var(--ink); }
-.catchips .chip[aria-pressed=false] { color: var(--muted); background: transparent; }
-.catchips .chip[aria-pressed=false] i { background: transparent !important; box-shadow: inset 0 0 0 1.5px currentColor; }
-.catchips .chip:hover { border-color: color-mix(in srgb, var(--mc, var(--accent)) 60%, var(--line)); }
+#legend .chip, .catchips .chip { border: 1px solid var(--line); border-style: solid !important; background: var(--surface); border-radius: 999px; gap: 0.45rem; padding: 0.2rem 0.8rem 0.2rem 0.6rem; font-weight: 500; transition: background-color .15s ease-out, border-color .15s ease-out, color .15s ease-out; }
+#legend .chip i, .catchips .chip i { width: 0.65rem; height: 0.65rem; border-radius: 50%; outline: 0 !important; flex: none; }
+#legend .chip[aria-pressed=true], .catchips .chip[aria-pressed=true] { background: color-mix(in srgb, var(--mc, var(--accent)) 13%, var(--surface)); border-color: color-mix(in srgb, var(--mc, var(--accent)) 40%, var(--line)); color: var(--ink); }
+#legend .chip[aria-pressed=false], .catchips .chip[aria-pressed=false] { color: var(--muted); background: transparent; }
+#legend .chip[aria-pressed=false] i, .catchips .chip[aria-pressed=false] i { background: transparent !important; box-shadow: inset 0 0 0 1.5px currentColor; }
+#legend .chip:hover, .catchips .chip:hover { border-color: color-mix(in srgb, var(--mc, var(--accent)) 60%, var(--line)); }
 .catchips.some .chip[aria-pressed=false] { opacity: 0.85; }
 .catchips .ccpop .ccgrp { border-left: 3px solid var(--mc, var(--line)); padding: 0.35rem 0 0.35rem 0.75rem; margin-top: 0.6rem; }
 .catchips .ccpop .cclab { flex-basis: 100%; font-size: 0.75rem; font-weight: 650; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); margin: 0 0 0.15rem; }
@@ -1232,7 +1240,7 @@ button.chip[aria-pressed=false] i { background: transparent !important; }
   #viewInserisci > #list { border-top-left-radius: 0; border-top-right-radius: 0; margin-top: 0; }
   #viewInserisci > .panel { position: sticky; top: 1rem; }
   /* tutto il mese: tipo, mese e anno su una riga; la griglia in una scheda come il resto */
-  #viewMensile > .panel:first-of-type { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.5rem; }
+  #viewMensile > .panel:first-of-type { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.5rem 1.5rem; }
   #viewMensile > .panel:first-of-type > .seg { flex: 0 1 28rem; margin: 0; }
   #viewMensile > .panel:first-of-type > .row { flex: 0 1 22rem; margin: 0; }
   #viewMensile > .panel:first-of-type > .hint { flex-basis: 100%; margin: 0.2rem 0 0; }
@@ -1364,7 +1372,7 @@ tr.mrow td:first-child .mbtn { color: var(--ink); }
 details.altri:not([open]) { margin-bottom: 0; }
 .sconf { border: 1px solid color-mix(in srgb, var(--warn-ink) 45%, var(--line)); background: color-mix(in srgb, var(--warn-ink) 9%, var(--surface)); border-radius: 0.75rem; padding: 0.75rem 1rem; margin: 0.75rem 0; }
 .sconf ul { margin: 0.4rem 0 0.6rem; padding-left: 1.1rem; } .sconf li { margin: 0.2rem 0; }
-.sdiff { color: var(--warn-ink); font-weight: 600; }
+.sdiff { color: var(--muted); font-weight: 500; font-variant-numeric: tabular-nums; } .sdiff.far { color: var(--warn-ink); font-weight: 600; }
 /* coerenza: la navigazione secondaria (schermate di Analisi, sezioni delle Impostazioni) come schede sottolineate, come Uno alla volta/Tutto il mese e Controllo/Pianifica */
 #anNav, #setNav { border-bottom: 1px solid var(--line); gap: 0 !important; padding-bottom: 0; }
 #anNav .tabchip, #setNav .tabchip { background: none !important; border: 0 !important; border-radius: 0; color: var(--muted); font-weight: 500; box-shadow: none; min-height: 2.75rem; }
@@ -2540,12 +2548,13 @@ async function fetchAllEntrateAgg() {
 const SOLO = {};
 function holdSolo(elm, fn) { elm.dataset.hold = '1'; elm._hold = fn; }
 (() => {
-  let t = null, x0 = 0, y0 = 0, tgt = null, fired = false;
-  document.addEventListener('pointerdown', e => { const h = e.target.closest && e.target.closest('[data-hold]'); if (!h || e.button > 0) return; tgt = h; fired = false; x0 = e.clientX; y0 = e.clientY; clearTimeout(t);
+  let t = null, x0 = 0, y0 = 0, sy0 = 0, tgt = null, fired = false;
+  document.addEventListener('pointerdown', e => { const h = e.target.closest && e.target.closest('[data-hold]'); if (!h || e.button > 0) return; tgt = h; fired = false; x0 = e.clientX; y0 = e.clientY; sy0 = window.scrollY; clearTimeout(t);
     t = setTimeout(() => { if (!tgt) return; fired = true; try { navigator.vibrate && navigator.vibrate(15); } catch (_) {} const f = tgt._hold; tgt = null; f && f(); }, 480); }, true);
   const stop = () => { clearTimeout(t); tgt = null; };
   document.addEventListener('pointermove', e => { if (tgt && Math.hypot(e.clientX - x0, e.clientY - y0) > 10) stop(); }, true);
-  ['pointerup', 'pointercancel', 'scroll'].forEach(ev => document.addEventListener(ev, stop, true));
+  ['pointerup', 'pointercancel'].forEach(ev => document.addEventListener(ev, stop, true));
+  window.addEventListener('scroll', () => { if (tgt && Math.abs(window.scrollY - sy0) > 10) stop(); }, { passive: true });   // (v82) solo se la pagina scorre davvero: prima bastava lo scorrimento di un riquadro qualsiasi per annullare
   document.addEventListener('click', e => { if (fired && e.target.closest && e.target.closest('[data-hold]')) { e.stopPropagation(); e.preventDefault(); fired = false; } }, true);   // dopo la pressione lunga, niente tocco normale
   document.addEventListener('contextmenu', e => { if (e.target.closest && e.target.closest('[data-hold]')) e.preventDefault(); }, true);
   const soloAt = (cx, cy) => { const t2 = document.elementsFromPoint(cx, cy).find(n => n.dataset && n.dataset.solo); if (!t2) return false; const [g, k] = t2.dataset.solo.split('|'); if (!SOLO[g]) return false; SOLO[g](k); return true; };
@@ -3015,7 +3024,7 @@ function drawLegend(ser, rows, year) {
   const list = ser.list.filter(s => live.has(s.key)).sort((a, b) => a.key[0] === 'm' && b.key[0] === 'm' ? macroRank(+a.key.slice(1)) - macroRank(+b.key.slice(1)) : 0);
   $('legend').replaceChildren(...list.map(s => {
     const b = el('button', null, 'chip'); b.type = 'button'; b.setAttribute('aria-pressed', !S.hidden.has(s.key));
-    const sw = el('i', null, 'mcb'); sw.style.setProperty('--mc', s.col);
+    const sw = el('i', null, 'mcb'); sw.style.setProperty('--mc', s.col); b.style.setProperty('--mc', s.col);
     b.append(sw, document.createTextNode(mt(s.name)));
     holdSolo(b, () => SOLO.and(s.key)); b.title = 'Tocca per mettere o togliere · tieni premuto per vedere solo questa';
     b.addEventListener('click', () => {
@@ -4871,7 +4880,7 @@ function lyCancel() { LYW = null; lyEdit(false); lyRedrawAll(); }
 function lyRedrawAll() { document.querySelectorAll('.dash[data-hk]').forEach(d => { lyApply(d, d.dataset.hk); szPack(d); }); szRedraw(); }
 function lyBtnShow() { const b = $('lyBtn'); if (!b) return; b.hidden = document.body.classList.contains('lyedit') || !['bud', 'pat', 'ana', 'and'].includes(curView); }
 function lyWire() { if (!$('lyBtn') || $('lyBtn').dataset.w) return; $('lyBtn').dataset.w = '1';
-  $('lyBtn').addEventListener('click', () => lyEdit(true)); $('lyDone').addEventListener('click', lyDone); $('lyCancel').addEventListener('click', lyCancel);
+  $('lyBtn').addEventListener('click', () => lyEdit(true)); $('lyBtn').setAttribute('aria-label', 'Sistema i riquadri'); $('lyBtn').title = 'Sistema i riquadri'; $('lyDone').addEventListener('click', lyDone); $('lyCancel').addEventListener('click', lyCancel);
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.body.classList.contains('lyedit') && !document.querySelector('dialog[open]')) lyCancel(); }); }
 function applyOrder(box, key, idOf) {
   if (!box) return; const kids = [...box.children].filter(c => idOf(c)); if (kids.length < 2) return;
@@ -4948,12 +4957,14 @@ function cardInfo(c) {
 }
 cardInfo.n = 0;
 document.addEventListener('pointerdown', e => { document.querySelectorAll('section.card.infoon').forEach(c => { if (!c.contains(e.target)) { const b = c.querySelector(':scope > .cinf'), box = c.querySelector(':scope > .cinfo'); if (box) box.hidden = true; if (b) b.setAttribute('aria-expanded', 'false'); c.classList.remove('infoon'); } }); });
+function icAlign(c) { requestAnimationFrame(() => { const h = c.querySelector('h3'); if (!h || !c.offsetParent) return; let t = 0, n = h; while (n && n !== c) { t += n.offsetTop; n = n.offsetParent === c ? null : n.offsetParent; }
+  const lh = parseFloat(getComputedStyle(h).lineHeight) || h.offsetHeight, fs = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16; c.style.setProperty('--ict', Math.max(4, Math.round(t + Math.min(lh, h.offsetHeight) / 2 - 0.95 * fs)) + 'px'); }); }
 function hidCards(d, k, scope) {
   [...d.children].filter(c => c.matches && c.matches('section.card')).forEach(c => {
     const id = cardId(c); if (!id) return;
     c.classList.toggle('uhid', hidHas(k, id)); c.dataset.hk = k;
     szFit(c);
-    cardInfo(c);
+    cardInfo(c); icAlign(c);
     if (c.querySelector(':scope > .chide')) return;
     if (c.parentElement && c.parentElement.classList.contains('dash')) c.append(szButton(c, k, id));
     const h = c.querySelector('h3'), t = h ? h.textContent.trim() : id, x = el('button', null, 'chide'); x.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>'; x.type = 'button'; x.title = 'Togli questo riquadro (lo rimetti da Impostazioni › Grafici e tabelle)'; x.setAttribute('aria-label', 'Togli «' + t + '»');
@@ -5247,9 +5258,11 @@ const lgRGB = c => { const i = c.querySelector('i'); if (!i) return ''; if (c.da
   const cs = getComputedStyle(i), bg = cs.backgroundColor; if (bg && bg !== 'rgba(0, 0, 0, 0)' && bg !== 'transparent') return bg; const m = /rgba?\([^)]*\)/.exec(cs.backgroundImage || ''); return m ? m[0] : ''; };
 function lgApply(lg) {
   const card = lg.closest('section.card') || lg.parentElement; if (!card) return;
-  const off = new Set([...lg.querySelectorAll('.chip.lgt[aria-pressed="false"]')].map(lgRGB).filter(Boolean));
-  card.querySelectorAll('svg rect, svg path, svg circle, svg line, svg polyline, svg polygon').forEach(n => { const cs = getComputedStyle(n), f = cs.fill, st = cs.stroke;
-    n.classList.toggle('lgoff', off.size > 0 && (off.has(f) || off.has(st))); });
+  const offChips = [...lg.querySelectorAll('.chip.lgt[aria-pressed="false"]')], offK = new Set(offChips.filter(c => c.dataset.k).map(c => c.dataset.k)), off = new Set(offChips.filter(c => !c.dataset.k).map(lgRGB).filter(Boolean));
+  const keyOf = n => { for (const t of n.classList) { const m = /^(?:f|ln|mk|bg)(\w+)$/.exec(t); if (m) return m[1]; } return null; };
+  card.querySelectorAll('svg rect, svg path, svg circle, svg line, svg polyline, svg polygon').forEach(n => { if (n.matches('.ref, .grid, .hit, .axis, [class*="ax"]')) return;
+    const k = keyOf(n); let o = false; if (k != null) o = offK.has(k); else if (off.size) { const cs = getComputedStyle(n); o = off.has(cs.fill) || off.has(cs.stroke); }
+    n.classList.toggle('lgoff', o); });
 }
 function lgSolo(c) { const lg = c.closest('.legend'); const chips = [...lg.querySelectorAll('.chip.lgt')], already = chips.every(x => (x === c) === (x.getAttribute('aria-pressed') === 'true'));
   chips.forEach(x => x.setAttribute('aria-pressed', String(already || x === c))); lgApply(lg); }
@@ -5260,6 +5273,8 @@ function anLegend(items) {
     const c = el('button', null, 'chip lgt'), i = el('i'); c.type = 'button'; c.setAttribute('aria-pressed', 'true'); c.title = 'Tocca per togliere o rimettere · tieni premuto per vedere solo questa';   // (v75) ogni legenda si tocca
     if (it.col) { i.className = 'mcb'; i.style.setProperty('--mc', it.col); } else i.className = it.sw;
     if (it.dash) c.dataset.col = it.dash;
+    if (it.sw) { const m = /^(?:bg|sw|f|ln|mk)(\w+)$/.exec(it.sw); if (m) c.dataset.k = m[1]; }   /* (v82) la voce si riconosce dalla classe della serie (f2, ln0, mkR…), non solo dal colore */
+    if (it.line || it.dash || /^sw\w/.test(it.sw || '')) i.classList.add('lnsw');
     holdSolo(c, () => lgSolo(c));
     if (it.line) { i.style.height = '3px'; i.style.borderRadius = '2px'; }
     if (it.dash) { i.style.height = '3px'; i.style.background = 'repeating-linear-gradient(90deg, ' + it.dash + ' 0 4px, transparent 4px 7px)'; }
@@ -5805,7 +5820,7 @@ function scrRitmo(body, C) {
   body.append(anKpis([
     ['Speso, ' + (lastR ? anPer(lastR) : 'finora'), eur0.format(spentR), prevSame != null ? anPer(lastR) + ' ' + (Y - 1) + ': ' + eur0.format(prevSame) + ' (' + deltaPct(spentR, prevSame) + ')' : (lastR ? '' : 'ancora nessuna spesa registrata')],
     ['Media al mese', lastR ? eur0.format(avg) : eur0.format(cY[11] / 12), lastR ? (prevSame != null ? (Y - 1) + ': ' + eur0.format(prevSame / lastR) : '') : 'dal budget'],
-    [lastR >= 12 ? 'Totale dell’anno' : 'Previsione di fine anno', eur0.format(fine), lastR >= 12 ? 'anno chiuso' : FC ? 'come nella scheda Budget' : C.keepCat && !withBud ? 'al ritmo dei mesi chiusi, solo le categorie scelte' : withBud ? (lastR ? 'reale fino a ' + MESI[lastR - 1].toLowerCase() + ', poi budget' : 'tutto dal budget') : 'media dei mesi chiusi × 12, senza le voci in calendario che il Budget conta'],
+    [lastR >= 12 ? 'Totale dell’anno' : 'Previsione di fine anno', eur0.format(fine), lastR >= 12 ? 'anno chiuso' : FC ? (lastR === 11 ? 'dicembre non è ancora chiuso: per dicembre conta il budget, o il già registrato se è di più. Con i saldi di dicembre diventa il totale vero' : 'come nella scheda Budget') : C.keepCat && !withBud ? 'al ritmo dei mesi chiusi, solo le categorie scelte' : withBud ? (lastR ? 'reale fino a ' + MESI[lastR - 1].toLowerCase() + ', poi budget' : 'tutto dal budget') : 'media dei mesi chiusi × 12, senza le voci in calendario che il Budget conta'],
     ['Budget dell’anno', hasBud ? eur0.format(sum(bud)) : '–', hasBud && lastR ? 'speso ' + eur0.format(spentR) + ' su ' + eur0.format(bCum[lastR - 1]) + ' a budget finora (' + sgn0.format(spentR - bCum[lastR - 1]) + ')' : hasBud ? 'budget dell’anno' : 'nessuna voce di budget', '']
   ].filter((_, i) => !C.inAnd || i >= 2)));
   const dash = el('div', null, 'dash'); body.append(dash);
@@ -8623,7 +8638,8 @@ function gSaldi(box, rows, y, m) {
     }
     im.addEventListener('input', () => { warned = false; });
     const est0 = grp.length > 1 ? null : l.est, dif = el('span', null, 'sdiff');
-    const chk = () => { const v = evalExpr(String(im.value)); const far = est0 != null && v != null && Math.abs(v - est0) > Math.max(100, Math.abs(est0) * 0.1); dif.textContent = far ? sgn0.format(v - est0) + ' sulla stima' : ''; };
+    const chk = () => { const v = evalExpr(String(im.value)); if (est0 == null || v == null) { dif.textContent = ''; return; } const d = v - est0, far = Math.abs(d) > Math.max(100, Math.abs(est0) * 0.1);   /* (v82) sempre la differenza con la stima; in evidenza solo se è grande */
+      dif.textContent = Math.abs(d) < 0.5 ? 'come la stima' : sgn0.format(d) + ' sulla stima'; dif.classList.toggle('far', far); };
     im.addEventListener('input', chk); note.append(dif); chk();
     /* conti già noti: il nome per intero (niente menu troncati); solo le righe aggiunte hanno il menu dei conti */
     let name;
