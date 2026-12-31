@@ -460,7 +460,8 @@ svg.hl .lk.on { opacity: .75; }
 .vlab { fill: var(--ink); font-size: 11px; font-variant-numeric: tabular-nums; }
 .dtot { font-size: 17px; font-weight: 600; fill: var(--ink); font-family: var(--serif); font-variant-numeric: lining-nums proportional-nums; }
 .donutwrap { display: grid; gap: 0.75rem 2rem; grid-template-columns: minmax(9rem, 12rem) minmax(0, 24rem); justify-content: start; align-items: center; }   /* legenda accanto alla ciambella, non sparsa su tutta la scheda */
-.dlist { list-style: none; margin: 0; padding: 0; font-size: 0.9375rem; max-width: 24rem; }   /* nome e cifra vicini anche nelle schede larghe */
+.dlist { list-style: none; margin: 0; padding: 0; font-size: 0.9375rem; max-width: 24rem; }
+.dash > section.card .dlist { max-width: 28rem; }   /* (v79) anche nei riquadri larghi nome e cifra restano vicini */   /* nome e cifra vicini anche nelle schede larghe */
 .dlist li { display: grid; grid-template-columns: auto 1fr auto auto; gap: 0.5rem; align-items: center; padding: 0.2rem 0; font-variant-numeric: tabular-nums; }
 .dlist i { width: 0.7rem; height: 0.7rem; border-radius: 2px; display: inline-block; }
 .dlist .pc { color: var(--muted); min-width: 2.6rem; text-align: right; }
@@ -678,7 +679,7 @@ tr.sub2 td { color: var(--muted); }
 .cv .donutwrap svg { width: 100%; max-width: 12rem; margin: 0 auto; }
 .card .csub { margin: -0.2rem 0 0.5rem; }
 .dash > .card.an { display: flex; flex-direction: column; }   /* (v74) prima: due righe di griglia condivise, che con riquadri di tipo diverso lasciavano buchi in alto */
-@media (min-width: 56rem) { .dash > .card.an > .chd { min-height: 4.6rem; } .dash > .card.st > div:first-child { min-height: 4.6rem; } .dash > section.card:not(.an):not(.st):not(:has(> .tblhead)) > h3:first-child + :not(.legend) { margin-top: 2.1rem; } .dash > section.card:not(.an) > .legend:empty { display: none; } }   /* stesso spazio per titolo e legenda: i grafici affiancati partono alla stessa altezza */
+@media (min-width: 56rem) { .dash > .card.an > .chd { min-height: 4.6rem; } .dash > .card.st:not([data-alone]) > div:first-child { min-height: 4.6rem; } .dash > section.card:not(.an):not(.st):not([data-alone]):not(:has(> .tblhead)) > h3:first-child + :not(.legend) { margin-top: 2.1rem; } .dash > .card.an[data-alone] > .chd { min-height: 0; } .dash > section.card:not(.an) > .legend:empty { display: none; } }   /* stesso spazio per titolo e legenda: i grafici affiancati partono alla stessa altezza */
 .card.an > .chd, .card.an > .cmain { min-width: 0; }
 .card.an > .chd .legend { margin-bottom: 0.25rem; }
 .dash > .card.st { display: flex; flex-direction: column; }
@@ -4835,11 +4836,33 @@ function szRedraw() { if (Date.now() - szLast < 2000) return; clearTimeout(szT);
 /* (v74) nessun riquadro più stretto del suo minimo: torte, tabelle, simulazioni e flussi almeno a metà, gli altri grafici almeno un terzo */
 function szMin(c) { if (c.querySelector('.donutwrap, table, .simctl, .sankey, .kpis, .heat, .dlist, .legend .chip:nth-child(7)')) return 6; return 4; }
 function szFit(c) { const m = szMin(c), z = +(c.dataset.sz || 0); if (z && z < m) c.dataset.sz = m; }
+/* (v79) niente buchi nella griglia: se in una riga avanza spazio, l’ultimo riquadro della riga si allarga fino al bordo (solo a vista, la larghezza scelta resta quella).
+   Un riquadro da solo sulla sua riga non riserva lo spazio per la legenda dei vicini */
+const PACK = new Map();
+function szBase(c) { return +(c.dataset.sz || (c.classList.contains('span2') ? 12 : 6)); }
+function szPack(d) {
+  const wide = matchMedia('(min-width: 56rem)').matches; let changed = false;
+  const kids = [...d.children].filter(c => c.matches('section.card') && getComputedStyle(c).display !== 'none');
+  const rows = []; let cur = [], used = 0;
+  kids.forEach(c => { const sp = wide ? Math.min(12, szBase(c)) : 12; if (used + sp > 12 && cur.length) { rows.push([cur, used]); cur = []; used = 0; } cur.push([c, sp]); used += sp; });
+  if (cur.length) rows.push([cur, used]);
+  rows.forEach(([r, u]) => r.forEach(([c, sp], i) => { const fin = wide ? (i === r.length - 1 ? sp + 12 - u : sp) : 12, was = c.dataset.span;
+    if (wide) c.style.gridColumn = fin >= 12 ? '1 / -1' : 'span ' + fin; else c.style.gridColumn = '';
+    c.dataset.span = fin; c.toggleAttribute('data-alone', r.length === 1);
+    const id = cardId(c); if (id) PACK.set((d.dataset.hk || '') + '|' + ckN(id), fin);
+    if (was !== String(fin) && c.querySelector('svg')) changed = true; }));
+  return changed;
+}
+function packAll(root) { let ch = false; (root || document).querySelectorAll('.dash').forEach(d => {
+    if (!d._packObs) { d._packObs = new MutationObserver(() => { if (d.offsetParent !== null && szPack(d)) szRedraw(); }); d._packObs.observe(d, { childList: true }); }   // spostando un riquadro si rifà la riga
+    if (d.offsetParent !== null && szPack(d)) ch = true; }); return ch; }
+{ let t = null; window.addEventListener('resize', () => { clearTimeout(t); t = setTimeout(() => { if (packAll()) szRedraw(); }, 200); }); }
 function szButton(c, k, id) {   /* larghezza del riquadro, uguale per tutti come l’ordine: intero → metà → un terzo → un quarto */
   const cur = () => +(c.dataset.sz || (c.classList.contains('span2') ? 12 : 6));
   const b = el('button', null, 'csz'); b.type = 'button'; b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16M4 12l4-4M4 12l4 4M20 12l-4-4M20 12l-4 4"/></svg>';
   const lab = () => { const t = 'Larghezza: ' + SZ_N[cur()] + ' (tocca per cambiare)'; b.title = t; b.setAttribute('aria-label', t); }; lab();
-  b.addEventListener('click', e => { e.stopPropagation(); const seq = [12, 6, 4, 3].filter(z => z >= szMin(c)), n = seq[(seq.indexOf(cur()) + 1) % seq.length] || 12; c.dataset.sz = n;
+  b.addEventListener('click', e => { e.stopPropagation(); const seq = [12, 6, 4, 3].filter(z => z >= szMin(c)), n = seq[(seq.indexOf(cur()) + 1) % seq.length] || 12; c.dataset.sz = n; if (c.parentElement) szPack(c.parentElement);
+    if (+c.dataset.span > n) toast('Larghezza: ' + SZ_N[n] + '. Finché accanto non c’è un altro riquadro, si allarga fino al bordo per non lasciare buchi.', { local: true });
     const kk = c.dataset.hk || k; saveOrder(SZ_K, [...szList().filter(y => !(y.split('|')[0] === kk && ckN(y.split('|')[1]) === ckN(id))), [kk, id, n].join('|')]);   /* (v75) la sezione attuale del riquadro, non quella di quando è nato il pulsante */ lab(); try { if (curView === 'ana') renderAnalisi(); else if (curView === 'and') renderSpese(); else if (curView === 'bud') budRedraw(); else window.dispatchEvent(new Event('resize')); } catch (_) {} });   // i grafici si ridisegnano alla nuova larghezza
   return b; }
 function hidList() { try { const o = JSON.parse(localStorage.getItem('budget_casa_ord_' + HID_K) || '[]'); return Array.isArray(o) ? o.filter(x => typeof x === 'string') : []; } catch (_) { return []; } }
@@ -4875,7 +4898,7 @@ function hidCards(d, k, scope) {
     if (c.parentElement && c.parentElement.classList.contains('dash')) c.append(szButton(c, k, id));
     const h = c.querySelector('h3'), t = h ? h.textContent.trim() : id, x = el('button', null, 'chide'); x.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>'; x.type = 'button'; x.title = 'Togli questo riquadro (lo rimetti da Impostazioni › Grafici e tabelle)'; x.setAttribute('aria-label', 'Togli «' + t + '»');
     x.addEventListener('click', e => { e.stopPropagation(); const tt = (c.querySelector('h3') || {}).textContent || t, entry = [c.dataset.hk || k, id, tt.trim(), SCOPE_N[scope] || ''].join('|');
-      saveOrder(HID_K, [...hidList().filter(y => !(y.split('|')[0] === entry.split('|')[0] && ckN(y.split('|')[1]) === ckN(id))), entry]); c.classList.add('uhid');
+      saveOrder(HID_K, [...hidList().filter(y => !(y.split('|')[0] === entry.split('|')[0] && ckN(y.split('|')[1]) === ckN(id))), entry]); c.classList.add('uhid'); if (c.parentElement) szPack(c.parentElement);
       toast('Tolto «' + tt.trim() + '». Lo rimetti da Impostazioni › Grafici e tabelle.', { action: 'Annulla', onAction: () => { saveOrder(HID_K, hidList().filter(y => y !== entry)); c.classList.remove('uhid'); } }); });
     c.append(x);
   });
@@ -4895,9 +4918,10 @@ function renderVista() {
     p.append(el('p', er ? 'Sistemazione dei riquadri: non salvata per tutti (' + er + '). Resta su questo dispositivo e si riprova a ogni apertura.' : pend ? 'Sistemazione dei riquadri: ' + pend + ' modifiche ancora da mandare, si riprova a ogni apertura.' : ok ? 'Sistemazione dei riquadri salvata per tutti, l’ultima volta alle ' + new Date(ok).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }) + ' del ' + new Date(ok).toLocaleDateString('it-IT') + '.' : 'Sistemazione dei riquadri: nessuna modifica da questo dispositivo.', 'hint keep' + (er ? ' bad' : ''))); }
   box.append(p);
 }
-function restoreHidden() { document.querySelectorAll('.dash[data-hk]').forEach(d => hidCards(d, d.dataset.hk, d.dataset.hs)); }
+function restoreHidden() { document.querySelectorAll('.dash[data-hk]').forEach(d => hidCards(d, d.dataset.hk, d.dataset.hs));  packAll(); }
 /* in una schermata: sezioni (aree tematiche) e grafici in ogni sezione, nell’ordine scelto */
-function sortableCards(root, scope) {
+function sortableCards(root, scope) { try { sortableCards0(root, scope); } finally { if (packAll(root)) szRedraw(); } }
+function sortableCards0(root, scope) {
   if (!root) return;
   root.querySelectorAll('.dash').forEach((d, i) => { const sec = d.closest('section.ansec'), ac = d.closest('#andCore'), k = ac ? 'card_and_' + [...ac.querySelectorAll('.dash')].indexOf(d) : 'card_' + scope + '_' + (sec ? sec.id : i);   /* (v78) i grafici di Uscite hanno un solo ordine, anche quando stanno dentro Entrate: prima erano due, e passando da una schermata all’altra sembravano spostarsi */ applyOrder(d, k, cardId); d.dataset.hk = k; d.dataset.hs = sec ? sec.id : scope; hidCards(d, k, sec ? sec.id : scope); makeSortable(d, k, cardId, null, { handle: 'section.card h3', grid: true, msg: 'Ordine dei grafici salvato: vale su tutti i dispositivi.' }); [...d.children].forEach(c => { const h = c.querySelector && c.querySelector('h3'); if (h && cardId(c)) h.title = 'Tieni premuto il titolo per spostare il grafico'; }); });
   const secs = [...root.children].filter(secId); if (secs.length > 1) { const k = 'sec_' + scope; applyOrder(root, k, secId); makeSortable(root, k, secId, null, { handle: 'h2.ansech', grid: true, msg: 'Ordine delle sezioni salvato: vale su tutti i dispositivi.' }); secs.forEach(x => { const h = x.querySelector(':scope > h2.ansech'); if (h) h.title = 'Tieni premuto per spostare la sezione'; }); }
@@ -5114,7 +5138,8 @@ function anCard(dash, title, o = {}) {
   // intestazione e contenuto in due righe di griglia: nelle schede affiancate i grafici partono alla stessa altezza
   const s = el('section', null, 'card an' + (o.span ? ' span2' : '')), hdr = el('div', null, 'chd'), main = el('div', null, 'cmain');
   hdr.append(el('h3', title)); if (o.idTitle) s.dataset.cid = cardKey(o.idTitle);
-  { const id = s.dataset.cid || cardKey(title), z = szList().find(y => ckN(y.split('|')[1]) === ckN(id)); if (z) s.dataset.sz = z.split('|')[2]; }   // (v72) la larghezza scelta vale prima di disegnare: il grafico si misura giusto
+  { const id = s.dataset.cid || cardKey(title), z = szList().find(y => ckN(y.split('|')[1]) === ckN(id)); if (z) s.dataset.sz = z.split('|')[2];
+    for (const [kk, v] of PACK) if (kk.endsWith('|' + ckN(id))) { s.dataset.span = v; s.style.gridColumn = v >= 12 ? '1 / -1' : 'span ' + v; break; } }   // (v79) la larghezza con cui era apparso l’ultima volta: il grafico si misura giusto al primo colpo   // (v72) la larghezza scelta vale prima di disegnare: il grafico si misura giusto
   if (o.sub) { const sp = el('p', o.sub, 'hint csub'); hdr.append(sp); hintify(sp); }
   const body = el('div', null, 'cv'); main.append(body);
   let out = null;
@@ -5193,7 +5218,7 @@ function hostW(host) {
   const main = host.parentElement, card = main && main.parentElement, dash = card && card.parentElement;
   if (!host.classList.contains('cv') || !main.classList.contains('cmain') || !card.matches('section.card') || !dash || !dash.classList.contains('dash') || host.previousElementSibling) return host.clientWidth;
   if (!svgWc) { svgWc = new WeakMap(); setTimeout(() => { svgWc = null; }, 0); }
-  const m = svgWc.get(dash) || new Map(), k = card.dataset.sz || (card.classList.contains('span2') ? 's' : 'n');   // (v72) la misura va per larghezza: un riquadro allargato o ristretto non usa quella degli altri
+  const m = svgWc.get(dash) || new Map(), k = card.dataset.span || card.dataset.sz || (card.classList.contains('span2') ? 's' : 'n');   // (v72) la misura va per larghezza: un riquadro allargato o ristretto non usa quella degli altri
   if (!m.get(k)) { const w = host.clientWidth; if (!w) return w; m.set(k, w); svgWc.set(dash, m); }   // un riquadro nascosto (0) non fa da misura
   return m.get(k);
 }
