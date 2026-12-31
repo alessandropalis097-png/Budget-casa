@@ -1116,6 +1116,7 @@ summary .num.sub, .bm .sub { color: color-mix(in srgb, var(--ink) 78%, var(--mut
 section.card.dragging, section.ansec.dragging { position: relative; z-index: 5; box-shadow: 0 0.8rem 1.6rem -0.6rem color-mix(in srgb, var(--ink) 40%, transparent); outline: 2px solid color-mix(in srgb, var(--accent) 55%, transparent); outline-offset: 2px; border-radius: 0.75rem; }
 section.card h3, h2.ansech { -webkit-touch-callout: none; }
 .sorting section.card h3, .sorting h2.ansech { cursor: grabbing; }
+@media (hover: hover) { .dash > section.card h3 { cursor: grab; } }
 .tabchip.dragging { position: relative; z-index: 2; background: var(--surface) !important; box-shadow: 0 0.4rem 1rem -0.3rem color-mix(in srgb, var(--ink) 35%, transparent) !important; border-radius: 0.5rem; transform: scale(1.04); color: var(--accent) !important; }
 .sorting { cursor: grabbing; }
 #anNav .tabchip, #setNav .tabchip, #insNav button, .bumode button { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
@@ -4773,19 +4774,19 @@ function makeSortable(nav, key, idOf, onDone, opt = {}) {
   const finish = commit => {
     clearTimeout(timer); timer = null;
     if (!drag) return;
-    drag.el.classList.remove('dragging'); nav.classList.remove('sorting'); document.body.classList.remove('nosel');
+    drag.el.classList.remove('dragging'); nav.classList.remove('sorting'); document.body.classList.remove('nosel'); if (opt.grid && nav.classList.contains('dash')) { try { if (szPack(nav)) szRedraw(); } catch (_) {} }
     if (commit && drag.moved) { if (opt.save) opt.save(items().map(idOf)); else { saveOrder(nav.dataset.hk || key, items().map(idOf));   /* (v78) la sezione di adesso: lo stesso gruppo di grafici può stare in Uscite o dentro Entrate */ onDone && onDone(); toast(opt.msg || 'Ordine salvato: vale su tutti i dispositivi.'); } }
     if (commit) justDragged = Date.now();
     drag = null;
   };
   nav.addEventListener('pointerdown', e => {
     if (e.button > 0) return; const it = itemOf(e.target); if (!it) return;
-    start = { x: e.clientX, y: e.clientY, id: e.pointerId };
+    start = { x: e.clientX, y: e.clientY, id: e.pointerId, mouse: e.pointerType === 'mouse', it };
     clearTimeout(timer);
-    timer = setTimeout(() => { drag = { el: it, moved: false }; it.classList.add('dragging'); nav.classList.add('sorting'); document.body.classList.add('nosel'); try { nav.setPointerCapture(start.id); } catch (_) {} if (navigator.vibrate) try { navigator.vibrate(12); } catch (_) {} }, 450);
+    timer = setTimeout(start.go = () => { if (drag) return; drag = { el: it, moved: false }; it.classList.add('dragging'); nav.classList.add('sorting'); document.body.classList.add('nosel'); try { nav.setPointerCapture(start.id); } catch (_) {} if (navigator.vibrate) try { navigator.vibrate(12); } catch (_) {} }, 450);
   });
   nav.addEventListener('pointermove', e => {
-    if (!drag) { if (timer && start && Math.hypot(e.clientX - start.x, e.clientY - start.y) > 8) { clearTimeout(timer); timer = null; } return; }
+    if (!drag) { if (timer && start && Math.hypot(e.clientX - start.x, e.clientY - start.y) > 8) { clearTimeout(timer); timer = null; if (start.mouse && start.go) start.go(); else return; } else return; }   /* (v80) col mouse si trascina subito, senza tenere premuto: prima il movimento annullava lo spostamento */
     e.preventDefault();
     const sibs = items().filter(c => c !== drag.el); let ref = null;
     if (opt.grid) {
@@ -4854,7 +4855,7 @@ function szPack(d) {
   return changed;
 }
 function packAll(root) { let ch = false; (root || document).querySelectorAll('.dash').forEach(d => {
-    if (!d._packObs) { d._packObs = new MutationObserver(() => { if (d.offsetParent !== null && szPack(d)) szRedraw(); }); d._packObs.observe(d, { childList: true }); }   // spostando un riquadro si rifà la riga
+    if (!d._packObs) { d._packObs = new MutationObserver(() => { if (d.classList.contains('sorting')) return; if (d.offsetParent !== null && szPack(d)) szRedraw(); });   /* durante il trascinamento no: si rifà al rilascio */ d._packObs.observe(d, { childList: true }); }   /* spostando un riquadro si rifà la riga */
     if (d.offsetParent !== null && szPack(d)) ch = true; }); return ch; }
 { let t = null; window.addEventListener('resize', () => { clearTimeout(t); t = setTimeout(() => { if (packAll()) szRedraw(); }, 200); }); }
 function szButton(c, k, id) {   /* larghezza del riquadro, uguale per tutti come l’ordine: intero → metà → un terzo → un quarto */
@@ -4923,7 +4924,7 @@ function restoreHidden() { document.querySelectorAll('.dash[data-hk]').forEach(d
 function sortableCards(root, scope) { try { sortableCards0(root, scope); } finally { if (packAll(root)) szRedraw(); } }
 function sortableCards0(root, scope) {
   if (!root) return;
-  root.querySelectorAll('.dash').forEach((d, i) => { const sec = d.closest('section.ansec'), ac = d.closest('#andCore'), k = ac ? 'card_and_' + [...ac.querySelectorAll('.dash')].indexOf(d) : 'card_' + scope + '_' + (sec ? sec.id : i);   /* (v78) i grafici di Uscite hanno un solo ordine, anche quando stanno dentro Entrate: prima erano due, e passando da una schermata all’altra sembravano spostarsi */ applyOrder(d, k, cardId); d.dataset.hk = k; d.dataset.hs = sec ? sec.id : scope; hidCards(d, k, sec ? sec.id : scope); makeSortable(d, k, cardId, null, { handle: 'section.card h3', grid: true, msg: 'Ordine dei grafici salvato: vale su tutti i dispositivi.' }); [...d.children].forEach(c => { const h = c.querySelector && c.querySelector('h3'); if (h && cardId(c)) h.title = 'Tieni premuto il titolo per spostare il grafico'; }); });
+  root.querySelectorAll('.dash').forEach((d, i) => { const sec = d.closest('section.ansec'), ac = d.closest('#andCore'), k = ac ? 'card_and_' + [...ac.querySelectorAll('.dash')].indexOf(d) : 'card_' + scope + '_' + (sec ? sec.id : i);   /* (v78) i grafici di Uscite hanno un solo ordine, anche quando stanno dentro Entrate: prima erano due, e passando da una schermata all’altra sembravano spostarsi */ applyOrder(d, k, cardId); d.dataset.hk = k; d.dataset.hs = sec ? sec.id : scope; hidCards(d, k, sec ? sec.id : scope); makeSortable(d, k, cardId, null, { handle: 'section.card h3', grid: true, msg: 'Ordine dei grafici salvato: vale su tutti i dispositivi.' }); [...d.children].forEach(c => { const h = c.querySelector && c.querySelector('h3'); if (h && cardId(c)) h.title = 'Trascina il titolo per spostare il grafico (sul telefono: tienilo premuto)'; }); });
   const secs = [...root.children].filter(secId); if (secs.length > 1) { const k = 'sec_' + scope; applyOrder(root, k, secId); makeSortable(root, k, secId, null, { handle: 'h2.ansech', grid: true, msg: 'Ordine delle sezioni salvato: vale su tutti i dispositivi.' }); secs.forEach(x => { const h = x.querySelector(':scope > h2.ansech'); if (h) h.title = 'Tieni premuto per spostare la sezione'; }); }
 }/* sezioni dentro le schermate: [id, nome, schermata] (le vecchie schermate, ora raccolte) */
 const AN_SUB = [['check', 'Check-up', 'risp'], ['cassa', 'Entrate e budget', 'entr'], ['ritmo', 'Ritmo dell’anno', 'and'], ['var', 'Variazioni', 'dett'], ['stag', 'Stagionalità', 'dett'], ['conc', 'Concentrazione', 'dett']];
