@@ -593,7 +593,7 @@ td.nob { color: var(--muted); font-size: 0.8125rem; white-space: normal; line-he
 @media (max-width: 40rem) { .lybtn { bottom: calc(4.75rem + env(safe-area-inset-bottom)); width: 2.5rem; padding: 0; justify-content: center; } .lybtn span { display: none; } }
 .lybar { position: fixed; z-index: 70; left: 50%; transform: translateX(-50%); bottom: calc(1rem + env(safe-area-inset-bottom)); width: min(46rem, calc(100vw - 1.5rem)); display: flex; align-items: center; gap: 0.75rem 1rem; flex-wrap: wrap; justify-content: space-between; padding: 0.7rem 0.8rem 0.7rem 1.1rem; border-radius: 1rem; background: var(--ink); color: var(--bg); box-shadow: 0 1rem 2rem -1rem rgba(0,0,0,.5); }
 .lybar p { margin: 0; font-size: 0.9rem; } .lybar .lyact { display: flex; gap: 0.5rem; align-items: center; margin-left: auto; } .lybar .link { color: var(--bg); min-height: 2.75rem; } .lybar .primary { min-height: 2.75rem; padding: 0 1.4rem; }
-@media (max-width: 40rem) { .lybar { bottom: calc(4.5rem + env(safe-area-inset-bottom)); } .lybar p span { display: none; } }
+@media (max-width: 40rem) { .lybar { bottom: calc(4.5rem + env(safe-area-inset-bottom)); } .lybar p span { display: none; } .lybar p::after { content: ' Trascina dal titolo.'; } }
 body:not(.lyedit) section.card > .chide, body:not(.lyedit) section.card > .csz { display: none !important; }   /* fuori dalla sistemazione niente × e ↔: i riquadri stanno fermi */
 body.lyedit .dash > section.card { outline: 2px dashed color-mix(in srgb, var(--accent) 45%, transparent); outline-offset: 3px; }
 body.lyedit .dash > section.card h3 { cursor: grab; touch-action: none; -webkit-user-select: none; user-select: none; }
@@ -4929,7 +4929,7 @@ function packAll(root) { let ch = false; (root || document).querySelectorAll('.d
 function szButton(c, k, id) {   /* larghezza del riquadro, uguale per tutti come l’ordine: intero → metà → un terzo → un quarto */
   const cur = () => +(c.dataset.sz || (c.classList.contains('span2') ? 12 : 6));
   const b = el('button', null, 'csz'); b.type = 'button'; b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16M4 12l4-4M4 12l4 4M20 12l-4-4M20 12l-4 4"/></svg>';
-  const lab = () => { const t = 'Larghezza: ' + SZ_N[cur()] + ' (tocca per cambiare)'; b.title = t; b.setAttribute('aria-label', t); }; lab();
+  const lab = () => { const t = 'Larghezza: ' + SZ_N[cur()] + (+c.dataset.span > cur() ? ', ora più largo per riempire la riga' : '') + ' (tocca per cambiare)'; b.title = t; b.setAttribute('aria-label', t); }; lab();
   b.addEventListener('click', e => { e.stopPropagation(); const seq = [12, 6, 4, 3].filter(z => z >= szMin(c)), n = seq[(seq.indexOf(cur()) + 1) % seq.length] || 12; c.dataset.sz = n; if (c.parentElement) szPack(c.parentElement);
     if (+c.dataset.span > n) toast('Larghezza: ' + SZ_N[n] + '. Finché accanto non c’è un altro riquadro, si allarga fino al bordo per non lasciare buchi.', { local: true });
     lyCapture(c.parentElement);   /* (v81) si salva con «Fatto» */   /* (v75) la sezione attuale del riquadro, non quella di quando è nato il pulsante */ lab(); try { if (curView === 'ana') renderAnalisi(); else if (curView === 'and') renderSpese(); else if (curView === 'bud') budRedraw(); else window.dispatchEvent(new Event('resize')); } catch (_) {} });   // i grafici si ridisegnano alla nuova larghezza
@@ -5547,6 +5547,7 @@ function anFold() {
   }).filter(x => x.wide);   // tabelle strette accanto a un grafico: restano aperte
   todo.forEach(({ w, c, onlyTab }) => {
     w.dataset.fold = '1';
+    c.querySelectorAll('.tfold').forEach(x => { const nx = x.nextElementSibling; if (onlyTab ? x.parentElement.matches('.cmain') : (!nx || !nx.matches('.tablewrap') || nx === w)) x.remove(); });   /* (v83) un riquadro ridisegnato non accumula un secondo «Mostra la tabella» */
     const key = 'budget_casa_tab_' + (cardId(c) || (c.querySelector('h2,h3') || {}).textContent || 'x') + (onlyTab ? '' : '_t');
     let open = false; try { open = localStorage.getItem(key) === '1'; } catch (_) {}
     const parts = onlyTab ? [...c.querySelectorAll('.cmain > .cv, .cmain > .hint:not(.readout)')] : [w];
