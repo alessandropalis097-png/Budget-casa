@@ -2776,12 +2776,12 @@ function andYears() {
 }
 function andBudAuto() {   // anno con solo il budget: l’opzione si accende da sola, e si spegne tornando a un anno con dati (come in Analisi)
   const y = parseInt($('annoSel').value, 10), onlyBud = !(S.real || []).some(r => r.anno === y);
-  if (!$('anBud').checked && onlyBud) { $('anBud').checked = true; AN.budAuto = true; }
+  if (!$('anBud').checked && onlyBud && AN.budOff !== y) { $('anBud').checked = true; AN.budAuto = true; }
   else if (AN.budAuto && !onlyBud) { $('anBud').checked = false; AN.budAuto = false; }
   $('andBud').checked = $('anBud').checked; S.all = andMix();
 }
 $('annoSel').addEventListener('change', () => { if (!S.ready) return; andBudAuto(); { const y = $('annoSel').value; if ([...$('anAnno').options].some(o => o.value === y)) $('anAnno').value = y; } renderSpese(); });
-$('andBud').addEventListener('change', () => { $('anBud').checked = $('andBud').checked; AN.budAuto = false; if (AN.spReal) anYears(); S.all = andMix(); if (S.ready) renderSpese(); });
+$('andBud').addEventListener('change', () => { $('anBud').checked = $('andBud').checked; AN.budAuto = false; AN.budOff = $('andBud').checked ? null : parseInt($('annoSel').value, 10); if (AN.spReal) anYears(); S.all = andMix(); if (S.ready) renderSpese(); });
 $('inclEsc').addEventListener('change', () => { if (S.ready) renderSpese(); });
 document.addEventListener('click', e => {
   document.querySelectorAll('details.dd[open]').forEach(d => { if (!d.contains(e.target)) d.open = false; });
@@ -5074,16 +5074,14 @@ async function loadAnalisi(dataOnly) {
   } catch (e) { say($('anMsg'), 'Non riesco a caricare i dati per le analisi: ' + e.message + '.', 'err'); }
 }
 $('anAnno').addEventListener('change', () => {
-  const y = parseInt($('anAnno').value, 10);
-  const onlyBud = !AN.spReal.some(r => r.anno === y && r.k <= AN.realEnd);
-  if (!$('anBud').checked && onlyBud) { $('anBud').checked = true; AN.budAuto = true; }   // anno solo a budget: acceso da solo…
-  else if (AN.budAuto && !onlyBud) { $('anBud').checked = false; AN.budAuto = false; }   // …e spento da solo quando si torna a un anno con dati, così lo stesso anno dà sempre lo stesso numero
+  const y = parseInt($('anAnno').value, 10); AN.budOff = null;
+  anBudAuto();
   $('andBud').checked = $('anBud').checked; if ([...$('annoSel').options].some(o => +o.value === y)) $('annoSel').value = y;
   if (AN.screen === 'inv') { AN.inv.year = y; if ((AN.years || []).includes(y)) AN.invPrevY = y; renderAnalisi(); return; }   // in Investimenti l’anno sceglie tra consuntivo e proiezione; (v68) e vale anche tornando alle altre analisi
   renderAnalisi();
 });
 $('anEsc').addEventListener('change', () => renderAnalisi());
-$('anBud').addEventListener('change', () => { AN.budAuto = false; $('andBud').checked = $('anBud').checked; renderAnalisi(); });   // scelta a mano: resta com’è
+$('anBud').addEventListener('change', () => { AN.budAuto = false; AN.budOff = $('anBud').checked ? null : parseInt($('anAnno').value, 10); $('andBud').checked = $('anBud').checked; renderAnalisi(); });   // scelta a mano: resta com’è
 $('anCap').addEventListener('change', () => renderAnalisi());
 /* mesi chiusi e budget al posto dei dati mancanti.
    Uscite: un mese è chiuso quando ha saldi registrati (fino all’ultimo mese con saldi).
@@ -5526,7 +5524,17 @@ function topSeries(rows, keyFn, nameFn, n = 7) {
   return { list, of: r => inTop.has(keyFn(r)) ? keyFn(r) : '_altre' };
 }
 
+/* anno solo a budget: «usa il budget» si accende da solo, e si spegne tornando a un anno con dati.
+   (v84) vale anche all’apertura: il 1° gennaio il 2027 è già scelto ma non passava da qui, e i dati comparivano solo cambiando anno avanti e indietro */
+function anBudAuto() {
+  if (!AN.spReal || !$('anAnno').value) return; const y = parseInt($('anAnno').value, 10);
+  const onlyBud = !AN.spReal.some(r => r.anno === y && r.k <= AN.realEnd);
+  if (!$('anBud').checked && onlyBud && AN.budOff !== y) { $('anBud').checked = true; AN.budAuto = true; }   // se l’hai spento a mano per quest’anno, resta spento
+  else if (AN.budAuto && !onlyBud) { $('anBud').checked = false; AN.budAuto = false; }
+  $('andBud').checked = $('anBud').checked;
+}
 function renderAnalisi(toTop) {
+  anBudAuto();
   const y0 = window.scrollY, hold = $('anBody');
   hold.style.minHeight = hold.offsetHeight + 'px';   // la pagina non si accorcia mentre ridisegno, quindi non torna in cima
   try { drawAnalisi(); sortableCards($('anBody'), AN.screen); anFold(); anJump(); anBudNote(); } finally {
