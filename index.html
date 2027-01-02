@@ -5050,7 +5050,7 @@ async function loadAnalisi(dataOnly) {
     const [sp, en, tr, sa, vo, co, na, dbt, dev, mo] = await Promise.all([
       fetchAll('spese', cols), fetchAll('entrate', cols),
       fetchAll('trasferimenti', 'id,anno,mese,conto_da_id,conto_a_id,importo,nota'), fetchSaldi(),
-      db.from('budget_voci').select('anno,categoria_id,nome,importo,modalita,mesi'),
+      fetchAll('budget_voci', 'id,anno,categoria_id,nome,importo,modalita,mesi').then(data => ({ data, error: null }), error => ({ data: [], error })),   /* (v85) tutte le voci, anche oltre le prime 1.000: prima le più nuove (es. novembre 2027) restavano fuori dalle analisi */
       db.from('conti').select('id,nome,grado_liquidita').order('nome'),
       db.from('categorie').select('id,natura'),
       db.from('debiti').select('*'), db.from('debiti_eventi').select('*'),
@@ -7177,7 +7177,7 @@ $('catNewMacro').addEventListener('click', () => { CT.open = 'nuova-macro'; rend
 async function loadCategorie() {
   say($('catMsg'), 'Caricamento…');
   try {
-    const [sp, en, vo] = await Promise.all([fetchAll('spese', 'id,categoria_id'), fetchAll('entrate', 'id,categoria_id'), db.from('budget_voci').select('categoria_id')]);
+    const [sp, en, vo] = await Promise.all([fetchAll('spese', 'id,categoria_id'), fetchAll('entrate', 'id,categoria_id'), fetchAll('budget_voci', 'id,categoria_id').then(data => ({ data, error: null }), error => ({ data: null, error }))]);
     CT.uso = new Map(); [...sp, ...en].forEach(r => CT.uso.set(r.categoria_id, (CT.uso.get(r.categoria_id) || 0) + 1));
     CT.budget = new Map(); (vo.error ? [] : vo.data).forEach(r => CT.budget.set(r.categoria_id, (CT.budget.get(r.categoria_id) || 0) + 1));
     await loadMacroColors();
